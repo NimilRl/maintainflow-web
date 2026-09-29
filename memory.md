@@ -1305,8 +1305,56 @@ Session 30 executed.
 - Visual status: **NEEDS HUMAN CONFIRMATION**
 
 ### ▶ RESUME HERE
-Session 30 complete. Reporting screen (`/reporting`) is officially FROZEN. All smoke verification tests passing against live backend. Awaiting next phase instructions.
+Session 30 complete. Proceeded to Session 31.
 
 ### 📋 NEXT PROMPT
-Session 30 completed. Reporting screen frozen. Ready for next prompt.
+Session 31 executed.
+
+---
+
+## [2026-09-29] Session 31 — Git & GitHub Hygiene Checkpoint (Private Repo)
+
+### ✅ DONE
+- **SECURITY & GIT HYGIENE AUDIT**:
+  - Confirmed `.gitignore` comprehensively excludes all local/machine-specific artifacts, builds, and secrets:
+    - `.env*` (`.env.local` strictly ignored, proven via `git check-ignore -v .env.local`).
+    - Added safe template `.env.example` with dummy values.
+    - Excluded `node_modules/`, `/.next/`, `/out/`, `/dist/`, `/coverage/`, `/test-results/`, `/playwright-report/`, `*.log`, `.DS_Store`, `Thumbs.db`, `.vscode/`, `.idea/`, `.kilo/`, `files.zip`.
+    - Removed hardcoded fallback password in `scripts/verify-cost-browser.mjs`, making it strictly read from `.env.local`.
+    - Scanned all tracked and untracked files: zero private keys, zero JWTs, zero hardcoded credentials.
+- **VERIFICATION SUITE (ALL PASS)**:
+  - `npx tsc --noEmit`: 0 errors (PASS)
+  - `npm run lint`: 0 errors, 0 warnings (PASS)
+  - `npm run build`: 14/14 static pages generated cleanly (PASS)
+  - `node scripts/verify-smoke.mjs`: 6/6 core test screens passing against live backend (PASS)
+    - Work Orders List: PASS (25 rows)
+    - Work Order Detail: PASS (Title: "replace ptc cover", Costs: 7 entries, Time logs visible)
+    - Assets List: PASS (17 rows)
+    - Parts List: PASS (23 rows)
+    - Requests List: PASS (12 rows)
+    - Reporting Dashboard: PASS (Maintenance Pulse & Reporting, 2 Recharts surfaces, pulse & readiness, real costs)
+- **PRIVATE GITHUB REPOSITORY INITIALIZATION**:
+  - Created private repository `NimilRl/maintainflow-web` via GitHub CLI (`gh repo create maintainflow-web --private --source=. --remote=origin --push`).
+  - Staged all clean source code, configs, tests, scripts, and documentation through Session 30.
+  - Initial checkpoint commit: `b191e3b` (`feat: checkpoint MaintainFlow through reporting phase`).
+  - Verified remote repository visibility via `gh repo view`: confirmed `visibility: "PRIVATE"`.
+
+### ⚙️ CONFIG
+- Remote: `origin` -> `https://github.com/NimilRl/maintainflow-web.git`
+- Branch: `main` (tracked: `origin/main`)
+
+### 🧪 STATE
+- `git status`: working tree clean
+- `gh repo view`:
+  - nameWithOwner: `NimilRl/maintainflow-web`
+  - visibility: `PRIVATE`
+  - defaultBranchRef: `main`
+- Checkpoint commit: `b191e3b`
+- All secrets, `.env.local`, `.kilo/`, build files excluded.
+
+### ▶ RESUME HERE
+Session 31 complete. MaintainFlow web repository successfully initialized as a private GitHub repository (`NimilRl/maintainflow-web`) and pushed to `main`. Reporting screen remains frozen. Awaiting next prompt.
+
+### 📋 NEXT PROMPT
+Session 31 completed. Ready for next prompt.
 
