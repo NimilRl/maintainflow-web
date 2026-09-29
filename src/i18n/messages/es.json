@@ -1,0 +1,51 @@
+{
+  "common": {
+    "appName": "MaintainFlow",
+    "search": "Buscar...",
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "delete": "Eliminar",
+    "edit": "Editar",
+    "create": "Crear",
+    "loading": "Cargando...",
+    "retry": "Reintentar",
+    "empty": "No se encontraron elementos",
+    "error": "Ocurrió un error"
+  },
+  "nav": {
+    "workOrders": "Órdenes de trabajo",
+    "requests": "Solicitudes",
+    "messages": "Mensajes",
+    "reporting": "Reportes",
+    "automations": "Automatizaciones",
+    "meters": "Medidores",
+    "assets": "Activos",
+    "parts": "Inventario de piezas",
+    "plans": "Planes de mantenimiento",
+    "categories": "Categorías",
+    "locations": "Ubicaciones",
+    "users": "Equipos / Usuarios",
+    "vendors": "Proveedores",
+    "settings": "Configuración"
+  },
+  "auth": {
+    "signIn": "Iniciar sesión",
+    "signOut": "Cerrar sesión",
+    "email": "Correo electrónico",
+    "password": "Contraseña",
+    "welcomeBack": "Bienvenido a MaintainFlow"
+  },
+  "reporting": {
+    "title": "Reportes y Analítica",
+    "subtitle": "Estado operativo de activos y resumen de gastos de mantenimiento",
+    "refresh": "Actualizar",
+    "totalWorkOrders": "Total de órdenes de trabajo",
+    "activeWorkOrders": "Órdenes de trabajo activas",
+    "totalCosts": "Costos totales de mantenimiento",
+    "assetAvailability": "Disponibilidad de activos",
+    "workOrdersByStatus": "Órdenes de trabajo por estado",
+    "assetsByStatus": "Activos por estado",
+    "costsByType": "Costos por tipo",
+    "expenditureOverTime": "Gastos a lo largo del tiempo"
+  }
+}

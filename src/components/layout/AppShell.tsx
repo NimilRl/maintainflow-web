@@ -1,0 +1,39 @@
+/**
+ * @file AppShell.tsx
+ * @description Persistent application frame wrapping all authenticated routes.
+ * Composes the Sidebar, Topbar, and scrollable content area with subtle route transition.
+ * Follows rules.md §1: Parent composes, children do the work.
+ */
+"use client";
+
+import React from "react";
+import { motion, useReducedMotion } from "motion/react";
+import { Sidebar } from "./Sidebar";
+import { Topbar } from "./Topbar";
+
+export interface AppShellProps {
+  children: React.ReactNode;
+}
+
+export function AppShell({ children }: AppShellProps) {
+  const shouldReduceMotion = useReducedMotion();
+
+  return (
+    <div className="flex h-screen w-full overflow-hidden bg-background text-foreground">
+      <Sidebar />
+      <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
+        <Topbar />
+        <motion.main
+          initial={shouldReduceMotion ? false : { opacity: 0, y: 3 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.18, ease: "easeOut" }}
+          className="flex-1 overflow-y-auto p-6 bg-background"
+        >
+          {children}
+        </motion.main>
+      </div>
+    </div>
+  );
+}
+
+export default AppShell;

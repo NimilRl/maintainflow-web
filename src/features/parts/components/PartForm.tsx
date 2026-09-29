@@ -1,0 +1,327 @@
+/**
+ * @file PartForm.tsx
+ * @description React Hook Form + Zod form component for creating and editing inventory parts.
+ * Features searchable entity comboboxes for Location, Category, and Vendor, numeric stock inputs,
+ * and Calm Precision styling.
+ */
+"use client";
+
+import React from "react";
+import { useForm, Controller } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Loader2 } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { EntityCombobox } from "@/components/shared/EntityCombobox";
+import { unwrapArray } from "@/lib/api/unwrap";
+import { partSchema, PartFormValues } from "../types";
+
+export interface PartFormProps {
+  initialValues?: Partial<PartFormValues>;
+  categories?: { id: string; name: string }[];
+  locations?: { id: string; name: string }[];
+  vendors?: { id: string; name: string }[];
+  onSubmit: (values: PartFormValues) => Promise<void> | void;
+  onCancel: () => void;
+  isSubmitting?: boolean;
+  submitLabel?: string;
+}
+
+export function PartForm({
+  initialValues,
+  categories = [],
+  locations = [],
+  vendors = [],
+  onSubmit,
+  onCancel,
+  isSubmitting = false,
+  submitLabel = "Save Part",
+}: PartFormProps) {
+  const {
+    register,
+    handleSubmit,
+    control,
+    formState: { errors },
+  } = useForm<PartFormValues>({
+    resolver: zodResolver(partSchema),
+    defaultValues: {
+      name: initialValues?.name ?? "",
+      sku: initialValues?.sku ?? "",
+      description: initialValues?.description ?? "",
+      unitOfMeasure: initialValues?.unitOfMeasure ?? "pcs",
+      costPerUnit: initialValues?.costPerUnit !== undefined ? Number(initialValues.costPerUnit) : 0,
+      quantityOnHand: initialValues?.quantityOnHand !== undefined ? Number(initialValues.quantityOnHand) : 0,
+      minimumQuantity: initialValues?.minimumQuantity !== undefined ? Number(initialValues.minimumQuantity) : 0,
+      categoryId: initialValues?.categoryId ?? "",
+      locationId: initialValues?.locationId ?? "",
+      vendorId: initialValues?.vendorId ?? "",
+    },
+  });
+
+  // Defensive array normalization for props using centralized unwrapArray helper
+  const safeCategories = unwrapArray<{ id: string; name: string }>(categories);
+  const safeLocations = unwrapArray<{ id: string; name: string }>(locations);
+  const safeVendors = unwrapArray<{ id: string; name: string }>(vendors);
+
+  return (
+    <form
+      onSubmit={handleSubmit(onSubmit)}
+      className="space-y-4 max-h-[75vh] overflow-y-auto pr-1"
+    >
+      {/* Basic Info: Name & SKU */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left">
+        <div className="space-y-1.5">
+          <label
+            htmlFor="part-name"
+            className="text-xs font-medium text-foreground select-none"
+          >
+            Part Name <span className="text-destructive">*</span>
+          </label>
+          <Input
+            id="part-name"
+            placeholder="e.g. Ball Bearing 608RS"
+            {...register("name")}
+            aria-invalid={!!errors.name}
+            className="h-8 text-xs bg-card border-border"
+            autoFocus
+          />
+          {errors.name && (
+            <p className="text-[11px] text-destructive font-medium">
+              {errors.name.message}
+            </p>
+          )}
+        </div>
+
+        <div className="space-y-1.5">
+          <label
+            htmlFor="part-sku"
+            className="text-xs font-medium text-foreground select-none"
+          >
+            Part Number / SKU
+          </label>
+          <Input
+            id="part-sku"
+            placeholder="e.g. BB-608RS, PN-9842"
+            {...register("sku")}
+            aria-invalid={!!errors.sku}
+            className="h-8 text-xs bg-card border-border font-mono uppercase"
+          />
+          {errors.sku && (
+            <p className="text-[11px] text-destructive font-medium">
+              {errors.sku.message}
+            </p>
+          )}
+        </div>
+      </div>
+
+      {/* Stock Quantities & Unit of Measure */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-left">
+        <div className="space-y-1.5">
+          <label
+            htmlFor="part-qty"
+            className="text-xs font-medium text-foreground select-none"
+          >
+            In Stock <span className="text-destructive">*</span>
+          </label>
+          <Input
+            id="part-qty"
+            type="number"
+            min={0}
+            step="any"
+            placeholder="0"
+            {...register("quantityOnHand", { valueAsNumber: true })}
+            aria-invalid={!!errors.quantityOnHand}
+            className="h-8 text-xs font-mono tabular-nums bg-card border-border"
+          />
+          {errors.quantityOnHand && (
+            <p className="text-[11px] text-destructive font-medium">
+              {errors.quantityOnHand.message}
+            </p>
+          )}
+        </div>
+
+        <div className="space-y-1.5">
+          <label
+            htmlFor="part-min-qty"
+            className="text-xs font-medium text-foreground select-none"
+          >
+            Min Quantity <span className="text-destructive">*</span>
+          </label>
+          <Input
+            id="part-min-qty"
+            type="number"
+            min={0}
+            step="any"
+            placeholder="0"
+            {...register("minimumQuantity", { valueAsNumber: true })}
+            aria-invalid={!!errors.minimumQuantity}
+            className="h-8 text-xs font-mono tabular-nums bg-card border-border"
+          />
+          {errors.minimumQuantity && (
+            <p className="text-[11px] text-destructive font-medium">
+              {errors.minimumQuantity.message}
+            </p>
+          )}
+        </div>
+
+        <div className="space-y-1.5">
+          <label
+            htmlFor="part-cost"
+            className="text-xs font-medium text-foreground select-none"
+          >
+            Unit Cost ($) <span className="text-destructive">*</span>
+          </label>
+          <Input
+            id="part-cost"
+            type="number"
+            min={0}
+            step="0.01"
+            placeholder="0.00"
+            {...register("costPerUnit", { valueAsNumber: true })}
+            aria-invalid={!!errors.costPerUnit}
+            className="h-8 text-xs font-mono tabular-nums bg-card border-border"
+          />
+          {errors.costPerUnit && (
+            <p className="text-[11px] text-destructive font-medium">
+              {errors.costPerUnit.message}
+            </p>
+          )}
+        </div>
+
+        <div className="space-y-1.5">
+          <label
+            htmlFor="part-uom"
+            className="text-xs font-medium text-foreground select-none"
+          >
+            Unit of Measure <span className="text-destructive">*</span>
+          </label>
+          <Input
+            id="part-uom"
+            placeholder="e.g. pcs, box, m"
+            {...register("unitOfMeasure")}
+            aria-invalid={!!errors.unitOfMeasure}
+            className="h-8 text-xs bg-card border-border"
+          />
+          {errors.unitOfMeasure && (
+            <p className="text-[11px] text-destructive font-medium">
+              {errors.unitOfMeasure.message}
+            </p>
+          )}
+        </div>
+      </div>
+
+      {/* Relations: Category, Location, Vendor */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-left">
+        <Controller
+          name="categoryId"
+          control={control}
+          render={({ field }) => (
+            <EntityCombobox
+              id="part-category"
+              label="Category"
+              placeholder="None (Uncategorized)"
+              searchPlaceholder="Search categories..."
+              emptyText="No categories found."
+              clearLabel="None (Uncategorized)"
+              value={field.value || null}
+              onChange={(val) => field.onChange(val || "")}
+              options={safeCategories.map((c) => ({ id: c.id, name: c.name }))}
+              error={errors.categoryId?.message}
+            />
+          )}
+        />
+
+        <Controller
+          name="locationId"
+          control={control}
+          render={({ field }) => (
+            <EntityCombobox
+              id="part-location"
+              label="Storage Location"
+              placeholder="None (Unassigned)"
+              searchPlaceholder="Search locations..."
+              emptyText="No locations found."
+              clearLabel="None (Unassigned)"
+              value={field.value || null}
+              onChange={(val) => field.onChange(val || "")}
+              options={safeLocations.map((l) => ({ id: l.id, name: l.name }))}
+              error={errors.locationId?.message}
+            />
+          )}
+        />
+
+        <Controller
+          name="vendorId"
+          control={control}
+          render={({ field }) => (
+            <EntityCombobox
+              id="part-vendor"
+              label="Preferred Vendor"
+              placeholder="None (Unassigned)"
+              searchPlaceholder="Search vendors..."
+              emptyText="No vendors found."
+              clearLabel="None (Unassigned)"
+              value={field.value || null}
+              onChange={(val) => field.onChange(val || "")}
+              options={safeVendors.map((v) => ({ id: v.id, name: v.name }))}
+              error={errors.vendorId?.message}
+            />
+          )}
+        />
+      </div>
+
+      {/* Description */}
+      <div className="space-y-1.5 text-left">
+        <label
+          htmlFor="part-description"
+          className="text-xs font-medium text-foreground select-none"
+        >
+          Description / Specifications
+        </label>
+        <textarea
+          id="part-description"
+          rows={3}
+          placeholder="Dimensions, grade, supplier catalog notes..."
+          {...register("description")}
+          className="w-full rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs text-foreground placeholder:text-muted-foreground outline-none transition-colors focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring resize-none"
+        />
+        {errors.description && (
+          <p className="text-[11px] text-destructive font-medium">
+            {errors.description.message}
+          </p>
+        )}
+      </div>
+
+      {/* Form Action Buttons */}
+      <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={onCancel}
+          disabled={isSubmitting}
+          className="h-8 text-xs cursor-pointer"
+        >
+          Cancel
+        </Button>
+        <Button
+          type="submit"
+          size="sm"
+          disabled={isSubmitting}
+          className="h-8 gap-1.5 text-xs cursor-pointer font-medium"
+        >
+          {isSubmitting ? (
+            <>
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              <span>Saving...</span>
+            </>
+          ) : (
+            submitLabel
+          )}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+export default PartForm;

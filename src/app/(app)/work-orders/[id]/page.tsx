@@ -1,0 +1,464 @@
+/**
+ * @file page.tsx
+ * @description Work Order detail page — real data from GET /api/v1/work-orders/{id}.
+ * Status actions, time tracking, costs, and deferred placeholders for Comments/Sub-WOs/Attachments.
+ * 4 states: loading/error/not-found/success per rules.md §4.
+ */
+"use client";
+
+import React from "react";
+import { useParams, useRouter } from "next/navigation";
+import { format, isPast, isToday } from "date-fns";
+import {
+  ArrowLeft,
+  CalendarDays,
+  MapPin,
+  Tag,
+  Wrench,
+  User,
+  Clock,
+  AlertTriangle,
+  MessageSquare,
+  Layers,
+  Paperclip,
+  Package,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ErrorState } from "@/components/states/ErrorState";
+import { WorkOrderStatusBadge } from "@/features/work-orders/components/WorkOrderStatusBadge";
+import { PriorityBadge } from "@/features/work-orders/components/PriorityBadge";
+import { StatusActions } from "@/features/work-orders/components/StatusActions";
+import { TimeLogSection } from "@/features/work-orders/components/TimeLogSection";
+import { CostSection } from "@/features/work-orders/components/CostSection";
+import { useWorkOrderDetail } from "@/features/work-orders/hooks/useWorkOrderDetail";
+import { cn } from "@/lib/utils";
+
+/** Format a date string with overdue detection for active WOs. */
+function formatDetailDate(
+  dateStr: string | null | undefined,
+  status?: string
+) {
+  if (!dateStr) return null;
+  try {
+    const date = new Date(dateStr);
+    const isOverdue =
+      isPast(date) &&
+      !isToday(date) &&
+      status !== "complete" &&
+      status !== "cancelled";
+
+    return (
+      <span
+        className={cn(
+          "font-mono tabular-nums text-sm",
+          isOverdue && "text-danger font-medium"
+        )}
+      >
+        {format(date, "MMM d, yyyy 'at' h:mm a")}
+        {isOverdue && (
+          <span className="ml-1.5 text-xs">
+            <AlertTriangle className="inline h-3 w-3 -mt-0.5" /> Overdue
+          </span>
+        )}
+      </span>
+    );
+  } catch {
+    return null;
+  }
+}
+
+function DetailSkeleton() {
+  return (
+    <div className="space-y-6 max-w-5xl mx-auto">
+      <div className="flex items-center gap-3">
+        <Skeleton className="h-8 w-8 rounded" />
+        <Skeleton className="h-6 w-48" />
+      </div>
+      <Skeleton className="h-10 w-full" />
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="md:col-span-2 space-y-4">
+          <Skeleton className="h-32 w-full" />
+          <Skeleton className="h-48 w-full" />
+        </div>
+        <div className="space-y-4">
+          <Skeleton className="h-48 w-full" />
+          <Skeleton className="h-32 w-full" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Info row component for the detail sidebar. */
+function InfoRow({
+  icon: Icon,
+  label,
+  children,
+}: {
+  icon: React.ComponentType<{ className?: string }>;
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex items-start gap-3 py-2">
+      <Icon className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
+      <div className="space-y-0.5 min-w-0">
+        <p className="text-xs text-muted-foreground">{label}</p>
+        <div className="text-sm">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+/** Placeholder card for deferred features. */
+function PlaceholderSection({
+  icon: Icon,
+  title,
+  description,
+}: {
+  icon: React.ComponentType<{ className?: string }>;
+  title: string;
+  description: string;
+}) {
+  return (
+    <Card className="border-dashed">
+      <CardContent className="py-6 text-center">
+        <Icon className="h-8 w-8 text-muted-foreground/40 mx-auto mb-2" />
+        <p className="text-sm font-medium text-muted-foreground">{title}</p>
+        <p className="text-xs text-muted-foreground/60 mt-1">{description}</p>
+      </CardContent>
+    </Card>
+  );
+}
+
+export default function WorkOrderDetailPage() {
+  const params = useParams<{ id: string }>();
+  const router = useRouter();
+  const id = params.id;
+
+  const {
+    workOrder,
+    isLoading,
+    isError,
+    error,
+    refetch,
+    changeStatus,
+    isChangingStatus,
+    startTimer,
+    stopTimer,
+    isTimerLoading,
+    addManualTime,
+    isAddingTime,
+    addCost,
+    isAddingCost,
+  } = useWorkOrderDetail(id);
+
+  // ─── Loading state ─────────────────────────────────────────
+  if (isLoading) {
+    return <DetailSkeleton />;
+  }
+
+  // ─── Error state ───────────────────────────────────────────
+  if (isError) {
+    return (
+      <div className="max-w-5xl mx-auto">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="mb-4 gap-1.5"
+          onClick={() => router.push("/work-orders")}
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Back to Work Orders
+        </Button>
+        <ErrorState
+          title="Failed to load work order"
+          message={
+            error instanceof Error
+              ? error.message
+              : "An unexpected error occurred"
+          }
+          onRetry={() => refetch()}
+        />
+      </div>
+    );
+  }
+
+  // ─── Not found ─────────────────────────────────────────────
+  if (!workOrder) {
+    return (
+      <div className="max-w-5xl mx-auto">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="mb-4 gap-1.5"
+          onClick={() => router.push("/work-orders")}
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Back to Work Orders
+        </Button>
+        <ErrorState
+          title="Work order not found"
+          message="This work order may have been deleted or you don't have access."
+          onRetry={() => refetch()}
+        />
+      </div>
+    );
+  }
+
+  // ─── Success state ─────────────────────────────────────────
+  const wo = workOrder;
+  const isTerminal = wo.status === "complete" || wo.status === "cancelled";
+
+  return (
+    <div className="max-w-5xl mx-auto space-y-6">
+      {/* Back + title bar */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => router.push("/work-orders")}
+            aria-label="Back to Work Orders"
+          >
+            <ArrowLeft className="h-4 w-4" />
+          </Button>
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <span className="font-mono tabular-nums text-sm text-muted-foreground">
+                {wo.woNumber}
+              </span>
+              <WorkOrderStatusBadge status={wo.status} />
+              <PriorityBadge priority={wo.priority} />
+            </div>
+            <h1 className="text-xl font-semibold tracking-tight">
+              {wo.title}
+            </h1>
+          </div>
+        </div>
+      </div>
+
+      {/* Status actions */}
+      <Card>
+        <CardContent className="py-4">
+          <StatusActions
+            currentStatus={wo.status}
+            onChangeStatus={changeStatus}
+            isChanging={isChangingStatus}
+          />
+        </CardContent>
+      </Card>
+
+      {/* Main content grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Left column — main content */}
+        <div className="lg:col-span-2 space-y-6">
+          {/* Description */}
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-sm font-semibold">
+                Description
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {wo.description ? (
+                <p className="text-sm whitespace-pre-wrap">{wo.description}</p>
+              ) : (
+                <p className="text-sm text-muted-foreground italic">
+                  No description provided
+                </p>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Time tracking */}
+          <TimeLogSection
+            timeLogs={Array.isArray(wo.timeLogs) ? wo.timeLogs : []}
+            onAddManualTime={addManualTime}
+            onStartTimer={() => startTimer()}
+            onStopTimer={() => stopTimer()}
+            isAddingTime={isAddingTime}
+            isTimerLoading={isTimerLoading}
+            readOnly={isTerminal}
+          />
+
+          {/* Costs */}
+          <CostSection
+            costs={Array.isArray(wo.costs) ? wo.costs : []}
+            onAddCost={addCost}
+            isAddingCost={isAddingCost}
+            readOnly={isTerminal}
+          />
+
+          {/* Deferred placeholders */}
+          <Separator />
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <PlaceholderSection
+              icon={MessageSquare}
+              title="Comments / Activity"
+              description="Deferred to next phase"
+            />
+            <PlaceholderSection
+              icon={Layers}
+              title="Sub–Work Orders"
+              description="Deferred to next phase"
+            />
+            <PlaceholderSection
+              icon={Paperclip}
+              title="Attachments"
+              description="Deferred to next phase"
+            />
+          </div>
+        </div>
+
+        {/* Right column — details sidebar */}
+        <div className="space-y-6">
+          {/* Core info card */}
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-sm font-semibold">Details</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-1">
+              <InfoRow icon={Wrench} label="Work Type">
+                <span className="capitalize">{wo.workType}</span>
+              </InfoRow>
+
+              <InfoRow icon={CalendarDays} label="Due Date">
+                {wo.dueDate ? (
+                  formatDetailDate(wo.dueDate, wo.status)
+                ) : (
+                  <span className="text-muted-foreground">Not set</span>
+                )}
+              </InfoRow>
+
+              <InfoRow icon={CalendarDays} label="Start Date">
+                {wo.startDate ? (
+                  formatDetailDate(wo.startDate)
+                ) : (
+                  <span className="text-muted-foreground">Not set</span>
+                )}
+              </InfoRow>
+
+              {wo.startedAt && (
+                <InfoRow icon={Clock} label="Started At">
+                  {formatDetailDate(wo.startedAt)}
+                </InfoRow>
+              )}
+
+              {wo.completedAt && (
+                <InfoRow icon={Clock} label="Completed At">
+                  {formatDetailDate(wo.completedAt)}
+                </InfoRow>
+              )}
+
+              {(wo.estimatedHours || wo.estimatedMinutes) && (
+                <InfoRow icon={Clock} label="Estimated Duration">
+                  <span className="font-mono tabular-nums">
+                    {wo.estimatedHours ? `${wo.estimatedHours}h ` : ""}
+                    {wo.estimatedMinutes ? `${wo.estimatedMinutes}m` : ""}
+                  </span>
+                </InfoRow>
+              )}
+
+              <Separator className="my-2" />
+
+              <InfoRow icon={MapPin} label="Location">
+                {wo.location?.name ?? (
+                  <span className="text-muted-foreground">Unassigned</span>
+                )}
+              </InfoRow>
+
+              <InfoRow icon={Tag} label="Category">
+                {wo.category ? (
+                  <span className="flex items-center gap-1.5">
+                    {wo.category.color && (
+                      <span
+                        className="inline-block h-2.5 w-2.5 rounded-full shrink-0"
+                        style={{ backgroundColor: wo.category.color }}
+                      />
+                    )}
+                    {wo.category.name}
+                  </span>
+                ) : (
+                  <span className="text-muted-foreground">Uncategorized</span>
+                )}
+              </InfoRow>
+
+              <InfoRow icon={Package} label="Assets">
+                {Array.isArray(wo.assets) && wo.assets.length > 0 ? (
+                  <div className="space-y-1">
+                    {wo.assets.map((a) => (
+                      <div
+                        key={a.assetId}
+                        className="text-sm flex items-center gap-1.5"
+                      >
+                        {a.asset?.name ?? "Unknown asset"}
+                        {a.asset?.assetTag && (
+                          <span className="font-mono tabular-nums text-xs text-muted-foreground">
+                            ({a.asset.assetTag})
+                          </span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <span className="text-muted-foreground">None</span>
+                )}
+              </InfoRow>
+            </CardContent>
+          </Card>
+
+          {/* People card */}
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-sm font-semibold">People</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-1">
+              <InfoRow icon={User} label="Created By">
+                {wo.creator
+                  ? `${wo.creator.firstName} ${wo.creator.lastName}`
+                  : "Unknown"}
+              </InfoRow>
+
+              <InfoRow icon={User} label="Assignees">
+                {Array.isArray(wo.assignees) && wo.assignees.length > 0 ? (
+                  <div className="space-y-1">
+                    {wo.assignees.map((a) => (
+                      <div key={a.userId} className="text-sm">
+                        {a.user
+                          ? `${a.user.firstName} ${a.user.lastName}`
+                          : a.userId}
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <span className="text-muted-foreground">Unassigned</span>
+                )}
+              </InfoRow>
+            </CardContent>
+          </Card>
+
+          {/* Timestamps card */}
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-sm font-semibold">
+                Timestamps
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-1">
+              <InfoRow icon={Clock} label="Created">
+                {formatDetailDate(wo.createdAt)}
+              </InfoRow>
+              <InfoRow icon={Clock} label="Updated">
+                {formatDetailDate(wo.updatedAt)}
+              </InfoRow>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}

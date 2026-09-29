@@ -1,0 +1,51 @@
+{
+  "common": {
+    "appName": "MaintainFlow",
+    "search": "Search...",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "create": "Create",
+    "loading": "Loading...",
+    "retry": "Try Again",
+    "empty": "No items found",
+    "error": "An error occurred"
+  },
+  "nav": {
+    "workOrders": "Work Orders",
+    "requests": "Requests",
+    "messages": "Messages",
+    "reporting": "Reporting",
+    "automations": "Automations",
+    "meters": "Meters",
+    "assets": "Assets",
+    "parts": "Parts Inventory",
+    "plans": "Maintenance Plans",
+    "categories": "Categories",
+    "locations": "Locations",
+    "users": "Teams / Users",
+    "vendors": "Vendors",
+    "settings": "Settings"
+  },
+  "auth": {
+    "signIn": "Sign In",
+    "signOut": "Sign Out",
+    "email": "Email",
+    "password": "Password",
+    "welcomeBack": "Welcome back to MaintainFlow"
+  },
+  "reporting": {
+    "title": "Reporting & Analytics",
+    "subtitle": "Operational asset health and maintenance expenditure overview",
+    "refresh": "Refresh",
+    "totalWorkOrders": "Total Work Orders",
+    "activeWorkOrders": "Active Work Orders",
+    "totalCosts": "Total Maintenance Costs",
+    "assetAvailability": "Asset Availability",
+    "workOrdersByStatus": "Work Orders by Status",
+    "assetsByStatus": "Assets by Status",
+    "costsByType": "Costs by Type",
+    "expenditureOverTime": "Expenditure Over Time"
+  }
+}

@@ -1,0 +1,107 @@
+/**
+ * @file useLocations.ts
+ * @description Feature hook wrapping generated location endpoints.
+ * Automatically injects active siteId from siteStore, handles list queries,
+ * create/update mutations, and invalidates query cache with feedback toasts.
+ * Follows rules.md: strictly typed, zero 'any'.
+ */
+"use client";
+
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import {
+  useLocationsControllerFindAll,
+  useLocationsControllerCreate,
+  useLocationsControllerUpdate,
+  getLocationsControllerFindAllQueryKey,
+} from "@/lib/api/generated/locations/locations";
+import type {
+  CreateLocationDto,
+  UpdateLocationDto,
+} from "@/lib/api/generated/model";
+import { useSiteStore } from "@/stores/siteStore";
+import { unwrapArray } from "@/lib/api/unwrap";
+import type { Location } from "../types";
+
+export function useLocations() {
+  const queryClient = useQueryClient();
+  const { activeSiteId, sites } = useSiteStore();
+
+  // Resolve active siteId with fallback to the first site or demo site
+  const siteId =
+    activeSiteId || (sites.length > 0 ? sites[0].id : "demo-site-001");
+
+  const query = useLocationsControllerFindAll(
+    { siteId },
+    {
+      query: {
+        enabled: Boolean(siteId),
+        placeholderData: (previousData) => previousData,
+      },
+    }
+  );
+
+  const createMutation = useLocationsControllerCreate();
+  const updateMutation = useLocationsControllerUpdate();
+
+  // Normalize response using centralized unwrapArray helper
+  const locations = unwrapArray<Location>(query.data);
+
+  const createLocation = async (
+    input: Omit<CreateLocationDto, "siteId"> & { siteId?: string }
+  ) => {
+    try {
+      const payload: CreateLocationDto = {
+        siteId: input.siteId || siteId,
+        name: input.name,
+        parentLocationId: input.parentLocationId || undefined,
+        description: input.description || undefined,
+        address: input.address || undefined,
+      };
+
+      const result = await createMutation.mutateAsync({ data: payload });
+      await queryClient.invalidateQueries({
+        queryKey: getLocationsControllerFindAllQueryKey(),
+      });
+      toast.success("Location created successfully");
+      return result;
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error ? err.message : "Failed to create location";
+      toast.error(message);
+      throw err;
+    }
+  };
+
+  const updateLocation = async (id: string, input: UpdateLocationDto) => {
+    try {
+      const result = await updateMutation.mutateAsync({ id, data: input });
+      await queryClient.invalidateQueries({
+        queryKey: getLocationsControllerFindAllQueryKey(),
+      });
+      toast.success("Location updated successfully");
+      return result;
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error ? err.message : "Failed to update location";
+      toast.error(message);
+      throw err;
+    }
+  };
+
+  return {
+    locations,
+    siteId,
+    isLoading: query.isLoading,
+    isFetching: query.isFetching,
+    isError: query.isError,
+    error: query.error,
+    refetch: query.refetch,
+    createLocation,
+    isCreating: createMutation.isPending,
+    updateLocation,
+    isUpdating: updateMutation.isPending,
+  };
+}
+
+export default useLocations;

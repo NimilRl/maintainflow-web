@@ -1,0 +1,51 @@
+{
+  "common": {
+    "appName": "MaintainFlow",
+    "search": "Rechercher...",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "delete": "Supprimer",
+    "edit": "Modifier",
+    "create": "Créer",
+    "loading": "Chargement...",
+    "retry": "Réessayer",
+    "empty": "Aucun élément trouvé",
+    "error": "Une erreur est survenue"
+  },
+  "nav": {
+    "workOrders": "Bons de travail",
+    "requests": "Demandes",
+    "messages": "Messages",
+    "reporting": "Rapports",
+    "automations": "Automatisations",
+    "meters": "Compteurs",
+    "assets": "Équipements",
+    "parts": "Inventaire pièces",
+    "plans": "Plans de maintenance",
+    "categories": "Catégories",
+    "locations": "Emplacements",
+    "users": "Équipes / Utilisateurs",
+    "vendors": "Fournisseurs",
+    "settings": "Paramètres"
+  },
+  "auth": {
+    "signIn": "Se connecter",
+    "signOut": "Se déconnecter",
+    "email": "Courriel",
+    "password": "Mot de passe",
+    "welcomeBack": "Bienvenue sur MaintainFlow"
+  },
+  "reporting": {
+    "title": "Rapports et Analyses",
+    "subtitle": "État opérationnel des actifs et aperçu des dépenses de maintenance",
+    "refresh": "Actualiser",
+    "totalWorkOrders": "Total des bons de travail",
+    "activeWorkOrders": "Bons de travail actifs",
+    "totalCosts": "Coûts totaux de maintenance",
+    "assetAvailability": "Disponibilité des actifs",
+    "workOrdersByStatus": "Bons de travail par statut",
+    "assetsByStatus": "Actifs par statut",
+    "costsByType": "Coûts par type",
+    "expenditureOverTime": "Dépenses au fil du temps"
+  }
+}

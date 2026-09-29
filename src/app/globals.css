@@ -1,26 +1,192 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@custom-variant dark (&:is(.dark *));
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+  --font-heading: var(--font-sans);
+  
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+
+  /* MaintainFlow "Industrial Precision" Design Tokens (slate + emerald + mono) */
+  --color-active-nav-bg: var(--active-nav-bg);
+  --color-cta: var(--cta);
+  --color-cta-foreground: var(--cta-foreground);
+  --color-danger: var(--danger);
+  --color-danger-foreground: var(--danger-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-surface: var(--surface);
+
+  /* Linear-style Hairline & Elevation */
+  --shadow-floating: var(--shadow-floating);
+  --shadow-dropdown: var(--shadow-dropdown);
+
+  --radius-sm: calc(var(--radius) * 0.75);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) * 1.25);
+  --radius-xl: calc(var(--radius) * 1.5);
+  --radius-2xl: calc(var(--radius) * 2);
+  --radius-3xl: calc(var(--radius) * 2.5);
+  --radius-4xl: calc(var(--radius) * 3);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+:root {
+  /* MaintainFlow Industrial Precision — Light Theme */
+  --background: #F8FAFC;
+  --foreground: #0F172A;
+  --surface: #FFFFFF;
+  --card: #FFFFFF;
+  --card-foreground: #0F172A;
+  --popover: #FFFFFF;
+  --popover-foreground: #0F172A;
+  
+  /* Primary: Industrial Slate (#334155) */
+  --primary: #334155;
+  --primary-foreground: #FFFFFF;
+  --active-nav-bg: rgba(5, 150, 105, 0.08);
+  
+  /* Accent / Key CTA: Emerald (#059669) */
+  --cta: #059669;
+  --cta-foreground: #FFFFFF;
+  --accent: #F1F5F9;
+  --accent-foreground: #0F172A;
+
+  /* Semantic status colors */
+  --danger: #DC2626;
+  --danger-foreground: #FFFFFF;
+  --success: #059669;
+  --success-foreground: #FFFFFF;
+  --warning: #D97706;
+  --warning-foreground: #FFFFFF;
+  --info: #0891B2; /* Cyan-600 replaces generic blue */
+  --info-foreground: #FFFFFF;
+  
+  --secondary: #F1F5F9;
+  --secondary-foreground: #1E293B;
+  --muted: #F1F5F9;
+  --muted-foreground: #64748B;
+  --destructive: #DC2626;
+  
+  /* Hairline borders */
+  --border: #E6E8EA;
+  --input: #E6E8EA;
+  --ring: #334155;
+  
+  --radius: 0.5rem; /* 8px locked */
+  
+  /* Sidebar treatment: slate surface with emerald active accent */
+  --sidebar: #FFFFFF;
+  --sidebar-foreground: #0F172A;
+  --sidebar-primary: #334155;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: rgba(5, 150, 105, 0.08);
+  --sidebar-accent-foreground: #059669;
+  --sidebar-border: #E6E8EA;
+  --sidebar-ring: #059669;
+
+  /* Subtle soft shadows ONLY on floating elements */
+  --shadow-floating: 0 10px 28px -4px rgba(15, 23, 42, 0.08), 0 1px 3px 0 rgba(15, 23, 42, 0.04);
+  --shadow-dropdown: 0 4px 16px -2px rgba(15, 23, 42, 0.06), 0 1px 2px 0 rgba(15, 23, 42, 0.03);
+}
+
+.dark {
+  /* MaintainFlow Industrial Precision — Dark Theme (Slate-950/900 surfaces, emerald accent) */
+  --background: #020617; /* Slate-950 */
+  --foreground: #F8FAFC;
+  --surface: #0F172A;    /* Slate-900 */
+  --card: #0F172A;
+  --card-foreground: #F8FAFC;
+  --popover: #0F172A;
+  --popover-foreground: #F8FAFC;
+  
+  /* Primary in dark mode: crisp contrasting slate-50 with dark text */
+  --primary: #F8FAFC;
+  --primary-foreground: #0F172A;
+  --active-nav-bg: rgba(16, 185, 129, 0.12);
+  
+  /* Accent / Key CTA: Emerald (#10B981) */
+  --cta: #10B981;
+  --cta-foreground: #020617;
+  --accent: #1E293B;
+  --accent-foreground: #F8FAFC;
+
+  /* Semantic status colors in dark mode */
+  --danger: #EF4444;
+  --danger-foreground: #FFFFFF;
+  --success: #10B981;
+  --success-foreground: #020617;
+  --warning: #F59E0B;
+  --warning-foreground: #020617;
+  --info: #06B6D4; /* Cyan-500 */
+  --info-foreground: #020617;
+  
+  --secondary: #1E293B;
+  --secondary-foreground: #F8FAFC;
+  --muted: #172033;
+  --muted-foreground: #94A3B8;
+  --destructive: #EF4444;
+  
+  /* Hairline borders in dark mode */
+  --border: rgba(255, 255, 255, 0.08);
+  --input: rgba(255, 255, 255, 0.12);
+  --ring: #94A3B8;
+  
+  --radius: 0.5rem;
+  
+  /* Dark sidebar: slate-950 with emerald active accent */
+  --sidebar: #090D16;
+  --sidebar-foreground: #F8FAFC;
+  --sidebar-primary: #10B981;
+  --sidebar-primary-foreground: #020617;
+  --sidebar-accent: rgba(16, 185, 129, 0.12);
+  --sidebar-accent-foreground: #34D399;
+  --sidebar-border: rgba(255, 255, 255, 0.08);
+  --sidebar-ring: #10B981;
+
+  /* Floating shadows for dark mode */
+  --shadow-floating: 0 14px 34px -4px rgba(0, 0, 0, 0.55), 0 1px 2px 0 rgba(255, 255, 255, 0.05);
+  --shadow-dropdown: 0 8px 20px -2px rgba(0, 0, 0, 0.45), 0 1px 2px 0 rgba(255, 255, 255, 0.04);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
   }
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  body {
+    @apply bg-background text-foreground;
+  }
 }
