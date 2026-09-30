@@ -1488,3 +1488,32 @@ Check `task.md` for next pending task. Phase A (Cost Ledger backend) remains blo
 
 ### ▶ RESUME HERE
 Session 35 complete. Asset Status + History feature live and verified. Commit: `d3dad73`. Next: check `task.md` for next incomplete task.
+
+---
+
+## [2026-09-30] Session 36 — Asset Detail Drawer Visual Refinement
+
+### ✅ DONE
+- Visual/UI refinement only on `AssetDetailDrawer.tsx` and `AssetHistoryPanel.tsx`.
+- Preserved all Session 35 behavior, APIs, mutations, query keys, and status transitions exactly.
+- **Drawer Width:** Expanded desktop width to 500px (`sm:w-[500px] sm:max-w-[500px]`, 480–520px target). Mobile is full width (`data-[side=right]:w-full`).
+- **Header Hierarchy:** Clear structure with Asset Name, Tag code pill, Status badge, and grouped primary (`Change status`) and secondary (`Edit asset`) actions directly beneath. Removed isolated bottom floating edit button.
+- **Overview Section:** Calm 2-column metadata layout (Criticality, Location, Category, Manufacturer, Model, Serial, Created) without card-inside-card visual clutter.
+- **Status History:** Redesigned as a vertical timeline with subtle line, node dots, badges, compact timestamp, actor attribution (`by <User>`), and clearly labeled `Reason: <reason>`.
+- **History Header:** Formatted as `Status history    [N events]` with pill badge, using sentence case.
+- **Responsive:** Verified on both desktop and mobile (390x844). Mobile drawer takes full viewport width with responsive touch targets and zero horizontal scroll.
+
+### 🔢 VERIFICATION RESULTS
+- `tsc --noEmit`: 0 errors ✅
+- `eslint`: 0 errors ✅
+- `pnpm build`: 14/14 static pages clean ✅
+- `verify-asset-status.mjs`: 10/10 PASS ✅
+- `verify-smoke.mjs`: 6/6 PASS ✅
+- Screenshots: `tests/screenshots/assets-desktop-drawer.png`, `tests/screenshots/assets-mobile-drawer.png` ✅
+- Zero unhandled page errors detected ✅
+
+### 📋 NEXT RECOMMENDED CARD
+Check `task.md` for next pending feature. Phase A (Cost Ledger backend) remains blocked until backend SSH access is provided.
+
+### ▶ RESUME HERE
+Session 36 complete. Asset Detail drawer visual refinement complete. Zero API/logic changes. Awaiting human confirmation.

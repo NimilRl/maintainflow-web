@@ -119,7 +119,6 @@ async function runTests() {
   });
 
   const results = [];
-  let originalStatus = "online"; // Will be confirmed by API, assumed safe for restoration
 
   try {
     // ── SETUP: Login ────────────────────────────────────────────────────────
@@ -158,6 +157,7 @@ async function runTests() {
     const drawerVisible = await page.locator('[data-slot="sheet-content"]').filter({ hasText: TEST_ASSET_NAME }).isVisible();
     results.push({ test: "Detail drawer opens on row click", pass: drawerVisible });
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, "assets-02-drawer-open.png") });
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "assets-desktop-drawer.png") });
     console.log(`   ${drawerVisible ? "✅" : "❌"} Drawer visible with asset name\n`);
 
     // ── TEST 4: Current status visible in drawer + Change status button ───────
@@ -204,10 +204,11 @@ async function runTests() {
     console.log("TEST 8: History panel shows status transition");
     await page.waitForTimeout(1500); // wait for history refetch
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, "assets-05-history.png") });
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "assets-desktop-drawer.png") });
 
     // Status history heading should be visible
-    const historyHeading = page.locator('[data-slot="sheet-content"]').getByText("Status history");
-    const historyHeadingVisible = await historyHeading.isVisible().catch(() => false);
+    const historyHeading = page.locator('[data-slot="sheet-content"]').getByText("Status history", { exact: true });
+    const historyHeadingVisible = await historyHeading.first().isVisible().catch(() => false);
 
     // At least one transition row should be visible (contains two status badges)
     const transitionRow = page.locator('[data-slot="sheet-content"] .rounded-lg.border').first();
@@ -225,6 +226,20 @@ async function runTests() {
     await page.waitForTimeout(800);
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, "assets-06-restored.png") });
     console.log(`   ${t9pass ? "✅" : "❌"} Restore returned HTTP ${restoreCode}\n`);
+
+    // ── MOBILE VIEWPORT VERIFICATION (390x844) ───────────────────────────────
+    console.log("📱 Capturing Mobile Viewport Drawer (390x844)...");
+    const mobilePage = await context.newPage();
+    await mobilePage.setViewportSize({ width: 390, height: 844 });
+    await mobilePage.goto(`${BASE_URL}/assets`, { waitUntil: "networkidle" });
+    const mobileAssetRow = mobilePage.locator("table tbody tr").filter({ hasText: TEST_ASSET_NAME });
+    await mobileAssetRow.first().click();
+    const mobileSheet = mobilePage.locator('[data-slot="sheet-content"]');
+    await mobileSheet.waitFor({ state: "visible", timeout: 8000 });
+    await mobilePage.waitForTimeout(1000); // wait for history query to settle
+    await mobilePage.screenshot({ path: path.join(SCREENSHOT_DIR, "assets-mobile-drawer.png") });
+    await mobilePage.close();
+    console.log("   ✅ Mobile drawer screenshot captured: assets-mobile-drawer.png\n");
 
   } finally {
     await browser.close();

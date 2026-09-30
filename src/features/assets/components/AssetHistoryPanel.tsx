@@ -1,22 +1,19 @@
 /**
  * @file AssetHistoryPanel.tsx
- * @description Displays the status/activity history for an asset using the real backend endpoint
- * GET /api/v1/assets/{id}/history.
+ * @description Displays the status history for an asset as a vertical timeline.
+ * Uses real backend data from GET /api/v1/assets/{id}/history.
  *
- * Renders only fields returned by the live API — no invented fields.
- * Verified response fields (2026-09-30):
- *   downtimeLogs: { statusFrom, statusTo, reason, startedAt, endedAt, durationMinutes }
- *   auditLogs: { action, oldValues, newValues, createdAt, user: { firstName, lastName } }
- *
- * Displays:
- *   - Status timeline: each downtime log entry as a transition row
- *   - Newest-first order (sorted in useAssetHistory hook)
- *   - 4 states: loading / empty / error+retry / success
+ * Session 36 Refinements:
+ * - Simple vertical timeline layout with subtle line and node dots
+ * - Clean event hierarchy: Transition badges -> Timestamp · Actor -> Reason (clearly labeled)
+ * - Header format: "Status history    [1 event]" with pill count
+ * - 4 states: loading / empty / error+retry / success
+ * - Preserves all test selectors and data shapes
  */
 "use client";
 
 import React from "react";
-import { format, formatDistanceStrict } from "date-fns";
+import { format } from "date-fns";
 import {
   ArrowRight,
   RotateCcw,
@@ -45,60 +42,93 @@ function formatDuration(minutes: number | null): string {
   return m > 0 ? `${h}h ${m}m` : `${h}h`;
 }
 
-function StatusTransitionRow({ log }: { log: AssetDowntimeLog & { changedBy?: string } }) {
+function StatusTransitionRow({
+  log,
+  isLast,
+}: {
+  log: AssetDowntimeLog & { changedBy?: string };
+  isLast: boolean;
+}) {
   const isActive = log.endedAt === null;
 
   return (
-    <div
-      className={cn(
-        "flex flex-col sm:flex-row sm:items-start gap-3 py-3.5 px-4 rounded-lg border",
-        isActive
-          ? "border-warning/30 bg-warning/5"
-          : "border-border bg-card"
+    <div className="relative pl-6 pb-5 last:pb-1">
+      {/* Subtle vertical timeline line */}
+      {!isLast && (
+        <span
+          className="absolute left-[7px] top-3 bottom-0 w-px bg-border"
+          aria-hidden="true"
+        />
       )}
-    >
-      {/* Transition arrows */}
-      <div className="flex items-center gap-1.5 shrink-0 pt-0.5">
-        <AssetStatusBadge status={log.statusFrom as AssetStatus} />
-        <ArrowRight className="w-3.5 h-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
-        <AssetStatusBadge status={log.statusTo as AssetStatus} />
-      </div>
 
-      {/* Details */}
-      <div className="flex-1 min-w-0 space-y-0.5">
-        {/* Reason */}
-        <p className="text-sm text-foreground">{log.reason}</p>
+      {/* Timeline node */}
+      <span
+        className={cn(
+          "absolute left-0 top-1.5 w-3.5 h-3.5 rounded-full border-2 bg-background flex items-center justify-center",
+          isActive
+            ? "border-warning text-warning"
+            : "border-muted-foreground/40 text-muted-foreground"
+        )}
+        aria-hidden="true"
+      >
+        <span
+          className={cn(
+            "w-1.5 h-1.5 rounded-full",
+            isActive ? "bg-warning" : "bg-muted-foreground/40"
+          )}
+        />
+      </span>
 
-        {/* Meta row */}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground font-mono tabular-nums">
-          {/* Start time */}
-          <span title={log.startedAt}>
-            {format(new Date(log.startedAt), "MMM d, yyyy HH:mm")}
-          </span>
-
-          {/* Duration or "active" indicator */}
-          {isActive ? (
-            <span className="inline-flex items-center gap-1 text-warning font-sans">
+      {/* Event card with rounded-lg border */}
+      <div
+        className={cn(
+          "rounded-lg border p-3 space-y-2 text-xs transition-colors",
+          isActive
+            ? "border-warning/30 bg-warning/5"
+            : "border-border/60 bg-muted/20"
+        )}
+      >
+        {/* Transition badges */}
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <AssetStatusBadge status={log.statusFrom as AssetStatus} />
+          <ArrowRight className="w-3.5 h-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
+          <AssetStatusBadge status={log.statusTo as AssetStatus} />
+          {isActive && (
+            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-warning ml-auto">
               <ClockIcon className="w-3 h-3" aria-hidden="true" />
               Active
             </span>
-          ) : (
-            log.endedAt && (
-              <span title={`Duration: ${formatDuration(log.durationMinutes)}`}>
-                {formatDistanceStrict(new Date(log.startedAt), new Date(log.endedAt), {
-                  addSuffix: false,
-                })}
-              </span>
-            )
-          )}
-
-          {/* Changed by */}
-          {log.changedBy && (
-            <span className="font-sans text-muted-foreground/80">
-              by {log.changedBy}
-            </span>
           )}
         </div>
+
+        {/* Timestamp and Actor */}
+        <div className="text-muted-foreground flex items-center gap-1.5 flex-wrap font-sans">
+          <span className="font-mono tabular-nums text-foreground/80">
+            {format(new Date(log.startedAt), "MMM d, yyyy · HH:mm")}
+          </span>
+          {log.changedBy && (
+            <>
+              <span aria-hidden="true">·</span>
+              <span>by {log.changedBy}</span>
+            </>
+          )}
+          {log.endedAt && log.durationMinutes !== null && log.durationMinutes > 0 && (
+            <>
+              <span aria-hidden="true">·</span>
+              <span className="font-mono tabular-nums text-[11px]">
+                {formatDuration(log.durationMinutes)}
+              </span>
+            </>
+          )}
+        </div>
+
+        {/* Reason labeled clearly */}
+        {log.reason && (
+          <div className="pt-0.5 text-muted-foreground leading-relaxed">
+            <span className="font-medium text-foreground">Reason: </span>
+            <span className="text-muted-foreground">{log.reason}</span>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -128,34 +158,35 @@ export function AssetHistoryPanel({ assetId, className }: AssetHistoryPanelProps
   });
 
   return (
-    <div className={cn("space-y-3", className)}>
-      {/* Header */}
-      <div className="flex items-center gap-2">
-        <History className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
-        <h3 className="text-sm font-semibold text-foreground">
-          Status history
-        </h3>
+    <div className={cn("space-y-3.5", className)}>
+      {/* Header with count badge */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <History className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
+          <h3 className="text-sm font-semibold text-foreground">
+            Status history
+          </h3>
+        </div>
         {logsWithActor.length > 0 && (
-          <span className="ml-auto text-xs font-mono tabular-nums text-muted-foreground">
-            {logsWithActor.length}{" "}
-            {logsWithActor.length === 1 ? "event" : "events"}
+          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-mono tabular-nums font-medium bg-muted text-muted-foreground border border-border/50">
+            {logsWithActor.length} {logsWithActor.length === 1 ? "event" : "events"}
           </span>
         )}
       </div>
 
       {/* Loading state */}
       {isLoading && (
-        <div className="space-y-2" aria-label="Loading history…">
-          {[...Array(3)].map((_, i) => (
-            <Skeleton key={i} className="h-[72px] w-full rounded-lg" />
+        <div className="space-y-3" aria-label="Loading history…">
+          {[...Array(2)].map((_, i) => (
+            <Skeleton key={i} className="h-20 w-full rounded-lg" />
           ))}
         </div>
       )}
 
       {/* Error state */}
       {isError && !isLoading && (
-        <div className="flex flex-col items-center gap-3 py-8 text-center">
-          <AlertCircle className="w-8 h-8 text-danger/60" aria-hidden="true" />
+        <div className="flex flex-col items-center gap-3 py-6 text-center">
+          <AlertCircle className="w-7 h-7 text-danger/60" aria-hidden="true" />
           <div>
             <p className="text-sm font-medium text-foreground">
               Failed to load status history
@@ -178,20 +209,24 @@ export function AssetHistoryPanel({ assetId, className }: AssetHistoryPanelProps
 
       {/* Empty state */}
       {!isLoading && !isError && logsWithActor.length === 0 && (
-        <div className="flex flex-col items-center gap-2 py-8 text-center rounded-lg border border-dashed border-border">
-          <History className="w-7 h-7 text-muted-foreground/50" aria-hidden="true" />
-          <p className="text-sm text-muted-foreground">No status changes yet</p>
-          <p className="text-xs text-muted-foreground/70">
+        <div className="flex flex-col items-center gap-2 py-6 text-center rounded-lg border border-dashed border-border/70 p-4">
+          <History className="w-6 h-6 text-muted-foreground/40" aria-hidden="true" />
+          <p className="text-xs font-medium text-muted-foreground">No status changes yet</p>
+          <p className="text-[11px] text-muted-foreground/70">
             Status transitions will appear here after the first change.
           </p>
         </div>
       )}
 
-      {/* Success state — timeline */}
+      {/* Success state — vertical timeline */}
       {!isLoading && !isError && logsWithActor.length > 0 && (
-        <div className="space-y-2">
-          {logsWithActor.map((log) => (
-            <StatusTransitionRow key={log.id} log={log} />
+        <div className="pt-1">
+          {logsWithActor.map((log, index) => (
+            <StatusTransitionRow
+              key={log.id}
+              log={log}
+              isLast={index === logsWithActor.length - 1}
+            />
           ))}
         </div>
       )}
