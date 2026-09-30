@@ -287,6 +287,7 @@ export default function WorkOrderDetailPage() {
 
           {/* Costs */}
           <CostSection
+            workOrderId={wo.id}
             costs={Array.isArray(wo.costs) ? wo.costs : []}
             onAddCost={addCost}
             isAddingCost={isAddingCost}

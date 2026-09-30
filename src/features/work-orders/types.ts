@@ -176,7 +176,7 @@ export interface TimeLog {
 export const costTypeEnum = z.enum(["labor", "parts", "other"]);
 export type CostType = z.infer<typeof costTypeEnum>;
 
-/** Cost entry returned on the WO detail (embedded array). */
+/** Cost entry returned on the WO costs endpoint / detail. */
 export interface CostEntry {
   id: string;
   workOrderId: string;
@@ -191,9 +191,16 @@ export interface CostEntry {
   fulfillmentStatus?: string | null;
   addedBy?: string | null;
   createdAt?: string;
+  sourceKind?: string | null;
+  sourceRefId?: string | null;
+  reversesCostId?: string | null;
+  reason?: string | null;
+  currencyCode?: string | null;
+  isReversal?: boolean;
+  reversedByCostId?: string | null;
 }
 
-/** Compute numerical amount for a cost entry across API variations. */
+/** Compute numerical amount for a cost entry across API variations and reversal netting. */
 export function getCostAmount(cost: CostEntry): number {
   if (cost.totalCost !== undefined && cost.totalCost !== null) {
     const val = Number(cost.totalCost);
@@ -201,7 +208,9 @@ export function getCostAmount(cost: CostEntry): number {
   }
   if (cost.amount !== undefined && cost.amount !== null) {
     const val = Number(cost.amount);
-    if (!isNaN(val)) return val;
+    if (!isNaN(val)) {
+      return cost.isReversal ? -Math.abs(val) : val;
+    }
   }
   if (
     cost.quantity !== undefined &&
@@ -211,10 +220,28 @@ export function getCostAmount(cost: CostEntry): number {
   ) {
     const q = Number(cost.quantity);
     const u = Number(cost.unitCost);
-    if (!isNaN(q) && !isNaN(u)) return q * u;
+    if (!isNaN(q) && !isNaN(u)) {
+      const mult = q * u;
+      return cost.isReversal ? -Math.abs(mult) : mult;
+    }
   }
   return 0;
 }
+
+/** Input and schema for reversing a cost entry. */
+export interface ReverseCostInput {
+  reason: string;
+}
+
+export const reverseCostSchema = z.object({
+  reason: z
+    .string()
+    .trim()
+    .min(1, "Reason is required")
+    .max(255, "Reason cannot exceed 255 characters"),
+});
+
+export type ReverseCostFormValues = z.infer<typeof reverseCostSchema>;
 
 /** Zod schema for adding a cost entry to a Work Order matching backend AddCostDto. */
 export const addCostSchema = z.object({

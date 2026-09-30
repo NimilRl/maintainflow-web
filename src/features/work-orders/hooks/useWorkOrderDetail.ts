@@ -18,6 +18,7 @@ import {
   workOrdersControllerHold,
   workOrdersControllerStartTimer,
   workOrdersControllerStopTimer,
+  getWorkOrdersControllerGetCostsQueryKey,
 } from "@/lib/api/generated/work-orders/work-orders";
 import { customInstance, unwrapData } from "@/lib/api/client";
 import type {
@@ -41,6 +42,7 @@ export function useWorkOrderDetail(id: string) {
   // ─── findOne query ──────────────────────────────────────────
   const detailQueryKey = getWorkOrdersControllerFindOneQueryKey(id);
   const listQueryKey = getWorkOrdersControllerFindAllQueryKey();
+  const costsQueryKey = getWorkOrdersControllerGetCostsQueryKey(id);
 
   const detailQuery = useQuery({
     queryKey: detailQueryKey,
@@ -57,6 +59,7 @@ export function useWorkOrderDetail(id: string) {
   function invalidateAll() {
     queryClient.invalidateQueries({ queryKey: detailQueryKey });
     queryClient.invalidateQueries({ queryKey: listQueryKey });
+    queryClient.invalidateQueries({ queryKey: costsQueryKey });
   }
 
   // ─── Status action mutations ────────────────────────────────

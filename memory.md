@@ -1517,3 +1517,32 @@ Check `task.md` for next pending feature. Phase A (Cost Ledger backend) remains 
 
 ### ▶ RESUME HERE
 Session 36 complete. Asset Detail drawer visual refinement complete. Zero API/logic changes. Awaiting human confirmation.
+
+---
+
+## [2026-09-30] Session 37 — WO Cost Ledger & Reversal
+
+### ✅ DONE
+- Ran `pnpm gen:api`: generated `useWorkOrdersControllerGetCosts` and `useWorkOrdersControllerReverseCost`.
+- Probed `GET /work-orders/:id/costs`: verified `{ data: { data: [...] }, request_id }` envelope with fields `isReversal`, `reversedByCostId`, `reason`, `sourceKind`.
+- Probed auth: confirmed permissions are not exposed on login / no `/auth/me`; cosmetically gated Reverse action to `admin` / `manager` / `owner`.
+- Created `useWorkOrderCosts(id)`: unwraps envelope once in queryFn via `unwrapArray`.
+- Created `useReverseCost(id)`: calls `POST /work-orders/:id/costs/:costId/reverse`, toast on success, invalidates costs query, WO detail, WO list, and all analytics/reporting queries. Formats backend errors safely.
+- Created `ReverseCostDialog`: required reason (1–255 chars), visible validation error onInvalid + banner, copy: "This adds a reversing entry. The original stays for audit."
+- Updated `CostSection`: reads from new ledger endpoint. Shows type badge, description, qty x unit, total, date. Reversals: muted, "Reversal" badge, negative amount, reason shown. Reversed originals: "Reversed" badge, strikethrough amount. Reverse button hidden on reversed/reversal rows.
+- Net Total: sum of all rows (negatives included), mono tabular-nums "-$50.00" formatting.
+- Updated `CostEntry` types with `isReversal`, `reversedByCostId`, `reversesCostId`, `reason`, `sourceKind`.
+- Automated verification: `scripts/verify-cost-reversal.mjs` **9/9 PASS** (add cost, reverse with reason, assert reversal row, original marked Reversed, net total restored, no second reverse).
+- Smoke suite `scripts/verify-smoke.mjs` **6/6 PASS**.
+
+### 🔢 VERIFICATION RESULTS
+- `tsc --noEmit`: 0 errors ✅
+- `eslint`: 0 errors ✅
+- `pnpm build`: 14/14 static pages clean ✅
+- `verify-cost-reversal.mjs`: 9/9 PASS ✅
+- `verify-smoke.mjs`: 6/6 PASS ✅
+- Screenshot: `tests/screenshots/costs-reversal-verified.png` ✅
+- Zero unhandled page errors ✅
+
+### ▶ RESUME HERE
+Session 37 complete. WO Cost Ledger & Reversal feature built and verified against live backend. Awaiting human confirmation.

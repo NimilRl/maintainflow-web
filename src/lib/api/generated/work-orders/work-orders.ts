@@ -34,6 +34,7 @@ import type {
   LinkPartDto,
   LinkVendorDto,
   RejectWorkOrderDto,
+  ReverseCostDto,
   StopTimerDto,
   UpdateWorkOrderDto,
   WorkOrdersControllerAddComment201,
@@ -1629,6 +1630,208 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getWorkOrdersControllerAddCostMutationOptions(options), queryClient);
+    }
+    export type workOrdersControllerGetCostsResponse200 = {
+  data: void
+  status: 200
+}
+
+export type workOrdersControllerGetCostsResponseSuccess = (workOrdersControllerGetCostsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type workOrdersControllerGetCostsResponse = (workOrdersControllerGetCostsResponseSuccess)
+
+export const getWorkOrdersControllerGetCostsUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/work-orders/${id}/costs`
+}
+
+export const workOrdersControllerGetCosts = async (id: string, options?: Parameters<typeof customInstance>[1]): Promise<workOrdersControllerGetCostsResponse> => {
+
+  return customInstance<workOrdersControllerGetCostsResponse>(getWorkOrdersControllerGetCostsUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getWorkOrdersControllerGetCostsQueryKey = (id: string,) => {
+    return [
+    `/api/v1/work-orders/${id}/costs`
+    ] as const;
+    }
+
+
+export const getWorkOrdersControllerGetCostsQueryOptions = <TData = Awaited<ReturnType<typeof workOrdersControllerGetCosts>>, TError = unknown>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workOrdersControllerGetCosts>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getWorkOrdersControllerGetCostsQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof workOrdersControllerGetCosts>>> = ({ signal }) => workOrdersControllerGetCosts(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof workOrdersControllerGetCosts>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type WorkOrdersControllerGetCostsQueryResult = NonNullable<Awaited<ReturnType<typeof workOrdersControllerGetCosts>>>
+export type WorkOrdersControllerGetCostsQueryError = unknown
+
+
+export function useWorkOrdersControllerGetCosts<TData = Awaited<ReturnType<typeof workOrdersControllerGetCosts>>, TError = unknown>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof workOrdersControllerGetCosts>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof workOrdersControllerGetCosts>>,
+          TError,
+          Awaited<ReturnType<typeof workOrdersControllerGetCosts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useWorkOrdersControllerGetCosts<TData = Awaited<ReturnType<typeof workOrdersControllerGetCosts>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workOrdersControllerGetCosts>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof workOrdersControllerGetCosts>>,
+          TError,
+          Awaited<ReturnType<typeof workOrdersControllerGetCosts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useWorkOrdersControllerGetCosts<TData = Awaited<ReturnType<typeof workOrdersControllerGetCosts>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workOrdersControllerGetCosts>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useWorkOrdersControllerGetCosts<TData = Awaited<ReturnType<typeof workOrdersControllerGetCosts>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workOrdersControllerGetCosts>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getWorkOrdersControllerGetCostsQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export type workOrdersControllerReverseCostResponse201 = {
+  data: void
+  status: 201
+}
+
+export type workOrdersControllerReverseCostResponseSuccess = (workOrdersControllerReverseCostResponse201) & {
+  headers: Headers;
+};
+;
+
+export type workOrdersControllerReverseCostResponse = (workOrdersControllerReverseCostResponseSuccess)
+
+export const getWorkOrdersControllerReverseCostUrl = (id: string,
+    costId: string,) => {
+
+
+
+
+  return `/api/v1/work-orders/${id}/costs/${costId}/reverse`
+}
+
+export const workOrdersControllerReverseCost = async (id: string,
+    costId: string,
+    reverseCostDto: ReverseCostDto, options?: Parameters<typeof customInstance>[1]): Promise<workOrdersControllerReverseCostResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customInstance<workOrdersControllerReverseCostResponse>(getWorkOrdersControllerReverseCostUrl(id,costId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(reverseCostDto)
+  }
+);}
+
+
+
+
+
+export const getWorkOrdersControllerReverseCostMutationKey = () => ['workOrdersControllerReverseCost'] as const;
+
+export const getWorkOrdersControllerReverseCostMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof workOrdersControllerReverseCost>>, TError,WorkOrdersControllerReverseCostMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof workOrdersControllerReverseCost>>, TError,WorkOrdersControllerReverseCostMutationVariables, TContext> => {
+
+const mutationKey = getWorkOrdersControllerReverseCostMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof workOrdersControllerReverseCost>>, WorkOrdersControllerReverseCostMutationVariables> = (props) => {
+          const {id,costId,data} = props ?? {};
+
+          return  workOrdersControllerReverseCost(id,costId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type WorkOrdersControllerReverseCostMutationResult = NonNullable<Awaited<ReturnType<typeof workOrdersControllerReverseCost>>>
+    export type WorkOrdersControllerReverseCostMutationBody = ReverseCostDto
+    export type WorkOrdersControllerReverseCostMutationError = unknown
+    export type WorkOrdersControllerReverseCostMutationVariables = {id: string;costId: string;data: ReverseCostDto}
+
+    export const useWorkOrdersControllerReverseCost = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof workOrdersControllerReverseCost>>, TError,WorkOrdersControllerReverseCostMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof workOrdersControllerReverseCost>>,
+        TError,
+        WorkOrdersControllerReverseCostMutationVariables,
+        TContext
+      > => {
+      return useMutation(getWorkOrdersControllerReverseCostMutationOptions(options), queryClient);
     }
     export type workOrdersControllerAddCommentResponse201 = {
   data: WorkOrdersControllerAddComment201

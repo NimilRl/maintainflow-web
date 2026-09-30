@@ -247,6 +247,27 @@ export const WorkOrdersControllerAddCostBody = zod.object({
 
 export const WorkOrdersControllerAddCostResponse = zod.void()
 
+export const WorkOrdersControllerGetCostsParams = zod.object({
+  "id": zod.string()
+})
+
+export const WorkOrdersControllerGetCostsResponse = zod.unknown()
+
+export const WorkOrdersControllerReverseCostParams = zod.object({
+  "id": zod.string(),
+  "costId": zod.string()
+})
+
+export const workOrdersControllerReverseCostBodyReasonMax = 255;
+
+
+
+export const WorkOrdersControllerReverseCostBody = zod.object({
+  "reason": zod.string().max(workOrdersControllerReverseCostBodyReasonMax)
+})
+
+export const WorkOrdersControllerReverseCostResponse = zod.void()
+
 export const WorkOrdersControllerAddCommentParams = zod.object({
   "id": zod.string()
 })
