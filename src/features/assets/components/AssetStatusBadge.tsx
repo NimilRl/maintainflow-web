@@ -2,10 +2,12 @@
  * @file AssetStatusBadge.tsx
  * @description Accessible status badge for Assets per design.md §3.
  * Pairs icon + label + color token (never color alone) for WCAG AA compliance.
- * Handled statuses: "online" (success), "offline" (muted), "do_not_track" (warning).
+ *
+ * VERIFIED statuses from live backend (2026-09-30):
+ *   online | offline_planned | offline_unplanned | decommissioned
  */
 import React from "react";
-import { Activity, PowerOff, EyeOff } from "lucide-react";
+import { Activity, Clock, AlertTriangle, Archive } from "lucide-react";
 import type { AssetStatus } from "../types";
 import { cn } from "@/lib/utils";
 
@@ -27,15 +29,20 @@ const STATUS_CONFIG: Record<
     icon: Activity,
     style: "bg-success/10 text-success border-success/20",
   },
-  offline: {
-    label: "Offline",
-    icon: PowerOff,
-    style: "bg-muted text-muted-foreground border-border",
-  },
-  do_not_track: {
-    label: "Do Not Track",
-    icon: EyeOff,
+  offline_planned: {
+    label: "Offline (Planned)",
+    icon: Clock,
     style: "bg-warning/10 text-warning border-warning/20",
+  },
+  offline_unplanned: {
+    label: "Offline (Unplanned)",
+    icon: AlertTriangle,
+    style: "bg-danger/10 text-danger border-danger/20",
+  },
+  decommissioned: {
+    label: "Decommissioned",
+    icon: Archive,
+    style: "bg-muted text-muted-foreground border-border",
   },
 };
 
@@ -43,7 +50,7 @@ export function AssetStatusBadge({
   status,
   className = "",
 }: AssetStatusBadgeProps) {
-  const config = STATUS_CONFIG[status] || STATUS_CONFIG.online;
+  const config = STATUS_CONFIG[status] ?? STATUS_CONFIG.online;
   const Icon = config.icon;
 
   return (

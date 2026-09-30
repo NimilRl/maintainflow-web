@@ -1357,32 +1357,103 @@ Session 31 complete. MaintainFlow web repository successfully initialized as a p
 
 ---
 
-## Session 32 — Backend URL migration to port 8443
+## [2026-09-29] Session 32 — Backend Base URL Migration to Port 8443
 
-### CONTEXT
-User request: update frontend to use new backend at `https://eliteserver.tail46b86c.ts.net:8443`.
+### ✅ DONE
+- **PROBE (Pre-Update Verification)**:
+  - `curl https://eliteserver.tail46b86c.ts.net:8443/api/docs`: HTTP 200 OK.
+  - `curl https://eliteserver.tail46b86c.ts.net:8443/api/docs-json`: HTTP 200 OK, valid OpenAPI 3.0.0 JSON specification.
+  - `POST https://eliteserver.tail46b86c.ts.net:8443/api/v1/auth/login`: HTTP 200 OK, returned valid JWT `accessToken`, `refreshToken`, `user`, and `sites`.
+- **CONFIG UPDATES (Port 8443)**:
+  - `.env.local`: `NEXT_PUBLIC_API_BASE_URL=https://eliteserver.tail46b86c.ts.net:8443`.
+  - `orval.config.ts`: Updated both `maintainflowApi` and `maintainflowZod` input targets to `https://eliteserver.tail46b86c.ts.net:8443/api/docs-json`.
+  - `src/lib/api/client.ts`: Updated fallback base URL to `https://eliteserver.tail46b86c.ts.net:8443`.
+  - `next.config.ts`: Updated rewrite proxy fallback to `https://eliteserver.tail46b86c.ts.net:8443`.
+  - `API_CONTRACT.md` & `architecture.md`: Updated documented Base URL to `https://eliteserver.tail46b86c.ts.net:8443`.
+- **CODEGEN & TYPE VERIFICATION**:
+  - `pnpm gen:api`: Executed successfully against port 8443 (`maintainflowApi` and `maintainflowZod` generated cleanly, zero breaking schema diffs).
+  - `npx tsc --noEmit`: 0 errors.
+  - `pnpm lint`: 0 errors, 0 warnings.
+  - `pnpm build`: 14/14 static pages generated cleanly in Next.js Turbopack build.
+- **PLAYWRIGHT SMOKE SUITE VERIFICATION**:
+  - `node scripts/verify-smoke.mjs`: 6/6 PASS.
+    - Work Orders List: PASS (25 rows)
+    - Work Order Detail: PASS (Title: "replace ptc cover", Costs: 7 entries, Time logs visible)
+    - Assets List: PASS (17 rows)
+    - Parts List: PASS (23 rows)
+    - Requests List: PASS (12 rows)
+    - Reporting Dashboard: PASS (Maintenance Pulse & Reporting, 2 Recharts surfaces, pulse & readiness, real costs)
+  - `node scripts/verify-reporting.mjs`: PASSED (Maintenance Pulse assertions, charts, signals).
+  - `node scripts/verify-cost-browser.mjs`: PASSED (authenticated mutation and DB cost addition verified).
 
-### 🔍 PROBE RESULTS
-- `GET /api/docs` → 200 ✅
-- `GET /api/docs-json` → 200, valid OpenAPI JSON ✅
-- `POST /api/v1/auth/login` → 200 ✅
+### ⚙️ CONFIG
+- Active Backend Base URL: `https://eliteserver.tail46b86c.ts.net:8443`
+- Swagger Docs: `https://eliteserver.tail46b86c.ts.net:8443/api/docs`
+- OpenAPI JSON: `https://eliteserver.tail46b86c.ts.net:8443/api/docs-json`
 
-### ⚙️ CONFIG CHANGES
-All four config locations were **already updated** to `:8443` in a prior session:
-- `.env.local` line 2: `NEXT_PUBLIC_API_BASE_URL=https://eliteserver.tail46b86c.ts.net:8443`
-- `orval.config.ts` lines 13, 31: both input targets reference `:8443`
-- `src/lib/api/client.ts` line 88: fallback literal uses `:8443`
-- `next.config.ts` line 9: fallback literal uses `:8443`
-- No portless (`tail46b86c.ts.net` without `:8443`) occurrences remain in source code.
-
-### 🧪 VERIFICATION
-- `pnpm gen:api`: clean (both `maintainflowApi` and `maintainflowZod`) ✅
-- `npx tsc --noEmit`: 0 errors ✅
-- `npm run lint`: clean ✅
-- `npm run build`: 14/14 pages ✅
-- `node scripts/verify-smoke.mjs`: 6/6 PASS ✅
-  - 13 × 401 console entries are the known Playwright auth-race pattern (not app bugs)
+### 🧪 STATE
+- `pnpm gen:api`: exit code 0
+- `npx tsc --noEmit`: exit code 0
+- `pnpm lint`: exit code 0
+- `pnpm build`: exit code 0
+- Playwright smoke suite: 6/6 tests PASS
 
 ### ▶ RESUME HERE
-Session 32 complete. Backend URL confirmed at `https://eliteserver.tail46b86c.ts.net:8443` across all configs. All verification gates green. Awaiting next prompt.
+Session 32 complete. Backend URL confirmed at port 8443. All gates green.
+
+---
+
+## [2026-09-29] Session 33 — WO Cost System: Live Probe & Architecture Design
+
+### CONTEXT
+Probe-only card. No implementation. Goal: determine what the live backend supports for an extensible WO cost system and produce a forward-compatible architecture.
+
+### 🔍 LIVE API FINDINGS (confirmed by direct curl probes)
+
+**A. WO Costs**
+- `POST /work-orders/{id}/costs` works. AddCostDto: `{ costType(string), description(≤255), quantity(≥1), unitCost(≥0), partId?, locationId? }`. Returns `{ id, workOrderId, costType, description, quantity, unitCost, totalCost, partId(null), fulfillmentStatus(null), addedBy, createdAt }`. All money fields are decimal strings.
+- `GET /work-orders/{id}/costs` → **404 — does not exist**. Costs only in WO detail embed.
+- `PATCH /costs/{id}` → **404**. `DELETE /costs/{id}` → **404**. No edit, no delete, no reversal.
+- `partId` is metadata only — no inventory movement whatsoever.
+
+**B. WO ↔ Parts**
+- `POST /work-orders/{id}/parts` DTO: `{ partId }` — metadata link only. No `quantityUsed`. No inventory effect.
+
+**C. Inventory**
+- `POST /inventory/parts/{id}/adjust` DTO: `{ locationId, quantity, notes? }`. Creates `InventoryTransaction` (type: receipt|adjustment). `referenceId` always null — no WO linkage. `GET /inventory/transactions` → **404**.
+- No `workOrderId` on transaction. Stock can go negative (no floor).
+
+**D. Time**
+- Timer: `POST timer/start`, `POST timer/stop` (`{ notes? }`), `POST timer/manual` (`{ durationMinutes≥1, notes? }`). No standalone GET time-log endpoint — embedded in WO detail only.
+- No `laborRate`, `targetUserId`, `timeType` on any time log.
+
+**E. Users** — No rate fields (`hourlyRate`, `laborRate`, etc.). Permission system is real (20+ keys on admin role) but has **no `costs.*`, `rates.*`, or `inventory.consume` permissions**.
+
+**F. Vendors** — No rate fields (`defaultRate`, `hourlyRate`, `calloutFee`). WO vendor link is metadata only.
+
+**G. Org Settings / Custom Types** — All → **404**. No `CustomCostType`, `CustomTimeType`, `OrganizationSettings`, `FeatureFlags` entities exist.
+
+**H. Credits** — No edit, delete, reversal, or negative quantity on costs. Correction is currently impossible.
+
+**I. Currency / Tax** — None anywhere. Implicit single-currency.
+
+### 🧩 PROPOSED ARCHITECTURE (plan only, not implemented)
+- `sourceKind: inventory_part | internal_labor | vendor | manual` discriminator on `WorkOrderCost`
+- `CustomCostType` entity with `reportingBucket: labor|parts|other` for backward-compatible analytics
+- System types seeded: labor, parts, subcontractor, travel, mileage, freight, rental, disposal, permit, consumables, inspection, tax, other
+- Immutable historical snapshots: `costTypeLabel`, `reportingBucket`, `sourceDisplayName`, `unit` on every cost row
+- Atomic part-consumption command endpoint (backend) — never two client-side calls
+- Immutable ledger + reversal entries (not edits/deletes)
+- Nullable `currencyCode` on `WorkOrderCost` now; defer multi-currency
+- New RBAC permissions: `costs.create/view/reverse/admin`, `rates.view/override`, `inventory.consume`, `cost_types.manage`
+- All schema changes additive; existing rows migrated with `sourceKind=manual`, `systemCostType` from old `costType`
+
+### ⚠️ GAPS (all require backend work before frontend UI)
+No standalone costs GET/PATCH/DELETE · No atomic part-consume endpoint · No user rates · No vendor rates · No custom cost types · No org settings · No cost RBAC permissions · No WO linkage on inventory transactions · No time log edits or targetUserId
+
+### 📋 NEXT RECOMMENDED CARD
+Phase A (backend first): `CustomCostType` CRUD, `WorkOrderCost` schema extension, existing cost row migration, new RBAC permissions, standalone costs GET endpoint. Human approval of architecture required before Phase A begins.
+
+### ▶ RESUME HERE
+Session 33 complete. Probe-only, no code changed. Full architecture document produced (see `cost_architecture.md` artifact). Backend extensions required before any new cost UI work. Awaiting human approval of architecture + decision on unresolved product questions before Phase A begins.
 

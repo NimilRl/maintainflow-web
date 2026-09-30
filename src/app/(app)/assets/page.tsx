@@ -2,16 +2,20 @@
  * @file page.tsx
  * @description Assets management screen.
  * Reuses the Session-5 DataTable and FilterBar patterns with live CRUD operations,
- * equipment hierarchy mapping, optimistic updates, and modal creation/editing.
+ * equipment hierarchy mapping, and modal creation/editing.
+ *
+ * Session 35: Added AssetDetailDrawer with real status-change action and history panel.
+ * Status enum updated to match live backend: online | offline_planned | offline_unplanned | decommissioned.
  */
 "use client";
 
 import React, { useState, useMemo } from "react";
-import { Plus, Boxes, FilterX, Clock } from "lucide-react";
+import { Plus, Boxes, FilterX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FilterBar, FilterConfig } from "@/components/shared/FilterBar";
 import { AssetsTable } from "@/features/assets/components/AssetsTable";
 import { AssetDialog } from "@/features/assets/components/AssetDialog";
+import { AssetDetailDrawer } from "@/features/assets/components/AssetDetailDrawer";
 import { useAssets } from "@/features/assets/hooks/useAssets";
 import { useCategories } from "@/features/categories/hooks/useCategories";
 import { useLocations } from "@/features/locations/hooks/useLocations";
@@ -40,14 +44,18 @@ export default function AssetsPage() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [criticalityFilter, setCriticalityFilter] = useState("all");
 
-  // Modal dialog state
+  // Asset edit dialog state
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingAsset, setEditingAsset] = useState<Asset | null>(null);
+
+  // Asset detail drawer state
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [selectedAsset, setSelectedAsset] = useState<Asset | null>(null);
 
   // Filter assets by search query, status, and criticality
   const filteredAssets = useMemo(() => {
     return assets.filter((asset) => {
-      // Status filter
+      // Status filter — real backend values
       if (statusFilter !== "all" && asset.status !== statusFilter) {
         return false;
       }
@@ -97,7 +105,13 @@ export default function AssetsPage() {
 
   const handleOpenEdit = (asset: Asset) => {
     setEditingAsset(asset);
+    setDrawerOpen(false);
     setDialogOpen(true);
+  };
+
+  const handleRowClick = (asset: Asset) => {
+    setSelectedAsset(asset);
+    setDrawerOpen(true);
   };
 
   const handleFormSubmit = async (values: AssetFormValues) => {
@@ -138,6 +152,13 @@ export default function AssetsPage() {
     setDialogOpen(false);
   };
 
+  // When status changes via the drawer, update selectedAsset in local state so
+  // the open drawer reflects the new status immediately (cache invalidation
+  // also refreshes the table on next render).
+  const handleStatusChanged = (updatedAsset: Asset) => {
+    setSelectedAsset(updatedAsset);
+  };
+
   const hasActiveFilters = Boolean(
     searchQuery.trim() || statusFilter !== "all" || criticalityFilter !== "all"
   );
@@ -148,6 +169,7 @@ export default function AssetsPage() {
     setCriticalityFilter("all");
   };
 
+  // Status filter options — must match real backend enum values
   const filters: FilterConfig[] = [
     {
       id: "status",
@@ -156,8 +178,9 @@ export default function AssetsPage() {
       options: [
         { label: "All", value: "all" },
         { label: "Online", value: "online" },
-        { label: "Offline", value: "offline" },
-        { label: "Do Not Track", value: "do_not_track" },
+        { label: "Offline (Planned)", value: "offline_planned" },
+        { label: "Offline (Unplanned)", value: "offline_unplanned" },
+        { label: "Decommissioned", value: "decommissioned" },
       ],
       onChange: setStatusFilter,
     },
@@ -239,21 +262,23 @@ export default function AssetsPage() {
           onAction={handleResetFilters}
         />
       ) : (
-        // Table View
+        // Table View — row click opens detail drawer
         <AssetsTable
           assets={filteredAssets}
           isLoading={isAssetsLoading}
           onEdit={handleOpenEdit}
+          onRowClick={handleRowClick}
         />
       )}
 
-      {/* Placeholder for deferred status transitions and downtime history */}
-      <div className="flex items-center gap-2 p-3 rounded-lg border border-dashed border-border/80 bg-muted/20 text-xs text-muted-foreground">
-        <Clock className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-        <span>
-          <strong>Coming Soon:</strong> Interactive status-change transitions (online/offline toggle) and downtime log history will be enabled in a future update.
-        </span>
-      </div>
+      {/* Asset detail drawer with status change + history */}
+      <AssetDetailDrawer
+        asset={selectedAsset}
+        open={drawerOpen}
+        onOpenChange={setDrawerOpen}
+        onEdit={handleOpenEdit}
+        onStatusChanged={handleStatusChanged}
+      />
 
       {/* Create / Edit Modal Dialog */}
       <AssetDialog
