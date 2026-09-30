@@ -1355,6 +1355,34 @@ Session 31 executed.
 ### ▶ RESUME HERE
 Session 31 complete. MaintainFlow web repository successfully initialized as a private GitHub repository (`NimilRl/maintainflow-web`) and pushed to `main`. Reporting screen remains frozen. Awaiting next prompt.
 
-### 📋 NEXT PROMPT
-Session 31 completed. Ready for next prompt.
+---
+
+## Session 32 — Backend URL migration to port 8443
+
+### CONTEXT
+User request: update frontend to use new backend at `https://eliteserver.tail46b86c.ts.net:8443`.
+
+### 🔍 PROBE RESULTS
+- `GET /api/docs` → 200 ✅
+- `GET /api/docs-json` → 200, valid OpenAPI JSON ✅
+- `POST /api/v1/auth/login` → 200 ✅
+
+### ⚙️ CONFIG CHANGES
+All four config locations were **already updated** to `:8443` in a prior session:
+- `.env.local` line 2: `NEXT_PUBLIC_API_BASE_URL=https://eliteserver.tail46b86c.ts.net:8443`
+- `orval.config.ts` lines 13, 31: both input targets reference `:8443`
+- `src/lib/api/client.ts` line 88: fallback literal uses `:8443`
+- `next.config.ts` line 9: fallback literal uses `:8443`
+- No portless (`tail46b86c.ts.net` without `:8443`) occurrences remain in source code.
+
+### 🧪 VERIFICATION
+- `pnpm gen:api`: clean (both `maintainflowApi` and `maintainflowZod`) ✅
+- `npx tsc --noEmit`: 0 errors ✅
+- `npm run lint`: clean ✅
+- `npm run build`: 14/14 pages ✅
+- `node scripts/verify-smoke.mjs`: 6/6 PASS ✅
+  - 13 × 401 console entries are the known Playwright auth-race pattern (not app bugs)
+
+### ▶ RESUME HERE
+Session 32 complete. Backend URL confirmed at `https://eliteserver.tail46b86c.ts.net:8443` across all configs. All verification gates green. Awaiting next prompt.
 

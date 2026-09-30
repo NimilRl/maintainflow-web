@@ -10,7 +10,7 @@ import { defineConfig } from "orval";
 export default defineConfig({
   maintainflowApi: {
     input: {
-      target: "https://eliteserver.tail46b86c.ts.net/api/docs-json",
+      target: "https://eliteserver.tail46b86c.ts.net:8443/api/docs-json",
     },
     output: {
       mode: "tags-split",
@@ -28,7 +28,7 @@ export default defineConfig({
   },
   maintainflowZod: {
     input: {
-      target: "https://eliteserver.tail46b86c.ts.net/api/docs-json",
+      target: "https://eliteserver.tail46b86c.ts.net:8443/api/docs-json",
     },
     output: {
       mode: "tags-split",

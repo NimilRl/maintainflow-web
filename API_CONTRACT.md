@@ -4,7 +4,7 @@ This app talks to a REAL, running CMMS backend (NestJS). This backend — not th
 is the source of truth for data shapes. Where docs/ disagrees, the API wins.
 
 ## Server
-- Base URL: `https://eliteserver.tail46b86c.ts.net`
+- Base URL: `https://eliteserver.tail46b86c.ts.net:8443`
 - API prefix: `/api/v1`
 - Swagger UI (humans): `/api/docs`   ·   OpenAPI JSON (codegen): `/api/docs-json`
 - Auth: JWT Bearer (`Authorization: Bearer <accessToken>`)

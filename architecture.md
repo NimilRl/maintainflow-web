@@ -57,7 +57,7 @@ Procedure) · Slide-over/centered modals (New WO/Asset/Part/Location/Vendor/Cate
 Assets, Locations, Sub-Work-Orders use self-referencing parentId → render as drill-in trees.
 
 ## Env
-`.env.local` (gitignored): `NEXT_PUBLIC_API_BASE_URL=https://eliteserver.tail46b86c.ts.net`.
+`.env.local` (gitignored): `NEXT_PUBLIC_API_BASE_URL=https://eliteserver.tail46b86c.ts.net:8443`.
 Demo login for manual testing only, never in source.
 
 ## Caveats

@@ -85,7 +85,7 @@ function getBaseUrl(): string {
   }
   return (
     process.env.NEXT_PUBLIC_API_BASE_URL ||
-    "https://eliteserver.tail46b86c.ts.net"
+    "https://eliteserver.tail46b86c.ts.net:8443"
   );
 }
 
