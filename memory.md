@@ -1457,3 +1457,34 @@ Phase A (backend first): `CustomCostType` CRUD, `WorkOrderCost` schema extension
 ### ▶ RESUME HERE
 Session 33 complete. Probe-only, no code changed. Full architecture document produced (see `cost_architecture.md` artifact). Backend extensions required before any new cost UI work. Awaiting human approval of architecture + decision on unresolved product questions before Phase A begins.
 
+
+---
+
+## [2026-09-30] Session 35 — Asset Status + History
+
+### ✅ DONE
+- Fixed `AssetStatus` type enum: was `["online", "offline", "do_not_track"]` (wrong). Now `["online", "offline_planned", "offline_unplanned", "decommissioned"]` — verified against live backend.
+- Added `AssetStatusChangeInput`, `AssetDowntimeLog`, `AssetAuditLog`, `AssetHistoryWorkOrder`, `AssetHistory` types in `types.ts`.
+- Created `useAssetStatus` hook: wraps `useAssetsControllerChangeStatus`, triple cache invalidation (list + detail + history), toast success.
+- Created `useAssetHistory` hook: wraps `useAssetsControllerGetHistory`, unwraps `{ data: { workOrders, downtimeLogs, auditLogs } }`, newest-first sort.
+- Updated `AssetStatusBadge` for all 4 real status values: online=success, offline_planned=warning, offline_unplanned=danger, decommissioned=muted.
+- Created `AssetStatusDialog`: radio group of valid targets, required reason field, no optimistic update — waits for 201 then invalidates caches.
+- Created `AssetHistoryPanel`: renders downtime log transitions with auditLog actor merge, all 4 states.
+- Created `AssetDetailDrawer`: Sheet slide-over with asset summary, status badge, Change Status button, history panel, edit action.
+- Updated `assets/page.tsx`: row click → drawer, removed "Coming Soon" placeholder, status filter uses real backend enum values.
+- Added `assets` i18n namespace to en/fr/es JSON files.
+- Playwright test `scripts/verify-asset-status.mjs`: **10/10 PASS** against live backend.
+- Committed `d3dad73` → pushed `origin/main`.
+
+### 🔢 VERIFICATION RESULTS
+- `tsc --noEmit`: 0 errors ✅
+- `eslint`: 0 errors ✅
+- `pnpm build`: 14/14 pages clean ✅
+- smoke suite 6/6 PASS ✅
+- asset status test 10/10 PASS ✅
+
+### 📋 NEXT RECOMMENDED CARD
+Check `task.md` for next pending task. Phase A (Cost Ledger backend) remains blocked until backend SSH access is provided.
+
+### ▶ RESUME HERE
+Session 35 complete. Asset Status + History feature live and verified. Commit: `d3dad73`. Next: check `task.md` for next incomplete task.
