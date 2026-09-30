@@ -17,6 +17,7 @@ export * from './assetsControllerFindOne200';
 export * from './assignWorkOrderDto';
 export * from './attachmentsControllerGetAttachments200Item';
 export * from './attachmentsControllerUpload201';
+export * from './consumePartDto';
 export * from './createAssetDto';
 export * from './createAssetDtoCriticality';
 export * from './createCategoryDto';

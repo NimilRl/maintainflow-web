@@ -29,6 +29,7 @@ import type {
   AddCostDto,
   AddManualTimeLogDto,
   AssignWorkOrderDto,
+  ConsumePartDto,
   CreateWorkOrderDto,
   LinkAssetDto,
   LinkPartDto,
@@ -2649,4 +2650,98 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getWorkOrdersControllerUnlinkPartMutationOptions(options), queryClient);
+    }
+    export type workOrdersControllerConsumePartResponse201 = {
+  data: void
+  status: 201
+}
+
+export type workOrdersControllerConsumePartResponseSuccess = (workOrdersControllerConsumePartResponse201) & {
+  headers: Headers;
+};
+;
+
+export type workOrdersControllerConsumePartResponse = (workOrdersControllerConsumePartResponseSuccess)
+
+export const getWorkOrdersControllerConsumePartUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/work-orders/${id}/parts/consume`
+}
+
+export const workOrdersControllerConsumePart = async (id: string,
+    consumePartDto: ConsumePartDto, options?: Parameters<typeof customInstance>[1]): Promise<workOrdersControllerConsumePartResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customInstance<workOrdersControllerConsumePartResponse>(getWorkOrdersControllerConsumePartUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(consumePartDto)
+  }
+);}
+
+
+
+
+
+export const getWorkOrdersControllerConsumePartMutationKey = () => ['workOrdersControllerConsumePart'] as const;
+
+export const getWorkOrdersControllerConsumePartMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof workOrdersControllerConsumePart>>, TError,WorkOrdersControllerConsumePartMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof workOrdersControllerConsumePart>>, TError,WorkOrdersControllerConsumePartMutationVariables, TContext> => {
+
+const mutationKey = getWorkOrdersControllerConsumePartMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof workOrdersControllerConsumePart>>, WorkOrdersControllerConsumePartMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  workOrdersControllerConsumePart(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type WorkOrdersControllerConsumePartMutationResult = NonNullable<Awaited<ReturnType<typeof workOrdersControllerConsumePart>>>
+    export type WorkOrdersControllerConsumePartMutationBody = ConsumePartDto
+    export type WorkOrdersControllerConsumePartMutationError = unknown
+    export type WorkOrdersControllerConsumePartMutationVariables = {id: string;data: ConsumePartDto}
+
+    export const useWorkOrdersControllerConsumePart = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof workOrdersControllerConsumePart>>, TError,WorkOrdersControllerConsumePartMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof workOrdersControllerConsumePart>>,
+        TError,
+        WorkOrdersControllerConsumePartMutationVariables,
+        TContext
+      > => {
+      return useMutation(getWorkOrdersControllerConsumePartMutationOptions(options), queryClient);
     }

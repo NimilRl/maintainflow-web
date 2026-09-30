@@ -27,22 +27,31 @@ import {
   getAnalyticsControllerGetWoStatusQueryKey,
   getAnalyticsControllerGetAssetStatusQueryKey,
 } from "@/lib/api/generated/analytics/analytics";
+import {
+  getInventoryControllerFindAllPartsQueryKey,
+  getInventoryControllerGetPartDetailsQueryKey,
+} from "@/lib/api/generated/inventory/inventory";
 import type { ReverseCostInput } from "../types";
 
 export interface ReverseCostParams {
   costId: string;
   reason: string;
+  returnToStock?: boolean;
+  partId?: string | null;
 }
 
 export function useReverseCost(workOrderId: string) {
   const queryClient = useQueryClient();
 
   const mutation = useMutation({
-    mutationFn: async ({ costId, reason }: ReverseCostParams) => {
-      const payload: ReverseCostInput = { reason: reason.trim() };
+    mutationFn: async ({ costId, reason, returnToStock }: ReverseCostParams) => {
+      const payload: ReverseCostInput = {
+        reason: reason.trim(),
+        ...(returnToStock !== undefined ? { returnToStock } : {}),
+      };
       return workOrdersControllerReverseCost(workOrderId, costId, payload);
     },
-    onSuccess: () => {
+    onSuccess: (_data, variables) => {
       toast.success("Cost entry reversed successfully");
 
       // Invalidate costs list
@@ -59,6 +68,19 @@ export function useReverseCost(workOrderId: string) {
       queryClient.invalidateQueries({
         queryKey: getWorkOrdersControllerFindAllQueryKey(),
       });
+
+      // Invalidate inventory parts cache
+      queryClient.invalidateQueries({
+        queryKey: getInventoryControllerFindAllPartsQueryKey(),
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["/api/v1/inventory/parts"],
+      });
+      if (variables.partId) {
+        queryClient.invalidateQueries({
+          queryKey: getInventoryControllerGetPartDetailsQueryKey(variables.partId),
+        });
+      }
 
       // Invalidate reporting & analytics
       queryClient.invalidateQueries({

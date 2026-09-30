@@ -17,6 +17,23 @@ export interface PartLocation {
   name: string;
 }
 
+export interface PartInventory {
+  id: string;
+  tenantId?: string;
+  partId: string;
+  locationId: string;
+  quantityOnHand: number | string;
+  minimumQuantity?: number | string | null;
+  maximumQuantity?: number | string | null;
+  createdAt?: string;
+  updatedAt?: string;
+  location?: {
+    id: string;
+    name: string;
+    barcode?: string | null;
+  } | null;
+}
+
 export interface Part {
   id: string;
   tenantId?: string;
@@ -36,6 +53,7 @@ export interface Part {
   maximumQuantity?: number | string | null;
   locationIds?: string[];
   locations?: PartLocation[];
+  inventories?: PartInventory[];
   vendorIds?: string[];
   createdBy?: string;
   createdAt?: string;

@@ -7,6 +7,11 @@
  */
 
 export interface ReverseCostDto {
-  /** @maxLength 255 */
+  /**
+     * Reason for reversing the cost
+     * @maxLength 255
+     */
   reason: string;
+  /** Return consumed parts to stock (default true, only applies to inventory_part costs) */
+  returnToStock?: boolean;
 }

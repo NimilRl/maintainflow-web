@@ -27,6 +27,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   type CostEntry,
   type ReverseCostFormValues,
@@ -65,6 +66,7 @@ export function ReverseCostDialog({
 }: ReverseCostDialogProps) {
   const { reverseCost, isReversing } = useReverseCost(workOrderId);
   const [formBannerError, setFormBannerError] = useState<string | null>(null);
+  const [returnToStock, setReturnToStock] = useState(true);
 
   const {
     register,
@@ -83,6 +85,7 @@ export function ReverseCostDialog({
       setTimeout(() => {
         reset();
         setFormBannerError(null);
+        setReturnToStock(true);
       }, 150);
     }
     onOpenChange(nextOpen);
@@ -92,10 +95,14 @@ export function ReverseCostDialog({
     if (!cost) return;
     setFormBannerError(null);
 
+    const isInventoryPart = cost.sourceKind === "inventory_part";
+
     try {
       await reverseCost({
         costId: cost.id,
         reason: values.reason.trim(),
+        returnToStock: isInventoryPart ? returnToStock : undefined,
+        partId: cost.partId,
       });
       onSuccess?.();
       handleOpenChange(false);
@@ -199,6 +206,24 @@ export function ReverseCostDialog({
               </p>
             )}
           </div>
+
+          {/* Return to stock checkbox for inventory_part */}
+          {cost.sourceKind === "inventory_part" && (
+            <div className="flex items-center space-x-2 pt-1 pb-1">
+              <Checkbox
+                id="return-to-stock"
+                checked={returnToStock}
+                onCheckedChange={(checked) => setReturnToStock(Boolean(checked))}
+                disabled={isReversing}
+              />
+              <Label
+                htmlFor="return-to-stock"
+                className="text-xs font-normal text-foreground cursor-pointer select-none"
+              >
+                Return {cost.quantity ?? 1} × {cost.description || "part"} to stock
+              </Label>
+            </div>
+          )}
 
           <DialogFooter className="gap-2 pt-2">
             <Button

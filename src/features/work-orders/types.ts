@@ -231,6 +231,7 @@ export function getCostAmount(cost: CostEntry): number {
 /** Input and schema for reversing a cost entry. */
 export interface ReverseCostInput {
   reason: string;
+  returnToStock?: boolean;
 }
 
 export const reverseCostSchema = z.object({
@@ -239,6 +240,7 @@ export const reverseCostSchema = z.object({
     .trim()
     .min(1, "Reason is required")
     .max(255, "Reason cannot exceed 255 characters"),
+  returnToStock: z.boolean().optional(),
 });
 
 export type ReverseCostFormValues = z.infer<typeof reverseCostSchema>;

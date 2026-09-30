@@ -260,10 +260,11 @@ export const WorkOrdersControllerReverseCostParams = zod.object({
 
 export const workOrdersControllerReverseCostBodyReasonMax = 255;
 
-
+export const workOrdersControllerReverseCostBodyReturnToStockDefault = true;
 
 export const WorkOrdersControllerReverseCostBody = zod.object({
-  "reason": zod.string().max(workOrdersControllerReverseCostBodyReasonMax)
+  "reason": zod.string().max(workOrdersControllerReverseCostBodyReasonMax).describe('Reason for reversing the cost'),
+  "returnToStock": zod.boolean().default(workOrdersControllerReverseCostBodyReturnToStockDefault).describe('Return consumed parts to stock (default true, only applies to inventory_part costs)')
 })
 
 export const WorkOrdersControllerReverseCostResponse = zod.void()
@@ -383,4 +384,22 @@ export const WorkOrdersControllerUnlinkPartParams = zod.object({
 })
 
 export const WorkOrdersControllerUnlinkPartResponse = zod.void()
+
+export const WorkOrdersControllerConsumePartParams = zod.object({
+  "id": zod.string()
+})
+
+
+export const workOrdersControllerConsumePartBodyNotesMax = 500;
+
+
+
+export const WorkOrdersControllerConsumePartBody = zod.object({
+  "partId": zod.string().describe('Part ID to consume'),
+  "locationId": zod.string().describe('Location ID from which to consume stock'),
+  "quantity": zod.number().min(1).describe('Quantity to consume (must be > 0)'),
+  "notes": zod.string().max(workOrdersControllerConsumePartBodyNotesMax).optional().describe('Optional notes')
+})
+
+export const WorkOrdersControllerConsumePartResponse = zod.void()
 

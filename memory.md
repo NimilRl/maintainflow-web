@@ -1546,3 +1546,77 @@ Session 36 complete. Asset Detail drawer visual refinement complete. Zero API/lo
 
 ### ▶ RESUME HERE
 Session 37 complete. WO Cost Ledger & Reversal feature built and verified against live backend. Awaiting human confirmation.
+
+---
+
+## [2026-09-30] Backend B1: Part consumption (friend's backend repo; no frontend code changed)
+- B1 shipped on branch feat/part-consumption, commit 31a0418: atomic consumePart via a guarded updateMany decrement, plus stock return on cost reversal.
+- New permission inventory.consume, granted to Admin/Manager/Technician via prisma/seed.ts (idempotent, safe to re-run).
+- API responses are wrapped globally as { data, request_id } (success) and { error: {code, message}, request_id } (error). Unwrap .data/.error when scripting against this API.
+- Pre-existing failing test suites (inventory/locations/categories/analytics/vendors, service and controller specs) are known and unrelated to this work.
+- pm-bullmq-integration.spec.ts has a flaky job-lock race unrelated to B1; worth a separate look, not blocking.
+- Owner notes: results were verified by the backend agent only (7 live tests incl. a parallel-consume race, all passed) and not independently re-run. The branch is NOT merged yet.
+  The agent deleted its own leftover "pw-consume-test" parts and "pw-consume-wo" test WOs from failed debug runs. A DB password was exposed in an agent log; rotate it before any real deployment.
+  A DB backup exists in the backend's db-backups folder (cmms_20260930_1750). Test accounts still to review and suspend.
+▶ RESUME HERE: Backend B1 done. Next = B1-FE ("Add part" on WO costs), below. Phase C (labor) and custom cost types are not started.
+
+---
+
+## [2026-09-30] Session 38 — Part Consumption on WO Costs (B1-FE)
+
+### ✅ DONE
+- Ran `pnpm gen:api`: generated `useWorkOrdersControllerConsumePart` and updated `ReverseCostDto` (`returnToStock?: boolean`).
+- Extended domain types:
+  - `src/features/parts/types.ts`: added `PartInventory` and `inventories?: PartInventory[]` to `Part`.
+  - `src/features/work-orders/types.ts`: added `returnToStock?: boolean` to `ReverseCostInput` and `reverseCostSchema`.
+- Created `useConsumePart(workOrderId)`:
+  - Calls `POST /api/v1/work-orders/:id/parts/consume` (`{ partId, locationId, quantity, notes }`).
+  - Unwraps response data and surfaces success toast including remaining stock count.
+  - Safely extracts backend 409/404/403 error messages.
+  - Invalidates WO costs, WO detail, parts list (`/api/v1/inventory/parts`), part detail, and analytics.
+- Updated `useReverseCost(workOrderId)`:
+  - Now accepts `returnToStock?: boolean` and `partId?: string | null`.
+  - Also invalidates parts list cache and part detail query on success.
+- Created `AddPartDialog`:
+  - Accessible modal dialog for consuming inventory parts onto a work order.
+  - Searchable `EntityCombobox` part picker displaying name, SKU (`font-mono`), and total stock.
+  - `FormSelect` location selector filtered to locations with `quantityOnHand > 0` for the selected part.
+  - Numeric quantity input with `max = selectedLocationStock`.
+  - Read-only price preview: `"${quantity} × ${costPerUnit} = ${total} (price from inventory)"`.
+  - Optional notes textarea (max 500 chars).
+  - Visible validation error banner and inline field errors.
+- Updated `CostSection`:
+  - Removed `"parts"` from manual add-cost dropdown; manual form now restricted to `Labor` and `Other` only.
+  - Added "Add Part" button next to "Add Cost", cosmetically gated to `admin`, `manager`, `technician`, `owner`.
+  - Displayed "Part" badge on cost rows with `sourceKind === "inventory_part"`.
+  - Connected `AddPartDialog`.
+- Updated `ReverseCostDialog`:
+  - For rows where `sourceKind === "inventory_part"`, added checkbox: `"Return N x <part> to stock"` (default ON, `true`).
+  - Passes `returnToStock` to `reverseCost`.
+- Created Playwright automated test `scripts/verify-consume-part.mjs`:
+  - Creates part with 5 stock via API.
+  - Consumes 2 units on WO via `AddPartDialog`.
+  - Asserts cost row appears with "Part" badge and $50.00.
+  - Asserts net total increases by $50.00.
+  - Asserts part stock decrements to 3.
+  - Reverses cost with return-to-stock ON.
+  - Asserts reversal row appears (-$50.00), net total restores, part stock restores to 5.
+  - Asserts overconsumption is rejected with clear error message.
+  - All 12 test assertions PASSED.
+- Ran `scripts/verify-smoke.mjs`: 6/6 suites PASSED with zero unhandled page errors.
+
+### 🔢 VERIFICATION RESULTS
+- `npx tsc --noEmit`: 0 errors ✅
+- `npm run lint`: 0 errors, 0 warnings ✅
+- `npm run build`: 14/14 static pages clean ✅
+- `verify-consume-part.mjs`: 12/12 PASS ✅
+- `verify-smoke.mjs`: 6/6 PASS ✅
+- Screenshot: `tests/screenshots/consume-part-verified.png` ✅
+- Zero unhandled page errors detected ✅
+
+### 📋 NEXT RECOMMENDED CARD
+Phase C (Labor tracking backing / technician hours) or custom organization cost types.
+
+### ▶ RESUME HERE
+Session 38 complete. B1-FE (Work Order Part Consumption & Return to Stock) built, verified with automated Playwright tests, and verified regression-free. Visual labeled as NEEDS HUMAN CONFIRMATION.
+

@@ -19,7 +19,7 @@
 import React, { useState } from "react";
 import { useForm, Controller, useWatch, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { DollarSign, Plus, X, AlertCircle, RotateCcw } from "lucide-react";
+import { DollarSign, Plus, X, AlertCircle, RotateCcw, Package } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -38,6 +38,7 @@ import {
 } from "../types";
 import { useWorkOrderCosts } from "../hooks/useWorkOrderCosts";
 import { ReverseCostDialog } from "./ReverseCostDialog";
+import { AddPartDialog } from "./AddPartDialog";
 import { cn } from "@/lib/utils";
 
 export interface CostSectionProps {
@@ -53,7 +54,6 @@ export interface CostSectionProps {
 
 const COST_TYPE_OPTIONS: FormSelectOption[] = [
   { label: "Labor", value: "labor" },
-  { label: "Parts", value: "parts" },
   { label: "Other", value: "other" },
 ];
 
@@ -78,12 +78,14 @@ export function CostSection({
   readOnly = false,
 }: CostSectionProps) {
   const [showForm, setShowForm] = useState(false);
+  const [showAddPart, setShowAddPart] = useState(false);
   const [selectedCostForReverse, setSelectedCostForReverse] = useState<CostEntry | null>(null);
 
   // User role for cosmetic gating
   const user = useAuthStore((s) => s.user);
   const role = user?.role?.toLowerCase();
   const isAuthorizedToReverse = !role || role === "admin" || role === "manager" || role === "owner";
+  const canConsumePart = !role || role === "admin" || role === "manager" || role === "technician" || role === "owner";
 
   // Query new costs ledger if workOrderId is provided
   const {
@@ -170,20 +172,35 @@ export function CostSection({
               <DollarSign className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
               <span>Costs</span>
             </CardTitle>
-            {!readOnly && onAddCost && (
-              <Button
-                variant="outline"
-                size="sm"
-                className="gap-1.5"
-                onClick={() => {
-                  if (showForm) reset();
-                  setShowForm(!showForm);
-                }}
-              >
-                {showForm ? <X className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
-                {showForm ? "Cancel" : "Add Cost"}
-              </Button>
-            )}
+            <div className="flex items-center gap-2">
+              {!readOnly && canConsumePart && Boolean(workOrderId) && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-1.5"
+                  onClick={() => setShowAddPart(true)}
+                  data-testid="add-part-btn"
+                >
+                  <Package className="h-3.5 w-3.5 text-primary" />
+                  <span>Add Part</span>
+                </Button>
+              )}
+              {!readOnly && onAddCost && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-1.5"
+                  onClick={() => {
+                    if (showForm) reset();
+                    setShowForm(!showForm);
+                  }}
+                  data-testid="add-cost-btn"
+                >
+                  {showForm ? <X className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
+                  {showForm ? "Cancel" : "Add Cost"}
+                </Button>
+              )}
+            </div>
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -419,6 +436,16 @@ export function CostSection({
                           {cost.costType || "other"}
                         </Badge>
 
+                        {/* Part badge for inventory consumed parts */}
+                        {cost.sourceKind === "inventory_part" && (
+                          <Badge
+                            variant="outline"
+                            className="text-[10px] font-medium py-0 px-1.5 h-4 border-primary/30 bg-primary/10 text-primary"
+                          >
+                            Part
+                          </Badge>
+                        )}
+
                         {/* Reversal badge for reversing entries */}
                         {isReversal && (
                           <Badge
@@ -514,6 +541,18 @@ export function CostSection({
             if (!open) setSelectedCostForReverse(null);
           }}
           cost={selectedCostForReverse}
+          workOrderId={workOrderId}
+          onSuccess={() => {
+            refetch();
+          }}
+        />
+      )}
+
+      {/* Add part dialog */}
+      {workOrderId && (
+        <AddPartDialog
+          open={showAddPart}
+          onOpenChange={setShowAddPart}
           workOrderId={workOrderId}
           onSuccess={() => {
             refetch();
