@@ -1707,3 +1707,37 @@ Session 39 complete. WO Comments & Activity feed fully implemented, connected to
 ### ▶ RESUME HERE
 Session 40 complete. RelativeTime tooltip on hover and keyboard focus built and verified app-wide. Visual labeled as NEEDS HUMAN CONFIRMATION.
 
+
+---
+
+## [2026-10-02] Session 41 — REDESIGN PHASE 1, Part 1: Warm Paper + Section Colors token migration
+
+### ✅ DONE
+
+- 🧩 DECISION: design system = **Warm Paper + Section Colors** (supersedes "Industrial Precision"); rollback tag `pre-redesign-warm-paper` on commit `58445d0`.
+- ⚙️ CONFIG: `globals.css` fully replaced with Warm Paper token set per design.md §2–3:
+  - Light: cream canvas `#F5EFE6`, white card `#FFFDF9`, teal primary `#0D6D66` (6.18:1 AA ✅)
+  - Dark: warm graphite `#17140F`, teal accent `#2DD4BF`
+  - New tokens: `--progress`, `--neutral-status`, `--border-subtle`, `--section-*-{fg,tint,solid,on}` for all 5 sections
+  - `main[data-section=...]` CSS rules added for 3px top line
+  - Chart tokens `--chart-1..5` mapped; legacy aliases kept for backward compat
+- ✅ DONE: All 6 badge components updated — **pill + compact variants**, semantic tokens only:
+  - `WorkOrderStatusBadge`: `in_progress=--progress`, `cancelled=--neutral-status`
+  - `PriorityBadge`: `low=--muted-foreground`, `none=--neutral-status`
+  - `AssetStatusBadge`, `RequestStatusBadge`: `decommissioned/cancelled=--neutral-status`
+  - `CriticalityBadge`: `medium=--warning` (was `--info`)
+  - `RoleBadge`: removed all `indigo-` palette classes → uses `--progress` for technician
+- ✅ DONE: `UsersTable.StatusPill` — `emerald/amber/rose` → `success/warning/danger` tokens
+- 📦 INSTALLED: `scripts/verify-contrast.mjs` — 54/54 contrast gates pass both themes
+- 🧪 STATE: tsc clean · lint clean · build clean · smoke 6/6 pass
+  - 401 console errors: pre-existing proxy issue, not a regression
+
+### Evidence
+- verify-contrast: 54/54 gates ✅ (light + dark)
+- smoke suite: 6/6 PASS
+- screenshots: `tests/screenshots/smoke-work-orders.png`, `smoke-assets.png`, `00-login-page.png` (2026-10-02)
+- commit: `83ff74a` "feat(design): Part 1 — Warm Paper + Section Colors token migration"
+
+▶ RESUME HERE
+
+📋 NEXT PROMPT: Part 2 of REDESIGN_PHASE1.md — navigation, sections, rules, theme checks. (Run only after owner confirms Part 1 visuals.)

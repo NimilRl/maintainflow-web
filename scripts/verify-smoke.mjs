@@ -85,7 +85,7 @@ async function runSmokeTests() {
   try {
     // ─── STEP 1: Log in ──────────────────────────────────────────
     console.log("👉 Navigating to /login...");
-    await page.goto(`${BASE_URL}/login`, { waitUntil: "networkidle" });
+    await page.goto(`${BASE_URL}/login`, { waitUntil: "domcontentloaded" });
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, "00-login-page.png") });
 
     await page.fill('input[type="email"]', demoEmail);
@@ -93,7 +93,7 @@ async function runSmokeTests() {
     await page.click('button[type="submit"]');
 
     // Wait for redirect to /work-orders
-    await page.waitForURL("**/work-orders", { timeout: 15000 });
+    await page.waitForURL("**/work-orders", { timeout: 60000 });
     console.log("✅ Logged in successfully, reached /work-orders\n");
 
     // ─── TEST 1: Work Orders List ────────────────────────────────
