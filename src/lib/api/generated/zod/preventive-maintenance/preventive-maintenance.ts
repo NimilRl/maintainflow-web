@@ -10,16 +10,18 @@ import * as zod from 'zod';
 
 export const PreventiveMaintenanceControllerGetJobsStatusResponse = zod.unknown()
 
+export const preventiveMaintenanceControllerCreateBodyIntervalDaysMax = 365;
+
+
+
 export const PreventiveMaintenanceControllerCreateBody = zod.object({
   "title": zod.string(),
   "description": zod.string().optional(),
   "assetId": zod.string().optional(),
-  "frequency": zod.string(),
-  "intervalDays": zod.number().optional(),
+  "frequency": zod.enum(['daily', 'weekly', 'monthly', 'custom']),
+  "intervalDays": zod.number().min(1).max(preventiveMaintenanceControllerCreateBodyIntervalDaysMax).optional().describe('Required for frequency === \'custom\'; ignored otherwise'),
   "assignedToUserId": zod.string().optional(),
-  "priority": zod.looseObject({
-
-}).optional()
+  "priority": zod.enum(['none', 'low', 'medium', 'high']).optional()
 })
 
 export const PreventiveMaintenanceControllerCreateResponse = zod.void()
@@ -39,8 +41,18 @@ export const PreventiveMaintenanceControllerUpdateParams = zod.object({
   "id": zod.string()
 })
 
-export const PreventiveMaintenanceControllerUpdateBody = zod.looseObject({
+export const preventiveMaintenanceControllerUpdateBodyIntervalDaysMax = 365;
 
+
+
+export const PreventiveMaintenanceControllerUpdateBody = zod.object({
+  "title": zod.string().optional(),
+  "description": zod.string().optional(),
+  "assetId": zod.string().optional(),
+  "frequency": zod.enum(['daily', 'weekly', 'monthly', 'custom']).optional(),
+  "intervalDays": zod.number().min(1).max(preventiveMaintenanceControllerUpdateBodyIntervalDaysMax).optional().describe('Required for frequency === \'custom\'; ignored otherwise'),
+  "assignedToUserId": zod.string().optional(),
+  "priority": zod.enum(['none', 'low', 'medium', 'high']).optional()
 })
 
 export const PreventiveMaintenanceControllerUpdateResponse = zod.unknown()

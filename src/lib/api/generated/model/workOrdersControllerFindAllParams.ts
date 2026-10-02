@@ -10,6 +10,7 @@ export type WorkOrdersControllerFindAllParams = {
 categoryId?: string;
 assigneeId?: string;
 siteId?: string;
+pmId?: string;
 overdue?: string;
 search?: string;
 page?: number;

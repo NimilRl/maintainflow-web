@@ -102,7 +102,7 @@ export const NAV_ITEMS: NavItemConfig[] = [
     href: "/plans",
     section: "work",
     roles: ["owner", "admin", "manager", "technician", "viewer"],
-    status: "soon",
+    status: "live",
   },
   {
     id: "automations",

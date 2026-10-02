@@ -93,6 +93,7 @@ function colorsMatch(actual, expected) {
 
 const SECTION_PAGES = [
   { route: "/work-orders", section: "work", name: "Work Orders" },
+  { route: "/plans", section: "work", name: "Planned Maintenance" },
   { route: "/assets", section: "equipment", name: "Assets" },
   { route: "/parts", section: "supply", name: "Parts" },
   { route: "/reporting", section: "insights", name: "Reporting" },

@@ -6,4 +6,12 @@
  * OpenAPI spec version: 1.0
  */
 
-export type CreatePmDtoPriority = { [key: string]: unknown };
+export type CreatePmDtoPriority = typeof CreatePmDtoPriority[keyof typeof CreatePmDtoPriority];
+
+
+export const CreatePmDtoPriority = {
+  none: 'none',
+  low: 'low',
+  medium: 'medium',
+  high: 'high',
+} as const;

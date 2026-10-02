@@ -61,6 +61,7 @@ const AUTH_PAGES = [
   { slug: "work-orders", path: "/work-orders", expectedSection: "work" },
   { slug: "work-order-detail", path: `/work-orders/${POPULATED_WO_ID}`, expectedSection: "work" },
   { slug: "requests", path: "/requests", expectedSection: "work" },
+  { slug: "plans", path: "/plans", expectedSection: "work" },
   { slug: "assets", path: "/assets", expectedSection: "equipment" },
   { slug: "locations", path: "/locations", expectedSection: "equipment" },
   { slug: "parts", path: "/parts", expectedSection: "supply" },
@@ -190,10 +191,10 @@ async function main() {
     });
 
     console.log(`  Found ${soonItemsData.length} 'soon' items:`, soonItemsData.map((i) => i.id));
-    const expectedSoonIds = ["plans", "automations", "messages", "meters", "settings"];
+    const expectedSoonIds = ["automations", "messages", "meters", "settings"];
     const allExpectedFound = expectedSoonIds.every((id) => soonItemsData.some((i) => i.id === id));
 
-    let soonChecksPass = allExpectedFound && soonItemsData.length >= 5;
+    let soonChecksPass = allExpectedFound && soonItemsData.length === 4;
     for (const item of soonItemsData) {
       if (item.hasHref) {
         console.log(`  \x1b[31mFAIL\x1b[0m: item ${item.id} has href attribute`);

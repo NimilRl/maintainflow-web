@@ -26,6 +26,7 @@ export interface UseWorkOrdersListParams {
   categoryId?: string;
   assigneeId?: string;
   overdue?: string;
+  pmId?: string;
 }
 
 const UUID_REGEX =
@@ -71,6 +72,10 @@ export function useWorkOrdersList(params: UseWorkOrdersListParams = {}) {
 
   if (params.overdue) {
     queryParams.overdue = params.overdue;
+  }
+
+  if (params.pmId) {
+    queryParams.pmId = params.pmId;
   }
 
   // Call generated hook with extended params

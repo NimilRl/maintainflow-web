@@ -5,13 +5,19 @@
  * The CMMS Backend API documentation
  * OpenAPI spec version: 1.0
  */
+import type { CreatePmDtoFrequency } from './createPmDtoFrequency';
 import type { CreatePmDtoPriority } from './createPmDtoPriority';
 
 export interface CreatePmDto {
   title: string;
   description?: string;
   assetId?: string;
-  frequency: string;
+  frequency: CreatePmDtoFrequency;
+  /**
+     * Required for frequency === 'custom'; ignored otherwise
+     * @minimum 1
+     * @maximum 365
+     */
   intervalDays?: number;
   assignedToUserId?: string;
   priority?: CreatePmDtoPriority;

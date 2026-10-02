@@ -49,6 +49,7 @@ export const WorkOrdersControllerFindAllQueryParams = zod.object({
   "categoryId": zod.string().optional(),
   "assigneeId": zod.string().optional(),
   "siteId": zod.string().optional(),
+  "pmId": zod.string().optional(),
   "overdue": zod.string().optional(),
   "search": zod.string().optional(),
   "page": zod.number().optional(),
