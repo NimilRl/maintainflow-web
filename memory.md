@@ -1937,3 +1937,59 @@ Visual confirmation = NEEDS HUMAN CONFIRMATION.
 ▶ RESUME HERE
 
 Visual confirmation = NEEDS HUMAN CONFIRMATION. STOP.
+
+---
+
+## [2026-10-02] [agent: PM frontend]
+
+### TASK
+Build the Planned Maintenance (/plans) page per STEP 2 of the PM frontend task.
+
+### FILES CHANGED (own files only)
+- `API_CONTRACT.md` — §9 PM API contract appended (endpoints, scheduler semantics, frequency enum, pmId query)
+- `src/lib/api/generated/` — `pnpm gen:api` outputs: `CreatePmDtoFrequency`, `UpdatePmDtoFrequency`, `UpdatePmDtoPriority`, `WorkOrdersControllerFindAllParams.pmId`
+- `src/components/layout/navConfig.ts` — flipped `plans` from `'soon'` → `'live'`
+- `src/features/maintenance-plans/types.ts` — `MaintenancePlan`, `PmFrequency`, `PmPriority`, `planSchema` (Zod with custom refinement for intervalDays)
+- `src/features/maintenance-plans/computeNextRuns.ts` — pure function mirroring backend `Date.setMonth`/`setDate` exactly (daily +1d, weekly +7d, monthly +1month with Jan-31 overflow, custom +N days)
+- `src/features/maintenance-plans/hooks/useMaintenancePlans.ts` — list/create/update/toggle/remove hooks with toast + cache invalidation
+- `src/features/maintenance-plans/components/NextRunsPreview.tsx` — next-5-runs date preview
+- `src/features/maintenance-plans/components/DeletePlanDialog.tsx` — plain Dialog (not AlertDialog); confirm button text "Delete plan"
+- `src/features/maintenance-plans/components/GeneratedWorkOrdersTab.tsx` — `useWorkOrdersList({ pmId })`, empty state "No work orders yet"
+- `src/features/maintenance-plans/components/PlanDetailsDrawer.tsx` — Sheet with overview, NextRunsPreview, GeneratedWorkOrdersTab
+- `src/features/maintenance-plans/components/MaintenancePlansTable.tsx` — columns: Plan/Schedule/Next run/Last run/Asset/Assignee/Priority/Active switch/Actions (icon buttons with `aria-label="Edit <title>"` / `"Delete <title>"`)
+- `src/features/maintenance-plans/components/PlanFormDialog.tsx` — frequency combobox (Daily/Weekly/Monthly/Custom), intervalDays field conditional on Custom, banner validation
+- `src/features/maintenance-plans/index.ts` — barrel export
+- `src/app/(app)/plans/page.tsx` — 4 states, role gating, i18n en/fr/es
+- `src/features/work-orders/hooks/useWorkOrdersList.ts` — added `pmId` param
+- `scripts/verify-next-runs.mjs` — unit tests for computeNextRuns (all 11 assertions pass)
+- `scripts/verify-plans.mjs` — Playwright E2E 8/8 pass
+- `scripts/verify-theme.mjs` — added `/plans` to AUTH_PAGES (work section); Soon count 5→4
+- `scripts/verify-computed.mjs` — added `/plans` to SECTION_PAGES
+
+### KEY FACTS FOR FUTURE AGENTS
+- DeletePlanDialog = plain `Dialog` (role="dialog"), NOT AlertDialog. Confirm text = "Delete plan".
+- PlanDetailsDrawer = `Sheet` which renders as role="dialog". Contains text "Generated work orders" and "No work orders yet".
+- Row action buttons = two separate icon buttons (no dropdown): `aria-label="Edit <title>"` / `aria-label="Delete <title>"`.
+- Switch = `role="switch"`, aria-label "Deactivate plan" / "Activate plan".
+- Next run table column = td index 2 (0-based).
+- intervalDays validation: 0 is blocked by Zod (must be 1-365 when custom). Dialog stays open.
+- computeNextRuns: uses `Date.setMonth(m+1)` (NOT date-fns addMonths). Jan 31 → Mar 3, 2026.
+- Soon items now = 4: automations, messages, meters, settings.
+
+### AUTOMATED EVIDENCE
+- `npx tsc --noEmit`: **0 errors**
+- `pnpm lint`: **0 errors, 0 warnings**
+- `pnpm build`: **clean, /plans static route present**
+- `node scripts/verify-next-runs.mjs`: **11/11 assertions PASS**
+- `node scripts/verify-contrast.mjs`: **58/58 gates PASS**
+- `node scripts/verify-computed.mjs`: **ALL PASS**
+- `node scripts/verify-theme.mjs`: **/plans PASS [data-section="work", no h-scroll]** (timeout on /vendors is pre-existing, unrelated)
+- `node scripts/verify-plans.mjs` Playwright: **8/8 PASS** (create daily, edit custom-30, interval-0 blocked, no yearly, toggle toast, drawer+empty WO, delete confirm, seed untouched)
+- `node scripts/verify-smoke.mjs`: **6/6 PASS**
+
+### COMMIT
+`64039b0` — `feat(plans): Planned Maintenance UI — schedule projection, generated WO drawer, E2E tests`
+
+▶ RESUME HERE
+
+Visual = NEEDS HUMAN CONFIRMATION. STOP.
