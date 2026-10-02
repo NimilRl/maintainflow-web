@@ -171,7 +171,7 @@ export function WorkOrdersTable({
       },
       {
         id: "assignees",
-        header: "Assigned To",
+        header: "Assigned to",
         cell: (row) => formatAssignees(row.assignees),
       },
       {
@@ -190,7 +190,7 @@ export function WorkOrdersTable({
       },
       {
         id: "dueDate",
-        header: "Due Date",
+        header: "Due date",
         width: "110px",
         sortable: true,
         cell: (row) => formatDueDate(row.dueDate, row.status),

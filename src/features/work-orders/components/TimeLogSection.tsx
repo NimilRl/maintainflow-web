@@ -71,7 +71,7 @@ export function TimeLogSection({
         <div className="flex items-center justify-between">
           <CardTitle className="text-sm font-semibold flex items-center gap-2">
             <Clock className="h-4 w-4 text-muted-foreground" />
-            Time Tracking
+            Time tracking
           </CardTitle>
           {!readOnly && (
             <div className="flex gap-2">
@@ -83,7 +83,7 @@ export function TimeLogSection({
                 disabled={isTimerLoading}
               >
                 <Timer className="h-3.5 w-3.5" />
-                Start Timer
+                Start timer
               </Button>
               <Button
                 variant="outline"
@@ -92,7 +92,7 @@ export function TimeLogSection({
                 onClick={onStopTimer}
                 disabled={isTimerLoading}
               >
-                Stop Timer
+                Stop timer
               </Button>
               <Button
                 variant="outline"
@@ -105,7 +105,7 @@ export function TimeLogSection({
                 ) : (
                   <Plus className="h-3.5 w-3.5" />
                 )}
-                {showForm ? "Cancel" : "Log Time"}
+                {showForm ? "Cancel" : "Log time"}
               </Button>
             </div>
           )}
@@ -114,7 +114,7 @@ export function TimeLogSection({
       <CardContent className="space-y-4">
         {/* Total */}
         <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
-          <span className="text-sm text-muted-foreground">Total Labor</span>
+          <span className="text-sm text-muted-foreground">Total labor</span>
           <span className="font-mono tabular-nums text-base font-semibold">
             {formatDuration(totalMinutes)}
           </span>
@@ -153,7 +153,7 @@ export function TimeLogSection({
               </div>
             </div>
             <Button type="submit" size="sm" disabled={isAddingTime}>
-              {isAddingTime ? "Saving…" : "Save Time Entry"}
+              {isAddingTime ? "Saving…" : "Save time entry"}
             </Button>
           </form>
         )}

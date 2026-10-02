@@ -183,7 +183,7 @@ export function CostSection({
                   data-testid="add-part-btn"
                 >
                   <Package className="h-3.5 w-3.5 text-primary" />
-                  <span>Add Part</span>
+                  <span>Add part</span>
                 </Button>
               )}
               {!readOnly && onAddCost && (
@@ -198,7 +198,7 @@ export function CostSection({
                   data-testid="add-cost-btn"
                 >
                   {showForm ? <X className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
-                  {showForm ? "Cancel" : "Add Cost"}
+                  {showForm ? "Cancel" : "Add cost"}
                 </Button>
               )}
             </div>
@@ -207,7 +207,7 @@ export function CostSection({
         <CardContent className="space-y-4">
           {/* Total Header Bar */}
           <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
-            <span className="text-sm text-muted-foreground">Total Costs</span>
+            <span className="text-sm text-muted-foreground">Total costs</span>
             <span
               className={cn(
                 "font-mono tabular-nums text-base font-semibold",
@@ -254,7 +254,7 @@ export function CostSection({
                   render={({ field }) => (
                     <FormSelect
                       id="cost-type"
-                      label="Cost Type"
+                      label="Cost type"
                       required
                       options={COST_TYPE_OPTIONS}
                       value={field.value}
@@ -307,7 +307,7 @@ export function CostSection({
                 {/* Unit Cost */}
                 <div className="space-y-1.5 text-left">
                   <Label htmlFor="cost-unit-cost" className="text-xs font-medium flex items-center gap-1">
-                    <span>Unit Cost ($)</span>
+                    <span>Unit cost ($)</span>
                     <span className="text-destructive">*</span>
                   </Label>
                   <Input
@@ -329,7 +329,7 @@ export function CostSection({
 
               {/* Estimated Item Subtotal */}
               <div className="flex items-center justify-between text-xs text-muted-foreground bg-muted/40 px-3 py-2 rounded-lg border">
-                <span>Item Subtotal</span>
+                <span>Item subtotal</span>
                 <span className="font-mono tabular-nums font-semibold text-foreground">
                   {formatCurrency(estSubtotal)}
                 </span>
@@ -350,7 +350,7 @@ export function CostSection({
                   Cancel
                 </Button>
                 <Button type="submit" size="sm" disabled={isAddingCost}>
-                  {isAddingCost ? "Saving…" : "Save Cost"}
+                  {isAddingCost ? "Saving…" : "Save cost"}
                 </Button>
               </div>
             </form>

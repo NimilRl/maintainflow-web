@@ -98,7 +98,7 @@ export default function VendorsPage() {
           className="gap-1.5 cursor-pointer font-semibold shadow-xs"
         >
           <Plus className="w-3.5 h-3.5" />
-          <span>New Vendor</span>
+          <span>New vendor</span>
         </Button>
       </div>
 
@@ -128,7 +128,7 @@ export default function VendorsPage() {
           icon={Building2}
           title="No vendors yet"
           description="Vendors provide replacement parts and specialized service for your assets and work orders."
-          actionLabel="New Vendor"
+          actionLabel="New vendor"
           onAction={handleOpenCreate}
         />
       ) : !isLoading && filteredVendors.length === 0 ? (
@@ -137,7 +137,7 @@ export default function VendorsPage() {
           icon={FilterX}
           title="No matching vendors"
           description={`No vendors match your search "${searchQuery}". Try a different keyword.`}
-          actionLabel="Reset Search"
+          actionLabel="Reset search"
           onAction={() => setSearchQuery("")}
         />
       ) : (

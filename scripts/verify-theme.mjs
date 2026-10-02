@@ -116,30 +116,30 @@ async function main() {
     });
 
     console.log("Logging in as admin...");
-    await page.goto(`${BASE_URL}/login`, { waitUntil: "domcontentloaded", timeout: 30000 });
-    await page.waitForTimeout(1500);
+    await page.goto(`${BASE_URL}/login`, { waitUntil: "networkidle", timeout: 30000 });
+    await page.waitForTimeout(500);
     await page.fill('input[type="email"]', email);
     await page.fill('input[type="password"]', password);
     await page.click('button[type="submit"]');
 
-    await page.waitForFunction(() => window.location.pathname.includes("/work-orders"), null, { timeout: 30000 });
+    await page.waitForURL("**/work-orders", { timeout: 30000 });
     await page.waitForLoadState("networkidle");
     console.log("  ✅ Authenticated successfully");
 
     // ─── 3. Test All 10 Authenticated Routes in Light & Dark ────────
     for (const theme of ["light", "dark"]) {
       console.log(`\nTesting theme: ${theme.toUpperCase()}`);
-      await page.evaluate((t) => {
-        if (t === "dark") {
-          document.documentElement.classList.add("dark");
-        } else {
-          document.documentElement.classList.remove("dark");
-        }
-      }, theme);
 
       for (const item of AUTH_PAGES) {
         process.stdout.write(`  Checking ${item.path.padEnd(46)} `);
         await page.goto(`${BASE_URL}${item.path}`, { waitUntil: "networkidle", timeout: 30000 });
+        await page.evaluate((t) => {
+          if (t === "dark") {
+            document.documentElement.classList.add("dark");
+          } else {
+            document.documentElement.classList.remove("dark");
+          }
+        }, theme);
         await page.waitForTimeout(300);
 
         // Check data-section attribute on <main>
@@ -162,7 +162,8 @@ async function main() {
         const pass = sectionMatch && !scroll1440 && !scroll1280;
         if (!pass) {
           overallPass = false;
-          console.log(`\x1b[31mFAIL\x1b[0m (section: expected=${item.expectedSection}, actual=${actualSection}; scroll1440=${scroll1440}, scroll1280=${scroll1280})`);
+          const currentUrl = page.url();
+          console.log(`\x1b[31mFAIL\x1b[0m (url=${currentUrl}; section: expected=${item.expectedSection}, actual=${actualSection}; scroll1440=${scroll1440}, scroll1280=${scroll1280})`);
         } else {
           console.log(`\x1b[32mPASS\x1b[0m [data-section="${actualSection}", no h-scroll]`);
         }
@@ -227,6 +228,90 @@ async function main() {
       console.log(`  \x1b[31mFAIL\x1b[0m: Clicking 'soon' item changed URL from ${beforeClickUrl} to ${afterClickUrl}`);
       overallPass = false;
     }
+
+    // ─── 4B. Test Sidebar Fit & No Truncation Across Viewports & Roles ───
+    console.log("\nTesting Sidebar Label Fit & Truncation (1280px & 1440px across roles)...");
+    for (const testRole of ["admin", "technician", "requester"]) {
+      await page.evaluate((r) => {
+        const stored = localStorage.getItem("maintainflow_user");
+        if (stored) {
+          const u = JSON.parse(stored);
+          u.role = r;
+          localStorage.setItem("maintainflow_user", JSON.stringify(u));
+        }
+      }, testRole);
+
+      const testRoute = testRole === "requester" ? "/requests" : "/work-orders";
+      await page.goto(`${BASE_URL}${testRoute}`, { waitUntil: "networkidle", timeout: 30000 });
+      await page.waitForTimeout(300);
+
+      for (const vpWidth of [1280, 1440]) {
+        await page.setViewportSize({ width: vpWidth, height: 900 });
+        await page.waitForTimeout(200);
+
+        const truncationReport = await page.evaluate(() => {
+          const labelSpans = Array.from(document.querySelectorAll("aside [data-nav-item] span.truncate"));
+          return labelSpans
+            .map((span) => ({
+              text: span.textContent?.trim(),
+              scrollWidth: span.scrollWidth,
+              clientWidth: span.clientWidth,
+              truncated: span.scrollWidth > span.clientWidth + 1,
+            }))
+            .filter((item) => item.truncated);
+        });
+
+        if (truncationReport.length === 0) {
+          console.log(`  \x1b[32mPASS\x1b[0m: No sidebar labels truncated at ${vpWidth}px for role: ${testRole}`);
+        } else {
+          overallPass = false;
+          console.log(`  \x1b[31mFAIL\x1b[0m: Sidebar label truncation detected at ${vpWidth}px for role: ${testRole}:`, truncationReport);
+        }
+      }
+    }
+
+    // Verify Sidebar Collapse & Expand Toggle
+    console.log("Testing Sidebar Rail Mode Collapse & Expand...");
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const collapseBtn = page.locator('aside button[aria-label="Collapse sidebar"]');
+    if (await collapseBtn.isVisible()) {
+      await collapseBtn.click();
+      await page.waitForTimeout(300);
+      const isCollapsed = await page.evaluate(() => {
+        const aside = document.querySelector("aside");
+        return aside?.classList.contains("w-16");
+      });
+      if (isCollapsed) {
+        console.log("  \x1b[32mPASS\x1b[0m: Sidebar collapsed successfully to rail mode (w-16)");
+      } else {
+        overallPass = false;
+        console.log("  \x1b[31mFAIL\x1b[0m: Sidebar did not apply w-16 on collapse");
+      }
+
+      const expandBtn = page.locator('aside button[aria-label="Expand sidebar"]');
+      await expandBtn.click();
+      await page.waitForTimeout(300);
+      const isExpanded = await page.evaluate(() => {
+        const aside = document.querySelector("aside");
+        return aside?.classList.contains("w-64");
+      });
+      if (isExpanded) {
+        console.log("  \x1b[32mPASS\x1b[0m: Sidebar expanded successfully back to w-64");
+      } else {
+        overallPass = false;
+        console.log("  \x1b[31mFAIL\x1b[0m: Sidebar did not apply w-64 on expand");
+      }
+    }
+
+    // Restore admin role
+    await page.evaluate(() => {
+      const stored = localStorage.getItem("maintainflow_user");
+      if (stored) {
+        const u = JSON.parse(stored);
+        u.role = "admin";
+        localStorage.setItem("maintainflow_user", JSON.stringify(u));
+      }
+    });
 
     // ─── 5. Test Requester-Role Session (Cosmetic Nav Gating) ────────
     console.log("\nTesting Requester Role Cosmetic Navigation Gating...");

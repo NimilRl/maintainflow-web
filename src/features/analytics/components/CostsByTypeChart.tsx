@@ -30,9 +30,9 @@ interface CostsByTypeChartProps {
 }
 
 const COST_TYPE_CONFIG: Record<string, { label: string; colorVar: string }> = {
-  labor: { label: "Labor Costs", colorVar: "var(--success)" },
-  parts: { label: "Parts & Materials", colorVar: "var(--info)" },
-  other: { label: "Other / Fees", colorVar: "var(--warning)" },
+  labor: { label: "Labor costs", colorVar: "var(--success)" },
+  parts: { label: "Parts & materials", colorVar: "var(--info)" },
+  other: { label: "Other / fees", colorVar: "var(--warning)" },
 };
 
 function formatCurrencyPrecise(amount: number): string {
@@ -71,14 +71,14 @@ export function CostsByTypeChart({ data }: CostsByTypeChartProps) {
         <div className="flex items-center justify-between">
           <div>
             <CardTitle className="text-base font-semibold text-foreground">
-              Costs by Type
+              Costs by type
             </CardTitle>
             <CardDescription className="text-xs text-muted-foreground mt-0.5">
               Labor, inventory parts, and external expenditure
             </CardDescription>
           </div>
           <span className="font-mono text-xs px-2 py-0.5 rounded bg-muted text-muted-foreground font-semibold">
-            {formatCurrencyPrecise(total)} Total
+            {formatCurrencyPrecise(total)} total
           </span>
         </div>
       </CardHeader>

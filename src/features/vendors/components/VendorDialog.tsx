@@ -37,7 +37,7 @@ export function VendorDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{isEditing ? "Edit Vendor" : "New Vendor"}</DialogTitle>
+          <DialogTitle>{isEditing ? "Edit vendor" : "New vendor"}</DialogTitle>
           <DialogDescription>
             {isEditing
               ? "Update vendor contact details and phone number."
@@ -60,7 +60,7 @@ export function VendorDialog({
             onSubmit={onSubmit}
             onCancel={() => onOpenChange(false)}
             isSubmitting={isSubmitting}
-            submitLabel={isEditing ? "Update Vendor" : "Create Vendor"}
+            submitLabel={isEditing ? "Update vendor" : "Create vendor"}
           />
         </div>
       </DialogContent>

@@ -45,7 +45,7 @@ export function AssetReadinessCard({ data }: AssetReadinessCardProps) {
   const statusSegments = [
     {
       id: "online",
-      label: "Online & Operational",
+      label: "Online & operational",
       count: onlineCount,
       percentage: availabilityRate,
       colorVar: "var(--success)",
@@ -53,7 +53,7 @@ export function AssetReadinessCard({ data }: AssetReadinessCardProps) {
     },
     {
       id: "offline",
-      label: "Offline / Down",
+      label: "Offline / down",
       count: offlineCount,
       percentage: offlineRate,
       colorVar: "var(--muted-foreground)",
@@ -61,7 +61,7 @@ export function AssetReadinessCard({ data }: AssetReadinessCardProps) {
     },
     {
       id: "do_not_track",
-      label: "Do Not Track",
+      label: "Do not track",
       count: doNotTrackCount,
       percentage: doNotTrackRate,
       colorVar: "var(--warning)",
@@ -75,7 +75,7 @@ export function AssetReadinessCard({ data }: AssetReadinessCardProps) {
         <div className="flex items-center justify-between">
           <div>
             <CardTitle className="text-sm font-semibold text-foreground">
-              Asset Readiness &amp; Availability
+              Asset readiness &amp; availability
             </CardTitle>
             <CardDescription className="text-xs text-muted-foreground mt-0.5">
               Operational capability and operational status across all facility machinery
@@ -85,7 +85,7 @@ export function AssetReadinessCard({ data }: AssetReadinessCardProps) {
             href="/assets"
             className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors font-medium"
           >
-            <span>View Assets</span>
+            <span>View assets</span>
             <ArrowUpRight className="w-3.5 h-3.5" />
           </Link>
         </div>
@@ -104,7 +104,7 @@ export function AssetReadinessCard({ data }: AssetReadinessCardProps) {
                   {availabilityRate}%
                 </span>
                 <span className="text-xs font-semibold text-success">
-                  {availabilityRate === 100 ? "Full Readiness" : "Reduced Readiness"}
+                  {availabilityRate === 100 ? "Full readiness" : "Reduced readiness"}
                 </span>
               </div>
               <p className="text-xs text-muted-foreground mt-0.5">
@@ -115,7 +115,7 @@ export function AssetReadinessCard({ data }: AssetReadinessCardProps) {
 
           <div className="flex items-center gap-2 self-start sm:self-center font-mono text-xs">
             <span className="px-2.5 py-1 rounded bg-background border border-border text-foreground font-semibold tabular-nums">
-              {total} Total Assets
+              {total} total assets
             </span>
           </div>
         </div>
@@ -123,9 +123,9 @@ export function AssetReadinessCard({ data }: AssetReadinessCardProps) {
         {/* Segmented Status Progress Bar */}
         <div className="space-y-1.5">
           <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span>Operational Segmentation</span>
+            <span>Operational segmentation</span>
             <span className="font-mono text-[11px] tabular-nums">
-              {onlineCount} Online · {offlineCount} Offline
+              {onlineCount} online · {offlineCount} offline
             </span>
           </div>
           <div className="w-full h-3 rounded-full overflow-hidden flex bg-muted/60">

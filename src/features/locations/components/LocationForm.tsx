@@ -33,7 +33,7 @@ export function LocationForm({
   onSubmit,
   onCancel,
   isSubmitting = false,
-  submitLabel = "Save Location",
+  submitLabel = "Save location",
 }: LocationFormProps) {
   const {
     register,
@@ -66,7 +66,7 @@ export function LocationForm({
           htmlFor="location-name"
           className="text-xs font-medium text-foreground select-none"
         >
-          Location Name <span className="text-destructive">*</span>
+          Location name <span className="text-destructive">*</span>
         </label>
         <Input
           id="location-name"
@@ -90,11 +90,11 @@ export function LocationForm({
         render={({ field }) => (
           <EntityCombobox
             id="parent-location"
-            label="Parent Location"
-            placeholder="None (Top-level location)"
+            label="Parent location"
+            placeholder="None (top-level location)"
             searchPlaceholder="Search locations by name or address..."
             emptyText="No locations found."
-            clearLabel="None (Top-level location)"
+            clearLabel="None (top-level location)"
             value={field.value || null}
             onChange={(val) => field.onChange(val || null)}
             options={availableParents.map((parent) => ({
@@ -114,7 +114,7 @@ export function LocationForm({
           htmlFor="location-address"
           className="text-xs font-medium text-foreground select-none"
         >
-          Physical Address / Floor
+          Physical address / floor
         </label>
         <Input
           id="location-address"

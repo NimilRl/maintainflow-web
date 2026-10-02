@@ -42,14 +42,14 @@ const STATUS_CONFIG: Record<
     wordColor: "text-success",
   },
   offline_planned: {
-    label: "Offline (Planned)",
+    label: "Offline (planned)",
     icon: Clock,
     pillStyle: "bg-warning/10 text-warning border-warning/20",
     dotColor: "var(--warning)",
     wordColor: "text-warning",
   },
   offline_unplanned: {
-    label: "Offline (Unplanned)",
+    label: "Offline (unplanned)",
     icon: AlertTriangle,
     pillStyle: "bg-danger/10 text-danger border-danger/20",
     dotColor: "var(--danger)",

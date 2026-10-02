@@ -178,8 +178,8 @@ export default function AssetsPage() {
       options: [
         { label: "All", value: "all" },
         { label: "Online", value: "online" },
-        { label: "Offline (Planned)", value: "offline_planned" },
-        { label: "Offline (Unplanned)", value: "offline_unplanned" },
+        { label: "Offline (planned)", value: "offline_planned" },
+        { label: "Offline (unplanned)", value: "offline_unplanned" },
         { label: "Decommissioned", value: "decommissioned" },
       ],
       onChange: setStatusFilter,
@@ -218,7 +218,7 @@ export default function AssetsPage() {
           className="gap-1.5 cursor-pointer font-semibold shadow-xs"
         >
           <Plus className="w-3.5 h-3.5" />
-          <span>New Asset</span>
+          <span>New asset</span>
         </Button>
       </div>
 
@@ -249,7 +249,7 @@ export default function AssetsPage() {
           icon={Boxes}
           title="No assets registered"
           description="Register machines, HVAC units, and equipment to track preventive maintenance schedules and downtime."
-          actionLabel="New Asset"
+          actionLabel="New asset"
           onAction={handleOpenCreate}
         />
       ) : !isAssetsLoading && filteredAssets.length === 0 ? (
@@ -258,7 +258,7 @@ export default function AssetsPage() {
           icon={FilterX}
           title="No matching assets"
           description="No equipment matches your current search and filter criteria. Try adjusting or resetting your filters."
-          actionLabel="Reset Filters"
+          actionLabel="Reset filters"
           onAction={handleResetFilters}
         />
       ) : (

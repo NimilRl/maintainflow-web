@@ -222,7 +222,7 @@ export default function WorkOrderDetailPage() {
             variant="ghost"
             size="icon"
             onClick={() => router.push("/work-orders")}
-            aria-label="Back to Work Orders"
+            aria-label="Back to work orders"
           >
             <ArrowLeft className="h-4 w-4" />
           </Button>
@@ -302,7 +302,7 @@ export default function WorkOrderDetailPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <PlaceholderSection
               icon={Layers}
-              title="Sub–Work Orders"
+              title="Sub–work orders"
               description="Deferred to next phase"
             />
             <PlaceholderSection
@@ -321,11 +321,11 @@ export default function WorkOrderDetailPage() {
               <CardTitle className="text-sm font-semibold">Details</CardTitle>
             </CardHeader>
             <CardContent className="space-y-1">
-              <InfoRow icon={Wrench} label="Work Type">
+              <InfoRow icon={Wrench} label="Work type">
                 <span className="capitalize">{wo.workType}</span>
               </InfoRow>
 
-              <InfoRow icon={CalendarDays} label="Due Date">
+              <InfoRow icon={CalendarDays} label="Due date">
                 {wo.dueDate ? (
                   formatDetailDate(wo.dueDate, wo.status)
                 ) : (
@@ -333,7 +333,7 @@ export default function WorkOrderDetailPage() {
                 )}
               </InfoRow>
 
-              <InfoRow icon={CalendarDays} label="Start Date">
+              <InfoRow icon={CalendarDays} label="Start date">
                 {wo.startDate ? (
                   formatDetailDate(wo.startDate)
                 ) : (
@@ -342,19 +342,19 @@ export default function WorkOrderDetailPage() {
               </InfoRow>
 
               {wo.startedAt && (
-                <InfoRow icon={Clock} label="Started At">
+                <InfoRow icon={Clock} label="Started at">
                   {formatDetailDate(wo.startedAt)}
                 </InfoRow>
               )}
 
               {wo.completedAt && (
-                <InfoRow icon={Clock} label="Completed At">
+                <InfoRow icon={Clock} label="Completed at">
                   {formatDetailDate(wo.completedAt)}
                 </InfoRow>
               )}
 
               {(wo.estimatedHours || wo.estimatedMinutes) && (
-                <InfoRow icon={Clock} label="Estimated Duration">
+                <InfoRow icon={Clock} label="Estimated duration">
                   <span className="font-mono tabular-nums">
                     {wo.estimatedHours ? `${wo.estimatedHours}h ` : ""}
                     {wo.estimatedMinutes ? `${wo.estimatedMinutes}m` : ""}
@@ -416,7 +416,7 @@ export default function WorkOrderDetailPage() {
               <CardTitle className="text-sm font-semibold">People</CardTitle>
             </CardHeader>
             <CardContent className="space-y-1">
-              <InfoRow icon={User} label="Created By">
+              <InfoRow icon={User} label="Created by">
                 {wo.creator
                   ? `${wo.creator.firstName} ${wo.creator.lastName}`
                   : "Unknown"}

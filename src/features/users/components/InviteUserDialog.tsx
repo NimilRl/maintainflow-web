@@ -40,7 +40,7 @@ export function InviteUserDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Invite Teammate</DialogTitle>
+          <DialogTitle>Invite teammate</DialogTitle>
           <DialogDescription>
             Send an email invitation to join your facility with assigned role and permissions.
           </DialogDescription>

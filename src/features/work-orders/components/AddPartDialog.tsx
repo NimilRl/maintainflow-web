@@ -233,7 +233,7 @@ export function AddPartDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Package className="w-4 h-4 text-primary" aria-hidden="true" />
-            <span>Add Part to Work Order</span>
+            <span>Add part to work order</span>
           </DialogTitle>
           <DialogDescription id="add-part-desc" className="text-xs text-muted-foreground">
             Consume inventory parts onto this work order. Stock is decremented immediately and cost is logged.
@@ -346,7 +346,7 @@ export function AddPartDialog({
               className="rounded-lg border border-border/60 bg-muted/40 p-3 space-y-1 text-xs"
             >
               <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Cost Preview</span>
+                <span className="text-muted-foreground">Cost preview</span>
                 <span className="font-mono tabular-nums font-semibold text-foreground">
                   {formatCurrency(totalAmount)}
                 </span>
@@ -405,7 +405,7 @@ export function AddPartDialog({
                   Adding…
                 </>
               ) : (
-                "Add Part"
+                "Add part"
               )}
             </Button>
           </DialogFooter>

@@ -35,7 +35,7 @@ export function PartForm({
   onSubmit,
   onCancel,
   isSubmitting = false,
-  submitLabel = "Save Part",
+  submitLabel = "Save part",
 }: PartFormProps) {
   const {
     register,
@@ -75,7 +75,7 @@ export function PartForm({
             htmlFor="part-name"
             className="text-xs font-medium text-foreground select-none"
           >
-            Part Name <span className="text-destructive">*</span>
+            Part name <span className="text-destructive">*</span>
           </label>
           <Input
             id="part-name"
@@ -97,7 +97,7 @@ export function PartForm({
             htmlFor="part-sku"
             className="text-xs font-medium text-foreground select-none"
           >
-            Part Number / SKU
+            Part number / SKU
           </label>
           <Input
             id="part-sku"
@@ -121,7 +121,7 @@ export function PartForm({
             htmlFor="part-qty"
             className="text-xs font-medium text-foreground select-none"
           >
-            In Stock <span className="text-destructive">*</span>
+            In stock <span className="text-destructive">*</span>
           </label>
           <Input
             id="part-qty"
@@ -145,7 +145,7 @@ export function PartForm({
             htmlFor="part-min-qty"
             className="text-xs font-medium text-foreground select-none"
           >
-            Min Quantity <span className="text-destructive">*</span>
+            Min quantity <span className="text-destructive">*</span>
           </label>
           <Input
             id="part-min-qty"
@@ -169,7 +169,7 @@ export function PartForm({
             htmlFor="part-cost"
             className="text-xs font-medium text-foreground select-none"
           >
-            Unit Cost ($) <span className="text-destructive">*</span>
+            Unit cost ($) <span className="text-destructive">*</span>
           </label>
           <Input
             id="part-cost"
@@ -193,7 +193,7 @@ export function PartForm({
             htmlFor="part-uom"
             className="text-xs font-medium text-foreground select-none"
           >
-            Unit of Measure <span className="text-destructive">*</span>
+            Unit of measure <span className="text-destructive">*</span>
           </label>
           <Input
             id="part-uom"
@@ -219,10 +219,10 @@ export function PartForm({
             <EntityCombobox
               id="part-category"
               label="Category"
-              placeholder="None (Uncategorized)"
+              placeholder="None (uncategorized)"
               searchPlaceholder="Search categories..."
               emptyText="No categories found."
-              clearLabel="None (Uncategorized)"
+              clearLabel="None (uncategorized)"
               value={field.value || null}
               onChange={(val) => field.onChange(val || "")}
               options={safeCategories.map((c) => ({ id: c.id, name: c.name }))}
@@ -237,11 +237,11 @@ export function PartForm({
           render={({ field }) => (
             <EntityCombobox
               id="part-location"
-              label="Storage Location"
-              placeholder="None (Unassigned)"
+              label="Storage location"
+              placeholder="None (unassigned)"
               searchPlaceholder="Search locations..."
               emptyText="No locations found."
-              clearLabel="None (Unassigned)"
+              clearLabel="None (unassigned)"
               value={field.value || null}
               onChange={(val) => field.onChange(val || "")}
               options={safeLocations.map((l) => ({ id: l.id, name: l.name }))}
@@ -256,11 +256,11 @@ export function PartForm({
           render={({ field }) => (
             <EntityCombobox
               id="part-vendor"
-              label="Preferred Vendor"
-              placeholder="None (Unassigned)"
+              label="Preferred vendor"
+              placeholder="None (unassigned)"
               searchPlaceholder="Search vendors..."
               emptyText="No vendors found."
-              clearLabel="None (Unassigned)"
+              clearLabel="None (unassigned)"
               value={field.value || null}
               onChange={(val) => field.onChange(val || "")}
               options={safeVendors.map((v) => ({ id: v.id, name: v.name }))}
@@ -276,7 +276,7 @@ export function PartForm({
           htmlFor="part-description"
           className="text-xs font-medium text-foreground select-none"
         >
-          Description / Specifications
+          Description / specifications
         </label>
         <textarea
           id="part-description"

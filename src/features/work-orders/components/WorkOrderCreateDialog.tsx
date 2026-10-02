@@ -44,7 +44,7 @@ export function WorkOrderCreateDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>New Work Order</DialogTitle>
+          <DialogTitle>New work order</DialogTitle>
           <DialogDescription>
             Create a new maintenance work order. Required fields are marked with
             an asterisk (*).
@@ -57,7 +57,7 @@ export function WorkOrderCreateDialog({
             onSubmit={handleSubmit}
             onCancel={() => onOpenChange(false)}
             isSubmitting={isCreating}
-            submitLabel="Create Work Order"
+            submitLabel="Create work order"
           />
         </div>
       </DialogContent>

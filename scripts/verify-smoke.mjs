@@ -136,7 +136,7 @@ async function runSmokeTests() {
       const costItemsCount = await page.locator("text=Costs").first().locator("xpath=ancestor::div[contains(@class, 'rounded')]").locator(".divide-y > div").count().catch(() => 0);
 
       // Check time log section presence
-      const timeSectionVisible = await page.locator("text=Time Tracking").first().isVisible();
+      const timeSectionVisible = await page.locator("text=/Time [Tt]racking/").first().isVisible();
 
       const passed = Boolean(title && title.trim().length > 0 && costSectionTitle && timeSectionVisible);
       await page.screenshot({ path: path.join(SCREENSHOT_DIR, "smoke-wo-detail.png") });
@@ -208,8 +208,8 @@ async function runSmokeTests() {
       const heading = await page.locator("h1").innerText();
 
       const tableRows = await page.locator("table tbody tr").count();
-      const emptyStateVisible = await page.locator("text=No work requests").isVisible().catch(() => false);
-      const passed = heading.includes("Work Requests") && (tableRows > 0 || emptyStateVisible);
+      const emptyStateVisible = await page.locator("text=/no work requests/i").isVisible().catch(() => false);
+      const passed = /work requests/i.test(heading) && (tableRows > 0 || emptyStateVisible);
       await page.screenshot({ path: path.join(SCREENSHOT_DIR, "smoke-requests.png") });
 
       results.push({
@@ -232,16 +232,17 @@ async function runSmokeTests() {
       await page.waitForSelector("h1", { timeout: 10000 });
       const heading = await page.locator("h1").innerText();
 
-      await page.waitForSelector("text=Active", { timeout: 15000 });
+      await page.waitForSelector("text=/active/i", { timeout: 15000 });
       const svgCount = await page.locator("svg.recharts-surface").count();
       const pageText = await page.innerText("body");
-      const hasCosts = pageText.includes("$") && pageText.includes("Total logged");
+      const pageTextLower = pageText.toLowerCase();
+      const hasCosts = pageText.includes("$") && pageTextLower.includes("total logged");
       const hasCleanTerminology =
-        pageText.includes("Costs by Type") &&
-        pageText.includes("Backlog Pressure") &&
-        pageText.includes("Asset Readiness");
+        pageTextLower.includes("costs by type") &&
+        pageTextLower.includes("backlog pressure") &&
+        pageTextLower.includes("asset readiness");
       const passed =
-        heading.includes("Maintenance Pulse") &&
+        /maintenance pulse/i.test(heading) &&
         svgCount >= 2 &&
         hasCosts &&
         hasCleanTerminology;

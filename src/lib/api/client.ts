@@ -60,13 +60,19 @@ async function refreshAccessToken(): Promise<string | null> {
       return null;
     }
 
-    const data = (await response.json()) as {
-      accessToken: string;
+    const resJson = await response.json();
+    const data = (resJson?.data || resJson) as {
+      accessToken?: string;
       refreshToken?: string;
     };
 
-    const newAccessToken = data.accessToken;
-    const newRefreshToken = data.refreshToken || refreshToken;
+    const newAccessToken = data?.accessToken;
+    const newRefreshToken = data?.refreshToken || refreshToken;
+
+    if (!newAccessToken) {
+      logout();
+      return null;
+    }
 
     setTokens(newAccessToken, newRefreshToken);
     return newAccessToken;

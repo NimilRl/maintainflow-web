@@ -65,7 +65,7 @@ export default function ReportingPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold tracking-tight text-foreground">
-            Maintenance Pulse &amp; Reporting
+            Maintenance pulse &amp; reporting
           </h1>
           <p className="text-xs text-muted-foreground mt-0.5">
             Operational signals, backlog pressure, and maintenance expenditure overview

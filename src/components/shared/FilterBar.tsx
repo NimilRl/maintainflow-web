@@ -87,7 +87,7 @@ export function FilterBar({
         {filters.map((filter) => {
           const isSelected = Boolean(filter.value && filter.value !== "all");
           const selectItems = filter.options.map((opt) => ({
-            label: opt.value === "all" ? `${filter.label}: All` : `${filter.label}: ${opt.label}`,
+            label: opt.value === "all" ? `${filter.label}: all` : `${filter.label}: ${opt.label}`,
             value: opt.value,
           }));
 
@@ -115,7 +115,7 @@ export function FilterBar({
                 <SelectGroup>
                   {filter.options.map((opt) => (
                     <SelectItem key={opt.value} value={opt.value} className="text-xs cursor-pointer">
-                      {opt.value === "all" ? `${filter.label}: All` : opt.label}
+                      {opt.value === "all" ? `${filter.label}: all` : opt.label}
                     </SelectItem>
                   ))}
                 </SelectGroup>

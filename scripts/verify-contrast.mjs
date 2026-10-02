@@ -121,7 +121,7 @@ const GATES = [
   ["section-admin-on on section-admin-solid", "section-admin-on", "section-admin-solid", 4.5],
 
   // Soon items: chip text on background >= 4.5, label on sidebar >= 4.5
-  ["soon chip text on chip background", "muted-foreground", "muted", 4.5],
+  ["soon chip text on chip background", "muted-foreground", "card", 4.5],
   ["soon-item label on sidebar", "muted-foreground", "sidebar", 4.5],
 ];
 

@@ -97,7 +97,7 @@ export default function CategoriesPage() {
           className="gap-1.5 cursor-pointer font-semibold shadow-xs"
         >
           <Plus className="w-3.5 h-3.5" />
-          <span>New Category</span>
+          <span>New category</span>
         </Button>
       </div>
 
@@ -127,7 +127,7 @@ export default function CategoriesPage() {
           icon={Tag}
           title="No categories yet"
           description="Categories allow you to organize work orders by discipline, such as Mechanical, Electrical, or Safety."
-          actionLabel="New Category"
+          actionLabel="New category"
           onAction={handleOpenCreate}
         />
       ) : !isLoading && filteredCategories.length === 0 ? (
@@ -136,7 +136,7 @@ export default function CategoriesPage() {
           icon={FilterX}
           title="No matching categories"
           description={`No categories match your search "${searchQuery}". Try a different keyword.`}
-          actionLabel="Reset Search"
+          actionLabel="Reset search"
           onAction={() => setSearchQuery("")}
         />
       ) : (

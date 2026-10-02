@@ -141,7 +141,7 @@ export function ReverseCostDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <RotateCcw className="w-4 h-4 text-warning" aria-hidden="true" />
-            <span>Reverse Cost Entry</span>
+            <span>Reverse cost entry</span>
           </DialogTitle>
           <DialogDescription id="reverse-cost-desc" className="text-xs text-muted-foreground">
             This adds a reversing entry. The original stays for audit.
@@ -248,7 +248,7 @@ export function ReverseCostDialog({
                   Reversing…
                 </>
               ) : (
-                "Reverse Cost"
+                "Reverse cost"
               )}
             </Button>
           </DialogFooter>

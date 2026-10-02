@@ -44,7 +44,7 @@ export function AssetDialog({
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>
-            {isEditing ? `Edit Asset: ${asset?.name}` : "New Asset"}
+            {isEditing ? `Edit asset: ${asset?.name}` : "New asset"}
           </DialogTitle>
           <DialogDescription>
             {isEditing
@@ -82,7 +82,7 @@ export function AssetDialog({
             onSubmit={onSubmit}
             onCancel={() => onOpenChange(false)}
             isSubmitting={isSubmitting}
-            submitLabel={isEditing ? "Update Asset" : "Create Asset"}
+            submitLabel={isEditing ? "Update asset" : "Create asset"}
           />
         </div>
       </DialogContent>

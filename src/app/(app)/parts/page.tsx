@@ -97,7 +97,7 @@ export default function PartsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold tracking-tight text-foreground">
-            Parts Inventory
+            Parts inventory
           </h1>
           <p className="text-xs text-muted-foreground mt-0.5">
             Monitor stock levels, reorder thresholds, and equipment replacement parts
@@ -111,7 +111,7 @@ export default function PartsPage() {
           className="gap-1.5 cursor-pointer font-semibold shadow-xs"
         >
           <Plus className="w-3.5 h-3.5" />
-          <span>New Part</span>
+          <span>New part</span>
         </Button>
       </div>
 
@@ -176,7 +176,7 @@ export default function PartsPage() {
             icon={Package}
             title="All parts well stocked"
             description="No parts currently fall below their configured minimum quantity threshold."
-            actionLabel="Show All Parts"
+            actionLabel="Show all parts"
             onAction={() => setLowStockOnly(false)}
           />
         ) : (
@@ -185,7 +185,7 @@ export default function PartsPage() {
             icon={Package}
             title="No inventory parts yet"
             description="Add spare parts, consumables, and maintenance tools to track stock levels and associate with work orders."
-            actionLabel="New Part"
+            actionLabel="New part"
             onAction={handleOpenCreate}
           />
         )
@@ -195,7 +195,7 @@ export default function PartsPage() {
           icon={FilterX}
           title="No matching parts"
           description={`No inventory parts match "${searchQuery}". Try a different keyword.`}
-          actionLabel="Reset Filters"
+          actionLabel="Reset filters"
           onAction={handleResetFilters}
         />
       ) : (

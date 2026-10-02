@@ -164,7 +164,7 @@ function RequestsContent() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold tracking-tight text-foreground">
-            Work Requests
+            Work requests
           </h1>
           <p className="text-xs text-muted-foreground mt-0.5">
             Intake and review maintenance requests before converting to work orders
@@ -179,7 +179,7 @@ function RequestsContent() {
             onClick={() => setCreateDialogOpen(true)}
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>New Request</span>
+            <span>New request</span>
           </Button>
         </div>
       </div>
@@ -205,7 +205,7 @@ function RequestsContent() {
           </div>
           <div>
             <h3 className="text-sm font-semibold text-foreground">
-              Permission Required for Work Requests
+              Permission required for work requests
             </h3>
             <p className="text-xs text-muted-foreground mt-1 max-w-md mx-auto leading-relaxed">
               Your account currently lacks the <code className="font-mono text-xs px-1 py-0.5 rounded bg-muted">work_requests.read</code> permission on the backend.
@@ -219,7 +219,7 @@ function RequestsContent() {
               onClick={() => refetch()}
               className="text-xs cursor-pointer"
             >
-              Retry Connection
+              Retry connection
             </Button>
             <Button
               variant="default"
@@ -227,7 +227,7 @@ function RequestsContent() {
               onClick={() => setCreateDialogOpen(true)}
               className="text-xs cursor-pointer font-semibold shadow-xs"
             >
-              Submit New Request
+              Submit new request
             </Button>
           </div>
         </div>
@@ -247,7 +247,7 @@ function RequestsContent() {
             icon={FilterX}
             title="No matching work requests"
             description="No requests match your current filters. Try changing or clearing your search criteria."
-            actionLabel="Reset Filters"
+            actionLabel="Reset filters"
             onAction={handleResetFilters}
           />
         ) : (
@@ -255,7 +255,7 @@ function RequestsContent() {
             icon={Inbox}
             title="No work requests yet"
             description="There are currently no maintenance work requests. Submit your first request to get started."
-            actionLabel="New Request"
+            actionLabel="New request"
             onAction={() => setCreateDialogOpen(true)}
           />
         )

@@ -232,7 +232,7 @@ export function RequestForm({
           {isSubmitting && (
             <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
           )}
-          {isSubmitting ? "Submitting…" : "Submit Request"}
+          {isSubmitting ? "Submitting…" : "Submit request"}
         </Button>
       </div>
     </form>

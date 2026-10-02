@@ -8,7 +8,7 @@
     "edit": "Edit",
     "create": "Create",
     "loading": "Loading...",
-    "retry": "Try Again",
+    "retry": "Try again",
     "empty": "No items found",
     "error": "An error occurred"
   },
@@ -38,8 +38,8 @@
     "comingSoon": "Coming soon"
   },
   "auth": {
-    "signIn": "Sign In",
-    "signOut": "Sign Out",
+    "signIn": "Sign in",
+    "signOut": "Sign out",
     "email": "Email",
     "password": "Password",
     "welcomeBack": "Welcome back to MaintainFlow"
@@ -75,16 +75,16 @@
     "editAsset": "Edit asset"
   },
   "reporting": {
-    "title": "Reporting & Analytics",
+    "title": "Reporting & analytics",
     "subtitle": "Operational asset health and maintenance expenditure overview",
     "refresh": "Refresh",
-    "totalWorkOrders": "Total Work Orders",
-    "activeWorkOrders": "Active Work Orders",
-    "totalCosts": "Total Maintenance Costs",
-    "assetAvailability": "Asset Availability",
-    "workOrdersByStatus": "Work Orders by Status",
-    "assetsByStatus": "Assets by Status",
-    "costsByType": "Costs by Type",
-    "expenditureOverTime": "Expenditure Over Time"
+    "totalWorkOrders": "Total work orders",
+    "activeWorkOrders": "Active work orders",
+    "totalCosts": "Total maintenance costs",
+    "assetAvailability": "Asset availability",
+    "workOrdersByStatus": "Work orders by status",
+    "assetsByStatus": "Assets by status",
+    "costsByType": "Costs by type",
+    "expenditureOverTime": "Expenditure over time"
   }
 }

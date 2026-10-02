@@ -40,7 +40,7 @@ export function LocationDialog({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>
-            {isEditing ? "Edit Location" : "New Location"}
+            {isEditing ? "Edit location" : "New location"}
           </DialogTitle>
           <DialogDescription>
             {isEditing
@@ -66,7 +66,7 @@ export function LocationDialog({
             onSubmit={onSubmit}
             onCancel={() => onOpenChange(false)}
             isSubmitting={isSubmitting}
-            submitLabel={isEditing ? "Update Location" : "Create Location"}
+            submitLabel={isEditing ? "Update location" : "Create location"}
           />
         </div>
       </DialogContent>

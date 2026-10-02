@@ -26,9 +26,9 @@ const STATUS_CONFIG: Record<
   string,
   { label: string; colorVar: string; filterParam: string }
 > = {
-  open: { label: "Open Backlog", colorVar: "var(--info)", filterParam: "open" },
-  in_progress: { label: "In Progress", colorVar: "var(--primary)", filterParam: "in_progress" },
-  on_hold: { label: "On Hold", colorVar: "var(--warning)", filterParam: "on_hold" },
+  open: { label: "Open backlog", colorVar: "var(--info)", filterParam: "open" },
+  in_progress: { label: "In progress", colorVar: "var(--primary)", filterParam: "in_progress" },
+  on_hold: { label: "On hold", colorVar: "var(--warning)", filterParam: "on_hold" },
   complete: { label: "Completed", colorVar: "var(--success)", filterParam: "complete" },
   cancelled: { label: "Cancelled", colorVar: "var(--muted-foreground)", filterParam: "cancelled" },
 };
@@ -69,14 +69,14 @@ export function WorkOrdersStatusDistribution({ data }: WorkOrdersStatusDistribut
         <div className="flex items-center justify-between">
           <div>
             <CardTitle className="text-sm font-semibold text-foreground">
-              Work Order Status Pipeline
+              Work order status pipeline
             </CardTitle>
             <CardDescription className="text-xs text-muted-foreground mt-0.5">
               Direct count comparison across backlog, active execution, and resolution
             </CardDescription>
           </div>
           <span className="font-mono text-xs px-2.5 py-1 rounded bg-muted text-foreground font-semibold tabular-nums">
-            {total} Total Orders
+            {total} total orders
           </span>
         </div>
       </CardHeader>
@@ -85,8 +85,8 @@ export function WorkOrdersStatusDistribution({ data }: WorkOrdersStatusDistribut
         {/* Cumulative Stacked Bar at Top */}
         <div className="space-y-1.5">
           <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span>Pipeline Distribution</span>
-            <span className="font-mono text-[11px] tabular-nums">100% Volume</span>
+            <span>Pipeline distribution</span>
+            <span className="font-mono text-[11px] tabular-nums">100% volume</span>
           </div>
           <div className="w-full h-2.5 rounded-full overflow-hidden flex bg-muted/60">
             {formattedItems.map((item) => {

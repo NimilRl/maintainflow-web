@@ -149,15 +149,15 @@ export function UsersTable({
       },
       {
         id: "facility",
-        header: "Facility / Site",
+        header: "Facility / site",
         cell: (row) => {
-          const siteName = row.siteAccess?.[0]?.site?.name || "All Facilities";
+          const siteName = row.siteAccess?.[0]?.site?.name || "All facilities";
           return <span className="text-xs text-muted-foreground">{siteName}</span>;
         },
       },
       {
         id: "lastLogin",
-        header: "Last Active",
+        header: "Last active",
         cell: (row) => formatDate(row.lastLoginAt),
       },
     ],

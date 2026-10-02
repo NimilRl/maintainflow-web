@@ -139,10 +139,10 @@ export function AssetForm({
             <EntityCombobox
               id="asset-category"
               label="Category"
-              placeholder="None (Uncategorized)"
+              placeholder="None (uncategorized)"
               searchPlaceholder="Search categories..."
               emptyText="No categories found."
-              clearLabel="None (Uncategorized)"
+              clearLabel="None (uncategorized)"
               value={field.value || null}
               onChange={(val) => field.onChange(val || "")}
               options={safeCategories.map((c) => ({ id: c.name, name: c.name }))}
@@ -176,10 +176,10 @@ export function AssetForm({
             <EntityCombobox
               id="asset-location"
               label="Location"
-              placeholder="None (No Location)"
+              placeholder="None (no location)"
               searchPlaceholder="Search locations..."
               emptyText="No locations found."
-              clearLabel="None (No Location)"
+              clearLabel="None (no location)"
               value={field.value || null}
               onChange={(val) => field.onChange(val || undefined)}
               options={safeLocations.map((loc) => ({ id: loc.id, name: loc.name }))}
@@ -194,11 +194,11 @@ export function AssetForm({
           render={({ field }) => (
             <EntityCombobox
               id="asset-parent"
-              label="Parent Asset"
-              placeholder="None (Top-level Asset)"
+              label="Parent asset"
+              placeholder="None (top-level asset)"
               searchPlaceholder="Search assets by name or tag..."
               emptyText="No assets found."
-              clearLabel="None (Top-level Asset)"
+              clearLabel="None (top-level asset)"
               value={field.value || null}
               onChange={(val) => field.onChange(val || null)}
               options={availableParents.map((parent) => ({

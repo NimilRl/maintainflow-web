@@ -67,7 +67,7 @@ export default function UsersPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold tracking-tight text-foreground">
-            Teams / Users
+            People
           </h1>
           <p className="text-xs text-muted-foreground mt-0.5">
             Manage teammate access, roles, and facility assignments
@@ -81,7 +81,7 @@ export default function UsersPage() {
           className="gap-1.5 cursor-pointer font-semibold shadow-xs"
         >
           <UserPlus className="w-3.5 h-3.5" />
-          <span>Invite Teammate</span>
+          <span>Invite teammate</span>
         </Button>
       </div>
 
@@ -90,7 +90,7 @@ export default function UsersPage() {
         <Info className="w-4 h-4 shrink-0 text-info mt-0.5" />
         <div className="space-y-0.5">
           <p className="font-medium text-foreground">
-            Phase 7 Settings Scope Note
+            Phase 7 settings scope note
           </p>
           <p>
             Custom Role & Permission matrices, Teams groupings, labor rates, and user suspension
@@ -130,7 +130,7 @@ export default function UsersPage() {
           icon={UsersIcon}
           title="No teammates found"
           description="Your organization has no registered users or pending invitations."
-          actionLabel="Invite Teammate"
+          actionLabel="Invite teammate"
           onAction={() => setInviteDialogOpen(true)}
         />
       ) : filteredUsers.length === 0 ? (
@@ -138,7 +138,7 @@ export default function UsersPage() {
           icon={FilterX}
           title="No matching teammates"
           description={`No users found matching "${searchQuery}". Try adjusting your search query.`}
-          actionLabel="Clear Search"
+          actionLabel="Clear search"
           onAction={() => setSearchQuery("")}
         />
       ) : (

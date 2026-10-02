@@ -101,7 +101,7 @@ export default function LocationsPage() {
           className="gap-1.5 cursor-pointer font-semibold shadow-xs"
         >
           <Plus className="w-3.5 h-3.5" />
-          <span>New Location</span>
+          <span>New location</span>
         </Button>
       </div>
 
@@ -131,7 +131,7 @@ export default function LocationsPage() {
           icon={MapPin}
           title="No locations configured"
           description="Create physical spaces to track where equipment, work orders, and parts are assigned."
-          actionLabel="New Location"
+          actionLabel="New location"
           onAction={handleOpenCreate}
         />
       ) : !isLoading && filteredLocations.length === 0 ? (
@@ -140,7 +140,7 @@ export default function LocationsPage() {
           icon={FilterX}
           title="No matching locations"
           description={`No locations match your search "${searchQuery}". Try a different keyword.`}
-          actionLabel="Reset Search"
+          actionLabel="Reset search"
           onAction={() => setSearchQuery("")}
         />
       ) : (

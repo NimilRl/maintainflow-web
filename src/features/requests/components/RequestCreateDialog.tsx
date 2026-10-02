@@ -42,7 +42,7 @@ export function RequestCreateDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>New Work Request</DialogTitle>
+          <DialogTitle>New work request</DialogTitle>
           <DialogDescription>
             Submit a maintenance issue or service request. Administrators will review and approve it.
           </DialogDescription>

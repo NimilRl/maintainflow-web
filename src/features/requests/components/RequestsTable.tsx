@@ -76,7 +76,7 @@ export function RequestsTable({
     () => [
       {
         id: "title",
-        header: "Request Title",
+        header: "Request title",
         sortable: true,
         cell: (row) => (
           <div className="flex flex-col min-w-[200px] max-w-md py-0.5">
@@ -125,7 +125,7 @@ export function RequestsTable({
       },
       {
         id: "requestedBy",
-        header: "Requested By",
+        header: "Requested by",
         cell: (row) => formatRequester(row),
       },
       {

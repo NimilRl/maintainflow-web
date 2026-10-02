@@ -116,8 +116,8 @@ function WorkOrdersContent() {
       options: [
         { label: "All", value: "all" },
         { label: "Open", value: "open" },
-        { label: "In Progress", value: "in_progress" },
-        { label: "On Hold", value: "on_hold" },
+        { label: "In progress", value: "in_progress" },
+        { label: "On hold", value: "on_hold" },
         { label: "Complete", value: "complete" },
         { label: "Cancelled", value: "cancelled" },
       ],
@@ -144,7 +144,7 @@ function WorkOrdersContent() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold tracking-tight text-foreground">
-            Work Orders
+            Work orders
           </h1>
           <p className="text-xs text-muted-foreground mt-0.5">
             Manage, schedule, and track maintenance assignments
@@ -161,7 +161,7 @@ function WorkOrdersContent() {
             onClick={() => setCreateDialogOpen(true)}
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>New Work Order</span>
+            <span>New work order</span>
           </Button>
         </div>
       </div>
@@ -180,7 +180,7 @@ function WorkOrdersContent() {
       {activeViewMode !== "table" ? (
         <div className="p-12 text-center rounded-xl border border-dashed border-border bg-card/40">
           <h3 className="text-sm font-semibold text-foreground capitalize mb-1">
-            {activeViewMode} View
+            {activeViewMode} view
           </h3>
           <p className="text-xs text-muted-foreground max-w-sm mx-auto mb-4 leading-relaxed">
             The {activeViewMode} view will be available in Task 3.2. Please switch
@@ -192,7 +192,7 @@ function WorkOrdersContent() {
             onClick={() => setViewMode("table")}
             className="cursor-pointer text-xs"
           >
-            Switch to Table View
+            Switch to table view
           </Button>
         </div>
       ) : isError ? (
@@ -213,7 +213,7 @@ function WorkOrdersContent() {
             icon={FilterX}
             title="No matching work orders"
             description="No work orders match your current filter and search criteria. Try loosening your filters or resetting them."
-            actionLabel="Reset Filters"
+            actionLabel="Reset filters"
             onAction={handleResetFilters}
           />
         ) : (
@@ -221,7 +221,7 @@ function WorkOrdersContent() {
             icon={ClipboardList}
             title="No work orders yet"
             description="There are currently no maintenance work orders recorded in this facility. Create your first work order to get started."
-            actionLabel="New Work Order"
+            actionLabel="New work order"
             onAction={() => setCreateDialogOpen(true)}
           />
         )

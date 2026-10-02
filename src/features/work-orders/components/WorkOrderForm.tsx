@@ -80,7 +80,7 @@ export function WorkOrderForm({
   onSubmit,
   onCancel,
   isSubmitting = false,
-  submitLabel = "Create Work Order",
+  submitLabel = "Create work order",
 }: WorkOrderFormProps) {
   // Entity data for comboboxes
   const { categories, isLoading: isLoadingCategories } = useCategories();

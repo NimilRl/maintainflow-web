@@ -43,7 +43,7 @@ export function PartDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>{isEditing ? "Edit Part" : "New Inventory Part"}</DialogTitle>
+          <DialogTitle>{isEditing ? "Edit part" : "New inventory part"}</DialogTitle>
           <DialogDescription>
             {isEditing
               ? "Update stock quantities, unit cost, reorder thresholds, and storage locations."
@@ -76,7 +76,7 @@ export function PartDialog({
             onSubmit={onSubmit}
             onCancel={() => onOpenChange(false)}
             isSubmitting={isSubmitting}
-            submitLabel={isEditing ? "Update Part" : "Create Part"}
+            submitLabel={isEditing ? "Update part" : "Create part"}
           />
         </div>
       </DialogContent>

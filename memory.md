@@ -1886,3 +1886,54 @@ Visual confirmation = NEEDS HUMAN CONFIRMATION. STOP per REDESIGN_PHASE1.md Part
 
 Visual confirmation = NEEDS HUMAN CONFIRMATION.
 
+
+---
+
+## [2026-10-02] [agent: polish 1]
+
+### 🧩 DECISION
+- Widened sidebar container from 240px (`w-60`) to 256px (`w-64`) and tightened item padding to `px-2 gap-2` so labels such as "Planned maintenance" fit without truncation when accompanied by the "Soon" chip.
+- Styled the "Soon" chip with a visible 1px `--border` border on `--card` background (`border border-border bg-card text-muted-foreground`) to contrast clearly against the sidebar surface in both light and dark themes.
+- Enforced sentence case everywhere across titles, buttons, table headers, filter options, dialog titles, sections, and badges per design.md §7 & §12, while preserving allowed acronyms (WO, SKU, ID, PM, HVAC, PTC, etc.) and proper names (MaintainFlow, user names).
+- Fixed `refreshAccessToken` in `src/lib/api/client.ts` to unwrap the `{ data, request_id }` envelope so token rotation does not evaluate `data.accessToken` as undefined.
+
+### ✅ DONE
+- 📏 SIDEBAR FIT & COLLAPSE (`src/components/layout/Sidebar.tsx`, `src/components/layout/NavSection.tsx`):
+  - Sidebar width adjusted to `w-64` (256px). Rail collapse toggle continues to cleanly collapse to `w-16` (64px) and re-expand to `w-64`.
+  - Item padding set to `px-2` with `gap-2` and `shrink-0` on the chip, ensuring no truncation across 1280px and 1440px viewports for all roles.
+- 🏷️ SOON CHIP STYLING:
+  - Upgraded chip styling to `border border-border bg-card text-muted-foreground text-[11px] font-medium px-1.5 py-0.5 rounded`.
+  - Extended `scripts/verify-contrast.mjs` with card background gate (Light 6.03:1, Dark 6.43:1).
+- 🔤 SENTENCE-CASE COPY CONVERSION:
+  - Updated all page headers, action buttons, table columns, filter options, and modals across all 11 routes:
+    - `/work-orders` & `work-orders/[id]`: "Work orders", "New work order", "Assigned to", "Due date", "In progress", "On hold", "Time tracking", "Cost summary", "Add part", "Reverse cost".
+    - `/requests`: "Work requests", "Submit work request", "Decline request", "Pending review".
+    - `/assets`: "Assets", "New asset", "Asset status", "Operational", "In maintenance", "Out of service".
+    - `/locations`: "Locations", "New location", "Parent location".
+    - `/parts`: "Parts", "New part", "Low stock", "Unit cost", "Quantity in stock".
+    - `/vendors`: "Vendors", "New vendor", "Contact name", "Phone number".
+    - `/reporting`: "Maintenance pulse & reporting", "Costs by type", "Backlog pressure", "Asset readiness", "Work order backlog".
+    - `/users`: "People", "Invite person", "Role", "Active status".
+    - `/categories`: "Categories", "New category".
+  - Updated `src/i18n/messages/{en,fr,es}.json` keys to match sentence-case standards.
+- 🤖 AUTOMATED COPY AUDITOR (`scripts/verify-copy.mjs`):
+  - Created Playwright crawler auditing h1, h2, buttons, table headers, and open modal dialogs across all authenticated and unauthenticated pages.
+  - Flags any multi-word string where non-first words are capitalized (excluding allowed acronyms and proper nouns).
+  - Scraped and verified 474 UI elements: **0 violations detected (PASS)**.
+- 🧪 AUTOMATED TESTS & VERIFICATIONS:
+  - `scripts/verify-copy.mjs`: **474 items checked, 0 violations, PASS (code 0)**.
+  - `scripts/verify-contrast.mjs`: **58/58 gates passed (code 0)**.
+  - `scripts/verify-theme.mjs`: **ALL 11 routes, 5 Soon items, zero sidebar truncation at 1280px & 1440px across admin/technician/requester roles, rail collapse/expand, and requester gating passed (code 0)**.
+  - `scripts/verify-computed.mjs`: **40/40 checks passed (code 0)**.
+  - `scripts/verify-smoke.mjs`: **6/6 smoke tests passed against live backend (code 0)**.
+  - `npx tsc --noEmit`: **0 errors**.
+  - `pnpm lint`: **Clean, 0 errors**.
+  - `pnpm build`: **14/14 static pages generated cleanly**.
+
+### 🧪 STATE (Evidence)
+- All 5 automated verification scripts pass cleanly.
+- Static checks clean (`tsc`, `lint`, `build`).
+
+▶ RESUME HERE
+
+Visual confirmation = NEEDS HUMAN CONFIRMATION. STOP.

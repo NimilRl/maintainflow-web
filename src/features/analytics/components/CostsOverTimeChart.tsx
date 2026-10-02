@@ -93,14 +93,14 @@ export function CostsOverTimeChart({ data }: CostsOverTimeChartProps) {
         <div className="flex items-center justify-between">
           <div>
             <CardTitle className="text-base font-semibold text-foreground">
-              Expenditure Over Time
+              Expenditure over time
             </CardTitle>
             <CardDescription className="text-xs text-muted-foreground mt-0.5">
               Monthly cost trend across all maintenance operations
             </CardDescription>
           </div>
           <span className="font-mono text-xs px-2 py-0.5 rounded bg-muted text-muted-foreground font-semibold">
-            {formatCurrencyPrecise(total)} Total
+            {formatCurrencyPrecise(total)} total
           </span>
         </div>
       </CardHeader>
@@ -180,28 +180,28 @@ export function CostsOverTimeChart({ data }: CostsOverTimeChartProps) {
         {/* Accessible Summary Strip */}
         <div className="mt-4 pt-3 border-t border-border/60 grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs">
           <div className="flex flex-col items-center">
-            <span className="text-[11px] text-muted-foreground">Period Spend</span>
+            <span className="text-[11px] text-muted-foreground">Period spend</span>
             <span className="font-mono tabular-nums text-foreground font-semibold mt-0.5">
               {formatCurrencyPrecise(total)}
             </span>
           </div>
 
           <div className="flex flex-col items-center border-l sm:border-x border-border/60">
-            <span className="text-[11px] text-muted-foreground">Monthly Avg</span>
+            <span className="text-[11px] text-muted-foreground">Monthly avg</span>
             <span className="font-mono tabular-nums text-foreground font-semibold mt-0.5">
               {formatCurrencyPrecise(average)}
             </span>
           </div>
 
           <div className="flex flex-col items-center border-t sm:border-t-0 border-border/60 pt-2 sm:pt-0">
-            <span className="text-[11px] text-muted-foreground">Peak Month</span>
+            <span className="text-[11px] text-muted-foreground">Peak month</span>
             <span className="font-mono tabular-nums text-foreground font-semibold mt-0.5">
               {peakItem ? formatMonthLabel(peakItem.month) : "—"}
             </span>
           </div>
 
           <div className="flex flex-col items-center border-t sm:border-t-0 border-l border-border/60 pt-2 sm:pt-0">
-            <span className="text-[11px] text-muted-foreground">Peak vs Avg</span>
+            <span className="text-[11px] text-muted-foreground">Peak vs avg</span>
             <span className="font-mono tabular-nums text-foreground font-semibold mt-0.5">
               {average > 0 && peakItem ? `${(peakItem.total / average).toFixed(1)}×` : "1.0×"}
             </span>

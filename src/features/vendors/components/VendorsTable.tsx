@@ -63,7 +63,7 @@ export function VendorsTable({
     () => [
       {
         id: "name",
-        header: "Vendor Name",
+        header: "Vendor name",
         sortable: true,
         cell: (row) => (
           <div className="flex items-center gap-2.5 min-w-[200px]">
@@ -76,7 +76,7 @@ export function VendorsTable({
       },
       {
         id: "contact",
-        header: "Contact Person",
+        header: "Contact person",
         cell: (row) => (
           <span className="text-xs text-muted-foreground">
             {row.contact && row.contact.trim().length > 0 ? row.contact : "—"}

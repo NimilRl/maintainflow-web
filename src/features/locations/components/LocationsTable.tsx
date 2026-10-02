@@ -71,7 +71,7 @@ export function LocationsTable({
       },
       {
         id: "parent",
-        header: "Parent Location",
+        header: "Parent location",
         sortable: true,
         cell: (row) => (
           <span className="text-muted-foreground text-xs">
@@ -81,7 +81,7 @@ export function LocationsTable({
       },
       {
         id: "address",
-        header: "Address / Floor",
+        header: "Address / floor",
         cell: (row) => (
           <span className="text-muted-foreground max-w-sm truncate inline-block">
             {row.address && row.address.trim().length > 0 ? row.address : "—"}

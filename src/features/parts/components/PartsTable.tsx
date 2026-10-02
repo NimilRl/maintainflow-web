@@ -49,7 +49,7 @@ export function PartsTable({
     () => [
       {
         id: "name",
-        header: "Part Name & Number",
+        header: "Part name & number",
         sortable: true,
         cell: (row) => (
           <div className="flex items-center gap-2.5 min-w-[200px]">
@@ -73,7 +73,7 @@ export function PartsTable({
       },
       {
         id: "quantityOnHand",
-        header: "In Stock",
+        header: "In stock",
         sortable: true,
         cell: (row) => (
           <div className="flex items-center gap-2">
@@ -89,7 +89,7 @@ export function PartsTable({
       },
       {
         id: "minimumQuantity",
-        header: "Min Qty",
+        header: "Min qty",
         sortable: true,
         cell: (row) => (
           <span className="font-mono tabular-nums text-xs text-muted-foreground">
@@ -99,7 +99,7 @@ export function PartsTable({
       },
       {
         id: "costPerUnit",
-        header: "Unit Cost",
+        header: "Unit cost",
         sortable: true,
         cell: (row) => (
           <span className="font-mono tabular-nums text-xs text-foreground font-medium">
@@ -122,7 +122,7 @@ export function PartsTable({
       },
       {
         id: "location",
-        header: "Storage Location",
+        header: "Storage location",
         cell: (row) =>
           Array.isArray(row.locations) && row.locations.length > 0 ? (
             <span className="text-xs text-muted-foreground max-w-[140px] truncate block">

@@ -26,7 +26,7 @@ export function VendorForm({
   onSubmit,
   onCancel,
   isSubmitting = false,
-  submitLabel = "Save Vendor",
+  submitLabel = "Save vendor",
 }: VendorFormProps) {
   const {
     register,
@@ -50,7 +50,7 @@ export function VendorForm({
           htmlFor="vendor-name"
           className="text-xs font-medium text-foreground select-none"
         >
-          Vendor Name <span className="text-destructive">*</span>
+          Vendor name <span className="text-destructive">*</span>
         </label>
         <Input
           id="vendor-name"
@@ -73,7 +73,7 @@ export function VendorForm({
           htmlFor="vendor-contact"
           className="text-xs font-medium text-foreground select-none"
         >
-          Contact Person
+          Contact person
         </label>
         <Input
           id="vendor-contact"
@@ -95,7 +95,7 @@ export function VendorForm({
           htmlFor="vendor-email"
           className="text-xs font-medium text-foreground select-none"
         >
-          Email Address
+          Email address
         </label>
         <Input
           id="vendor-email"
@@ -118,7 +118,7 @@ export function VendorForm({
           htmlFor="vendor-phone"
           className="text-xs font-medium text-foreground select-none"
         >
-          Phone Number
+          Phone number
         </label>
         <Input
           id="vendor-phone"

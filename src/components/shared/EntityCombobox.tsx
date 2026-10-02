@@ -61,7 +61,7 @@ export function EntityCombobox({
   onChange,
   options,
   clearable = true,
-  clearLabel = "None (Unassigned)",
+  clearLabel = "None (unassigned)",
   disabled = false,
   className = "",
   triggerClassName = "",

@@ -224,7 +224,7 @@ async function runBaseVerification(page, theme) {
     // 7. primary button
     const btnEl =
       Array.from(document.querySelectorAll("button")).find((b) =>
-        b.textContent?.includes("New Work Order")
+        /new work order/i.test(b.textContent || "")
       ) || document.querySelector('button[data-variant="default"]');
     const btnActual = getEffectiveBackground(btnEl);
     const btnExpected = getExpectedColor("--primary");

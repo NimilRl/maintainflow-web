@@ -68,7 +68,7 @@ export function NavItemRow({
           e.preventDefault();
           e.stopPropagation();
         }}
-        className="group flex items-center gap-2.5 px-2.5 py-1.5 text-xs font-medium rounded-md select-none text-muted-foreground cursor-default"
+        className="group flex items-center gap-2 px-2 py-1.5 text-xs font-medium rounded-md select-none text-muted-foreground cursor-default"
       >
         <div
           data-slot="nav-icon-tile"
@@ -82,7 +82,7 @@ export function NavItemRow({
         <span className="truncate text-muted-foreground">{item.label}</span>
         <span
           data-slot="soon-chip"
-          className="ml-auto text-[11px] font-medium px-1.5 py-0.5 rounded leading-none select-none bg-muted text-muted-foreground shrink-0"
+          className="ml-auto text-[11px] font-medium px-1.5 py-0.5 rounded leading-none select-none bg-card text-muted-foreground border border-border shrink-0"
         >
           Soon
         </span>
@@ -139,7 +139,7 @@ export function NavItemRow({
       data-status="live"
       data-active={isActive ? "true" : undefined}
       className={cn(
-        "group flex items-center gap-2.5 px-2.5 py-1.5 text-xs rounded-md transition-colors",
+        "group flex items-center gap-2 px-2 py-1.5 text-xs rounded-md transition-colors",
         isActive
           ? "font-semibold"
           : "font-medium text-sidebar-foreground/80 hover:text-sidebar-foreground hover:bg-sidebar-hover"

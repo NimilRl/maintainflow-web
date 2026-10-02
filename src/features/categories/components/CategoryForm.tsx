@@ -31,7 +31,7 @@ export function CategoryForm({
   onSubmit,
   onCancel,
   isSubmitting = false,
-  submitLabel = "Save Category",
+  submitLabel = "Save category",
 }: CategoryFormProps) {
   const {
     register,
@@ -55,7 +55,7 @@ export function CategoryForm({
           htmlFor="category-name"
           className="text-xs font-medium text-foreground select-none"
         >
-          Category Name <span className="text-destructive">*</span>
+          Category name <span className="text-destructive">*</span>
         </label>
         <Input
           id="category-name"
@@ -75,7 +75,7 @@ export function CategoryForm({
       {/* Color Swatch Picker */}
       <div className="space-y-1.5 text-left">
         <label className="text-xs font-medium text-foreground select-none">
-          Accent Color
+          Accent color
         </label>
         <Controller
           name="color"

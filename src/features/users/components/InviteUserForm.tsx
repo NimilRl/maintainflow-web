@@ -85,7 +85,7 @@ export function InviteUserForm({
           htmlFor="invite-email"
           className="text-xs font-medium text-foreground select-none"
         >
-          Email Address <span className="text-destructive">*</span>
+          Email address <span className="text-destructive">*</span>
         </label>
         <Input
           id="invite-email"
@@ -110,7 +110,7 @@ export function InviteUserForm({
             htmlFor="invite-first-name"
             className="text-xs font-medium text-foreground select-none"
           >
-            First Name <span className="text-destructive">*</span>
+            First name <span className="text-destructive">*</span>
           </label>
           <Input
             id="invite-first-name"
@@ -131,7 +131,7 @@ export function InviteUserForm({
             htmlFor="invite-last-name"
             className="text-xs font-medium text-foreground select-none"
           >
-            Last Name <span className="text-destructive">*</span>
+            Last name <span className="text-destructive">*</span>
           </label>
           <Input
             id="invite-last-name"
@@ -154,7 +154,7 @@ export function InviteUserForm({
           htmlFor="invite-role"
           className="text-xs font-medium text-foreground select-none"
         >
-          Role & Permissions <span className="text-destructive">*</span>
+          Role & permissions <span className="text-destructive">*</span>
         </label>
         <Controller
           control={control}
@@ -178,7 +178,7 @@ export function InviteUserForm({
           htmlFor="invite-site"
           className="text-xs font-medium text-foreground select-none"
         >
-          Primary Facility / Site <span className="text-destructive">*</span>
+          Primary facility / site <span className="text-destructive">*</span>
         </label>
         <Controller
           control={control}
@@ -221,7 +221,7 @@ export function InviteUserForm({
           className="h-8 text-xs gap-1.5 cursor-pointer font-semibold shadow-xs"
         >
           {isSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-          <span>Send Invitation</span>
+          <span>Send invitation</span>
         </Button>
       </div>
     </form>

@@ -46,7 +46,7 @@ export function RequestDeclineDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Decline Work Request</DialogTitle>
+          <DialogTitle>Decline work request</DialogTitle>
           <DialogDescription>
             Are you sure you want to decline{" "}
             {requestTitle ? (
@@ -65,7 +65,7 @@ export function RequestDeclineDialog({
             htmlFor="decline-notes"
             className="block text-xs font-medium text-foreground"
           >
-            Reason for Declining (Optional)
+            Reason for declining (optional)
           </label>
           <Textarea
             id="decline-notes"
@@ -98,7 +98,7 @@ export function RequestDeclineDialog({
             {isSubmitting && (
               <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
             )}
-            {isSubmitting ? "Declining…" : "Decline Request"}
+            {isSubmitting ? "Declining…" : "Decline request"}
           </Button>
         </DialogFooter>
       </DialogContent>

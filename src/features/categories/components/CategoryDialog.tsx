@@ -38,7 +38,7 @@ export function CategoryDialog({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>
-            {isEditing ? "Edit Category" : "New Category"}
+            {isEditing ? "Edit category" : "New category"}
           </DialogTitle>
           <DialogDescription>
             {isEditing
@@ -61,7 +61,7 @@ export function CategoryDialog({
             onSubmit={onSubmit}
             onCancel={() => onOpenChange(false)}
             isSubmitting={isSubmitting}
-            submitLabel={isEditing ? "Update Category" : "Create Category"}
+            submitLabel={isEditing ? "Update category" : "Create category"}
           />
         </div>
       </DialogContent>
