@@ -48,6 +48,7 @@ Non-permitted users get an informational empty state, no CTA (MAINTAINX_FLOW §7
 shadcn/ui is the backbone. Avoid generic-AI tells (ALL-CAPS eyebrows, one-word-accent headings,
 identical soft-shadow cards, `A · B · C` meta, `→` on buttons). One bold focal point per screen.
 Copy: active voice, sentence case, plain language.
+design.md is the single source of truth for colors, section colors, nav and status mapping. Use tokens only: no raw hex or palette classes (bg-emerald-600, text-slate-500, bg-white, text-black) in components. Every page is registered in navConfig.ts with a section; never pick section colors inside a page. A new status or badge gets its mapping added to design.md section 6 first. Run scripts/verify-contrast.mjs after any token change; it must pass in light and dark. UI work is not done until light and dark screenshots exist and the owner confirms them.
 
 ## 6. Honesty contract (every turn)
 You CANNOT see the browser. Never claim "renders/looks correct." Verify only what you can prove

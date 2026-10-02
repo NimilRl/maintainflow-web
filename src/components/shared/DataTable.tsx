@@ -66,7 +66,7 @@ export function DataTable<T extends { id?: string | number }>({
   return (
     <div
       className={cn(
-        "w-full rounded-lg border border-border bg-card shadow-xs overflow-hidden",
+        "w-full rounded-lg border border-border bg-card shadow-xs overflow-x-auto",
         className
       )}
     >

@@ -9,14 +9,18 @@ export type ViewMode = "table" | "calendar" | "workload" | "board";
 
 export interface UiState {
   sidebarCollapsed: boolean;
+  adminCollapsed: boolean;
   activeViewMode: ViewMode;
   toggleSidebar: () => void;
   setSidebarCollapsed: (collapsed: boolean) => void;
+  toggleAdminCollapsed: () => void;
+  setAdminCollapsed: (collapsed: boolean) => void;
   setViewMode: (mode: ViewMode) => void;
 }
 
 export const useUiStore = create<UiState>((set) => ({
   sidebarCollapsed: false,
+  adminCollapsed: true,
   activeViewMode: "table",
 
   toggleSidebar: () =>
@@ -27,6 +31,16 @@ export const useUiStore = create<UiState>((set) => ({
   setSidebarCollapsed: (collapsed) =>
     set({
       sidebarCollapsed: collapsed,
+    }),
+
+  toggleAdminCollapsed: () =>
+    set((state) => ({
+      adminCollapsed: !state.adminCollapsed,
+    })),
+
+  setAdminCollapsed: (collapsed) =>
+    set({
+      adminCollapsed: collapsed,
     }),
 
   setViewMode: (mode) =>

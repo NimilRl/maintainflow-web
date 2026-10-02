@@ -20,13 +20,20 @@
     "automations": "Automatisations",
     "meters": "Compteurs",
     "assets": "Équipements",
-    "parts": "Inventaire pièces",
-    "plans": "Plans de maintenance",
+    "parts": "Pièces",
+    "plans": "Maintenance planifiée",
     "categories": "Catégories",
     "locations": "Emplacements",
-    "users": "Équipes / Utilisateurs",
+    "users": "Personnes",
     "vendors": "Fournisseurs",
-    "settings": "Paramètres"
+    "settings": "Paramètres",
+    "sections": {
+      "work": "Travail",
+      "equipment": "Équipement",
+      "supply": "Approvisionnement",
+      "insights": "Analyses",
+      "admin": "Administration"
+    }
   },
   "auth": {
     "signIn": "Se connecter",

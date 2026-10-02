@@ -13,20 +13,27 @@
     "error": "An error occurred"
   },
   "nav": {
-    "workOrders": "Work Orders",
+    "workOrders": "Work orders",
     "requests": "Requests",
     "messages": "Messages",
     "reporting": "Reporting",
     "automations": "Automations",
     "meters": "Meters",
     "assets": "Assets",
-    "parts": "Parts Inventory",
-    "plans": "Maintenance Plans",
+    "parts": "Parts",
+    "plans": "Planned maintenance",
     "categories": "Categories",
     "locations": "Locations",
-    "users": "Teams / Users",
+    "users": "People",
     "vendors": "Vendors",
-    "settings": "Settings"
+    "settings": "Settings",
+    "sections": {
+      "work": "Work",
+      "equipment": "Equipment",
+      "supply": "Supply",
+      "insights": "Insights",
+      "admin": "Admin"
+    }
   },
   "auth": {
     "signIn": "Sign In",

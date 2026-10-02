@@ -7,9 +7,11 @@
 "use client";
 
 import React from "react";
+import { usePathname } from "next/navigation";
 import { motion, useReducedMotion } from "motion/react";
 import { Sidebar } from "./Sidebar";
 import { Topbar } from "./Topbar";
+import { getSectionForPath } from "./navConfig";
 
 export interface AppShellProps {
   children: React.ReactNode;
@@ -17,6 +19,8 @@ export interface AppShellProps {
 
 export function AppShell({ children }: AppShellProps) {
   const shouldReduceMotion = useReducedMotion();
+  const pathname = usePathname();
+  const section = getSectionForPath(pathname);
 
   return (
     <div className="flex h-screen w-full overflow-hidden bg-background text-foreground">
@@ -24,6 +28,8 @@ export function AppShell({ children }: AppShellProps) {
       <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
         <Topbar />
         <motion.main
+          key={pathname}
+          data-section={section}
           initial={shouldReduceMotion ? false : { opacity: 0, y: 3 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.18, ease: "easeOut" }}

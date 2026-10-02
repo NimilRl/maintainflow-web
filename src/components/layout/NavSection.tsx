@@ -1,55 +1,76 @@
 /**
  * @file NavSection.tsx
- * @description Collapsible navigation section with Calm Precision styling and active state accents.
- * Supports both expanded section mode and collapsed icon-rail mode per MAINTAINX_FLOW §3.
+ * @description Collapsible navigation section styled with Warm Paper + Section Colors.
+ * Uses 20px icon tiles: section tint when inactive, solid section color when active.
+ * Section group headers are rendered in sentence case in the section's foreground color.
+ * Follows design.md §3, §4 and rules.md §1.
  */
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown, ChevronRight, LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
-
-export interface NavItem {
-  label: string;
-  href: string;
-  icon: LucideIcon;
-  badge?: string | number;
-}
+import type { NavItemConfig, NavSectionKey } from "./navConfig";
 
 export interface NavSectionProps {
+  sectionKey: NavSectionKey;
   title: string;
-  items: NavItem[];
+  items: NavItemConfig[];
   collapsed?: boolean;
 }
 
-export function NavSection({ title, items, collapsed = false }: NavSectionProps) {
-  const [isOpen, setIsOpen] = useState(true);
+export function NavSection({
+  sectionKey,
+  title,
+  items,
+  collapsed = false,
+}: NavSectionProps) {
   const pathname = usePathname();
+
+  if (items.length === 0) return null;
 
   if (collapsed) {
     return (
-      <div className="py-2 space-y-1">
+      <div className="py-1.5 space-y-1">
         {items.map((item) => {
           const Icon = item.icon;
-          const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
+          const isActive =
+            pathname === item.href ||
+            (item.href !== "/" && pathname.startsWith(`${item.href}/`));
+
           return (
             <Link
-              key={item.href}
+              key={item.id}
               href={item.href}
               title={item.label}
-              className={cn(
-                "relative flex items-center justify-center w-10 h-10 mx-auto rounded-md transition-colors",
+              data-nav-item={item.id}
+              data-active={isActive ? "true" : undefined}
+              className="relative flex items-center justify-center w-10 h-10 mx-auto rounded-md transition-colors"
+              style={
                 isActive
-                  ? "bg-sidebar-accent text-sidebar-accent-foreground font-semibold"
-                  : "text-sidebar-foreground/70 hover:bg-sidebar-hover hover:text-sidebar-foreground"
-              )}
+                  ? { backgroundColor: `var(--section-${sectionKey}-tint)` }
+                  : undefined
+              }
             >
-              {isActive && (
-                <span className="absolute left-0 top-2 bottom-2 w-0.5 rounded-r bg-primary" />
-              )}
-              <Icon className="w-4 h-4" />
+              <div
+                data-slot="nav-icon-tile"
+                className="w-5 h-5 rounded flex items-center justify-center shrink-0 transition-colors"
+                style={{
+                  backgroundColor: isActive
+                    ? `var(--section-${sectionKey}-solid)`
+                    : `var(--section-${sectionKey}-tint)`,
+                }}
+              >
+                <Icon
+                  className="w-3.5 h-3.5"
+                  style={{
+                    color: isActive
+                      ? `var(--section-${sectionKey}-on)`
+                      : `var(--section-${sectionKey}-fg)`,
+                  }}
+                />
+              </div>
             </Link>
           );
         })}
@@ -58,58 +79,65 @@ export function NavSection({ title, items, collapsed = false }: NavSectionProps)
   }
 
   return (
-    <div className="py-1.5">
-      <button
-        type="button"
-        onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center justify-between w-full px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-sidebar-foreground/60 hover:text-sidebar-foreground transition-colors cursor-pointer select-none"
+    <div className="py-2">
+      <div
+        className="px-2.5 py-1 text-[11px] font-semibold tracking-wider select-none"
+        style={{ color: `var(--section-${sectionKey}-fg)` }}
       >
-        <span>{title}</span>
-        {isOpen ? (
-          <ChevronDown className="w-3 h-3 opacity-60" />
-        ) : (
-          <ChevronRight className="w-3 h-3 opacity-60" />
-        )}
-      </button>
+        {title}
+      </div>
 
-      {isOpen && (
-        <div className="mt-1 space-y-0.5">
-          {items.map((item) => {
-            const Icon = item.icon;
-            const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={cn(
-                  "group relative flex items-center justify-between px-3 py-1.5 text-xs font-medium rounded-md transition-all",
-                  isActive
-                    ? "bg-sidebar-accent text-sidebar-accent-foreground font-semibold"
-                    : "text-sidebar-foreground/70 hover:bg-sidebar-hover hover:text-sidebar-foreground"
-                )}
+      <div className="mt-1 space-y-0.5">
+        {items.map((item) => {
+          const Icon = item.icon;
+          const isActive =
+            pathname === item.href ||
+            (item.href !== "/" && pathname.startsWith(`${item.href}/`));
+
+          return (
+            <Link
+              key={item.id}
+              href={item.href}
+              data-nav-item={item.id}
+              data-active={isActive ? "true" : undefined}
+              className={cn(
+                "group flex items-center gap-2.5 px-2.5 py-1.5 text-xs rounded-md transition-colors",
+                isActive
+                  ? "font-semibold"
+                  : "font-medium text-sidebar-foreground/80 hover:text-sidebar-foreground hover:bg-sidebar-hover"
+              )}
+              style={
+                isActive
+                  ? {
+                      backgroundColor: `var(--section-${sectionKey}-tint)`,
+                      color: `var(--section-${sectionKey}-fg)`,
+                    }
+                  : undefined
+              }
+            >
+              <div
+                data-slot="nav-icon-tile"
+                className="w-5 h-5 rounded flex items-center justify-center shrink-0 transition-colors"
+                style={{
+                  backgroundColor: isActive
+                    ? `var(--section-${sectionKey}-solid)`
+                    : `var(--section-${sectionKey}-tint)`,
+                }}
               >
-                {isActive && (
-                  <span className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-r bg-primary" />
-                )}
-                <div className="flex items-center gap-2.5">
-                  <Icon
-                    className={cn(
-                      "w-4 h-4 transition-colors",
-                      isActive ? "text-sidebar-accent-foreground" : "text-sidebar-foreground/70 group-hover:text-sidebar-foreground"
-                    )}
-                  />
-                  <span>{item.label}</span>
-                </div>
-                {item.badge !== undefined && (
-                  <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-sidebar-accent font-mono text-sidebar-accent-foreground">
-                    {item.badge}
-                  </span>
-                )}
-              </Link>
-            );
-          })}
-        </div>
-      )}
+                <Icon
+                  className="w-3.5 h-3.5"
+                  style={{
+                    color: isActive
+                      ? `var(--section-${sectionKey}-on)`
+                      : `var(--section-${sectionKey}-fg)`,
+                  }}
+                />
+              </div>
+              <span className="truncate">{item.label}</span>
+            </Link>
+          );
+        })}
+      </div>
     </div>
   );
 }
