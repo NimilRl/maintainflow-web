@@ -1770,3 +1770,63 @@ Session 40 complete. RelativeTime tooltip on hover and keyboard focus built and 
 ▶ RESUME HERE
 
 Visual confirmation = NEEDS HUMAN CONFIRMATION. STOP per REDESIGN_PHASE1B.md.
+
+---
+
+## [2026-10-02] Session 43 — REDESIGN PHASE 1 (PART 2): Navigation, Section Colors & Automated Theme Checks
+
+### 🧩 DECISION
+- Design system: **Warm Paper + Section Colors** (supersedes Industrial Precision).
+- Rollback tag: `pre-redesign-warm-paper`.
+- Single source of truth for navigation and section ownership: `src/components/layout/navConfig.ts`. Never hardcode section colors in individual pages.
+
+### ✅ DONE
+- 🧭 CREATED: `src/components/layout/navConfig.ts` declaring all application pages, section mappings (`work`, `equipment`, `supply`, `insights`, `admin`), cosmetic roles, and `built` flags.
+- 🎨 SIDEBAR REWRITTEN (`src/components/layout/Sidebar.tsx` & `NavSection.tsx`):
+  - Section headers rendered in sentence case ("Work", "Equipment", "Supply", "Insights", "Admin") in the section's foreground color (`var(--section-${section}-fg)`).
+  - Inactive nav item icon tiles: 20px tile with section tint (`var(--section-${section}-tint)`) and icon in section foreground.
+  - Active nav item row: background in section tint (`var(--section-${section}-tint)`).
+  - Active nav item icon tile: 20px tile in solid section color (`var(--section-${section}-solid)`) with icon in high-contrast on-color (`var(--section-${section}-on)`).
+  - Admin section pinned to the bottom, collapsed by default, open/closed state in `uiStore`.
+  - Role-aware cosmetic navigation gating: requester role sees only "Requests".
+  - Preserved sidebar collapse rail mode (16 / 64px width) and brand header.
+- 📐 MAIN SECTION TOP ACCENT (`src/components/layout/AppShell.tsx`):
+  - Derives current route section from `navConfig.ts` and sets `data-section={section}` on `<main>`.
+  - Driven by `globals.css` rules: applies `border-top: 3px solid var(--section)` in the section's solid color across all pages.
+- 📜 TABLE OVERFLOW FIX (`src/components/shared/DataTable.tsx`):
+  - Added `overflow-x-auto` to the table card container so the Created column never clips at 1440px width.
+- 🌐 I18N UPDATES (`src/i18n/messages/{en,fr,es}.json`):
+  - Updated navigation labels to sentence case per `design.md` §4: "Parts", "People", "Planned maintenance", "Work orders".
+  - Added section group labels in English, French, and Spanish.
+- 📜 RULES AUDIT (`rules.md`):
+  - Appended single source of truth rule to Section 5: design.md is the single source of truth for colors, section colors, nav and status mapping; tokens only; no raw hex or palette classes; verify-contrast must pass in light and dark.
+- 🧪 AUTOMATED TESTS:
+  - Extended `scripts/verify-computed.mjs`: asserts in both light and dark themes on `/work-orders` (work), `/assets` (equipment), `/parts` (supply), `/reporting` (insights) that:
+    1. Sidebar active row background = section tint token (composited over sidebar surface)
+    2. Active tile background = section solid token
+    3. Main top border color = section solid token
+    4. Base elements (html/body, main, top bar, sidebar, card, thead, primary button, status dot) match tokens.
+    **Result: 40/40 checks PASS (20 light + 20 dark)**.
+  - Created `scripts/verify-theme.mjs`: asserts across all 11 routes (`/login`, `/work-orders`, WO detail, `/requests`, `/assets`, `/locations`, `/parts`, `/vendors`, `/reporting`, `/categories`, `/users`) in light and dark modes:
+    1. Correct `main[data-section]` attribute on every authenticated route
+    2. Zero horizontal page scroll at both 1280px and 1440px viewport widths
+    3. Zero unexpected browser console errors
+    4. Requester role session sees ONLY "Requests" navigation item
+    5. Saves full screenshots to `tests/screenshots/theme-<mode>-<page>.png`.
+    **Result: ALL 11 ROUTES & CHECKS PASS in both light and dark themes.**
+  - `scripts/verify-contrast.mjs`: **54/54 PASS**.
+  - `scripts/verify-smoke.mjs`: **6/6 PASS**.
+  - `npx tsc --noEmit`: 0 errors.
+  - `pnpm lint`: 0 errors.
+  - `pnpm build`: 14/14 static pages generated cleanly in Next.js 16.3.5.
+
+### 🧪 STATE (Evidence)
+- `verify-contrast.mjs`: 54/54 gates passed (Light + Dark).
+- `verify-computed.mjs`: 40/40 checks passed (Light + Dark across /work-orders, /assets, /parts, /reporting).
+- `verify-theme.mjs`: All 11 routes passed in Light and Dark; Requester gating passed.
+- `verify-smoke.mjs`: 6/6 core modules passed against live backend.
+- Commit: `f6d7457` "feat(design): Phase 1 Part 2 — Warm Paper navConfig, section-aware sidebar & main accent, and automated theme checks"
+
+▶ RESUME HERE
+
+Visual confirmation = NEEDS HUMAN CONFIRMATION. STOP per REDESIGN_PHASE1.md Part 2 DoD.
