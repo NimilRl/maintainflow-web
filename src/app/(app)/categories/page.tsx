@@ -91,10 +91,10 @@ export default function CategoriesPage() {
         </div>
 
         <Button
-          variant="cta"
+          variant="default"
           size="sm"
           onClick={handleOpenCreate}
-          className="gap-1.5 cursor-pointer"
+          className="gap-1.5 cursor-pointer font-semibold shadow-xs"
         >
           <Plus className="w-3.5 h-3.5" />
           <span>New Category</span>

@@ -149,14 +149,14 @@ export function WorkOrdersTable({
         header: "Status",
         width: "120px",
         sortable: true,
-        cell: (row) => <WorkOrderStatusBadge status={row.status} />,
+        cell: (row) => <WorkOrderStatusBadge status={row.status} variant="compact" />,
       },
       {
         id: "priority",
         header: "Priority",
         width: "100px",
         sortable: true,
-        cell: (row) => <PriorityBadge priority={row.priority} />,
+        cell: (row) => <PriorityBadge priority={row.priority} variant="compact" />,
       },
       {
         id: "workType",

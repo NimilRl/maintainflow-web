@@ -37,16 +37,16 @@ export function Topbar() {
   const userDisplayName = user ? `${user.firstName} ${user.lastName}` : "Admin User";
 
   return (
-    <header className="flex items-center justify-between h-14 px-5 border-b border-border/80 bg-card shrink-0">
+    <header className="flex items-center justify-between h-14 px-5 border-b border-border bg-background shrink-0">
       {/* Facility (Site) Switcher */}
       <div className="flex items-center gap-2">
         <DropdownMenu>
-          <DropdownMenuTrigger className="inline-flex items-center gap-2 h-8 px-2.5 text-xs font-medium rounded-md border border-border/80 bg-background hover:bg-muted/70 hover:text-foreground transition-colors cursor-pointer select-none">
+          <DropdownMenuTrigger className="inline-flex items-center gap-2 h-8 px-2.5 text-xs font-medium rounded-md border border-border bg-card hover:bg-accent hover:text-foreground transition-colors cursor-pointer select-none">
             <Building className="w-3.5 h-3.5 text-muted-foreground" />
             <span className="max-w-[140px] truncate">{activeSite.name}</span>
             <ChevronDown className="w-3 h-3 text-muted-foreground opacity-70" />
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-56 shadow-floating border-border/80">
+          <DropdownMenuContent align="start" className="w-56 shadow-floating border-border">
             <DropdownMenuGroup>
               <DropdownMenuLabel className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                 Facility Scope (Site)

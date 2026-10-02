@@ -75,10 +75,10 @@ export default function UsersPage() {
         </div>
 
         <Button
-          variant="cta"
+          variant="default"
           size="sm"
           onClick={() => setInviteDialogOpen(true)}
-          className="gap-1.5 cursor-pointer"
+          className="gap-1.5 cursor-pointer font-semibold shadow-xs"
         >
           <UserPlus className="w-3.5 h-3.5" />
           <span>Invite Teammate</span>

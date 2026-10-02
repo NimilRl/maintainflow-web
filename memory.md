@@ -1741,3 +1741,32 @@ Session 40 complete. RelativeTime tooltip on hover and keyboard focus built and 
 ▶ RESUME HERE
 
 📋 NEXT PROMPT: Part 2 of REDESIGN_PHASE1.md — navigation, sections, rules, theme checks. (Run only after owner confirms Part 1 visuals.)
+
+---
+
+## [2026-10-02] Session 42 — REDESIGN PHASE 1B: Rendered App Matches Design Tokens
+
+### ✅ DONE
+
+- 🎯 GOAL: Make rendered app match design tokens exactly per `REDESIGN_PHASE1B.md` (no hardcoded card backgrounds on sidebar/topbar, table headers use solid `--muted`, primary buttons use `--primary`, compact status/priority badges in all tables).
+- 📦 CREATED: `scripts/verify-computed.mjs` verifying effective background color on 8 critical elements in both light and dark themes with mouse parked at (0, 0):
+  - html/body (`--background`), main (`--background`), top bar (`--background`), sidebar container (`--sidebar`), table container card (`--card`), table header row (`--muted`), primary button (`--primary`), status dot (`--neutral-status`/`--info`/`--progress`).
+- 🛠️ ROOT CAUSES IDENTIFIED & FIXED:
+  - `top bar`: Removed hardcoded `bg-card` and `border-border/80` from `Topbar.tsx` -> now uses `bg-background` and `border-border`.
+  - `sidebar container`: Removed hardcoded `bg-card` from `<aside>` and footer in `Sidebar.tsx` -> now uses `bg-sidebar`, `border-sidebar-border`, and `text-sidebar-foreground`.
+  - `table header row`: Removed `bg-muted/40` opacity modifier and backdrop blur in `DataTable.tsx` -> now solid `bg-muted text-muted-foreground`.
+  - `primary button`: Migrated all 13 instances of `variant="cta"` / `bg-cta` across the application to semantic `variant="default"` (`bg-primary text-primary-foreground hover:bg-primary/90`).
+  - `status/priority in tables`: Switched all tables (`WorkOrdersTable`, `AssetsTable`, `RequestsTable`, `PartsTable`, `UsersTable`) to compact variants (7px dot + word for status; icon + colored word for priority/criticality).
+  - `globals.css`: Added `color-scheme: light` to `:root`, `color-scheme: dark` to `.dark`, and updated base layer `html, body { @apply bg-background text-foreground; }`.
+- 🧪 STATE & PROOF:
+  - `verify-computed.mjs`: **8/8 PASS** in light theme, **8/8 PASS** in dark theme (16/16 total).
+  - `verify-contrast.mjs`: **54/54 PASS** in both themes.
+  - `tsc --noEmit`: 0 errors.
+  - `pnpm lint`: 0 errors, 0 warnings.
+  - `pnpm build`: 14/14 static pages generated cleanly in Next.js 16.3.5.
+  - `verify-smoke.mjs`: **6/6 PASS** across all core CMMS modules.
+  - Screenshots: `tests/screenshots/theme-light-work-orders.png`, `theme-dark-work-orders.png`, `theme-light-assets.png`, `theme-dark-assets.png`.
+
+▶ RESUME HERE
+
+Visual confirmation = NEEDS HUMAN CONFIRMATION. STOP per REDESIGN_PHASE1B.md.

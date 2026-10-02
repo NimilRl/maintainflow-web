@@ -43,11 +43,11 @@ export function NavSection({ title, items, collapsed = false }: NavSectionProps)
                 "relative flex items-center justify-center w-10 h-10 mx-auto rounded-md transition-colors",
                 isActive
                   ? "bg-sidebar-accent text-sidebar-accent-foreground font-semibold"
-                  : "text-muted-foreground hover:bg-muted/70 hover:text-foreground"
+                  : "text-sidebar-foreground/70 hover:bg-sidebar-hover hover:text-sidebar-foreground"
               )}
             >
               {isActive && (
-                <span className="absolute left-0 top-2 bottom-2 w-0.5 rounded-r bg-cta" />
+                <span className="absolute left-0 top-2 bottom-2 w-0.5 rounded-r bg-primary" />
               )}
               <Icon className="w-4 h-4" />
             </Link>
@@ -62,7 +62,7 @@ export function NavSection({ title, items, collapsed = false }: NavSectionProps)
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center justify-between w-full px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/70 hover:text-foreground transition-colors cursor-pointer select-none"
+        className="flex items-center justify-between w-full px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-sidebar-foreground/60 hover:text-sidebar-foreground transition-colors cursor-pointer select-none"
       >
         <span>{title}</span>
         {isOpen ? (
@@ -85,23 +85,23 @@ export function NavSection({ title, items, collapsed = false }: NavSectionProps)
                   "group relative flex items-center justify-between px-3 py-1.5 text-xs font-medium rounded-md transition-all",
                   isActive
                     ? "bg-sidebar-accent text-sidebar-accent-foreground font-semibold"
-                    : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+                    : "text-sidebar-foreground/70 hover:bg-sidebar-hover hover:text-sidebar-foreground"
                 )}
               >
                 {isActive && (
-                  <span className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-r bg-cta" />
+                  <span className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-r bg-primary" />
                 )}
                 <div className="flex items-center gap-2.5">
                   <Icon
                     className={cn(
                       "w-4 h-4 transition-colors",
-                      isActive ? "text-sidebar-accent-foreground" : "text-muted-foreground group-hover:text-foreground"
+                      isActive ? "text-sidebar-accent-foreground" : "text-sidebar-foreground/70 group-hover:text-sidebar-foreground"
                     )}
                   />
                   <span>{item.label}</span>
                 </div>
                 {item.badge !== undefined && (
-                  <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-muted font-mono text-muted-foreground">
+                  <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-sidebar-accent font-mono text-sidebar-accent-foreground">
                     {item.badge}
                   </span>
                 )}

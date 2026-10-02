@@ -63,18 +63,18 @@ export function Sidebar() {
   return (
     <aside
       className={cn(
-        "relative flex flex-col h-screen border-r border-border/80 bg-card select-none z-30 transition-[width] duration-200 ease-out",
+        "relative flex flex-col h-screen border-r border-sidebar-border bg-sidebar text-sidebar-foreground select-none z-30 transition-[width] duration-200 ease-out",
         sidebarCollapsed ? "w-16" : "w-60"
       )}
     >
       {/* Header / Brand */}
-      <div className="flex items-center justify-between h-14 px-3 border-b border-border/80 shrink-0">
+      <div className="flex items-center justify-between h-14 px-3 border-b border-sidebar-border shrink-0">
         {!sidebarCollapsed ? (
           <Link href="/work-orders" className="flex items-center gap-2.5 font-bold">
             <div className="flex items-center justify-center w-7 h-7 rounded-md bg-primary text-primary-foreground font-black text-xs shadow-xs">
               M
             </div>
-            <span className="text-sm font-semibold tracking-tight text-foreground">
+            <span className="text-sm font-semibold tracking-tight text-sidebar-foreground">
               MaintainFlow
             </span>
           </Link>
@@ -87,7 +87,7 @@ export function Sidebar() {
           variant="ghost"
           size="icon"
           onClick={toggleSidebar}
-          className="h-7 w-7 text-muted-foreground hover:text-foreground cursor-pointer"
+          className="h-7 w-7 text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-hover cursor-pointer"
           aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
         >
           {sidebarCollapsed ? (
@@ -108,7 +108,7 @@ export function Sidebar() {
       </div>
 
       {/* Sticky Bottom Footer: Settings (Guaranteed no overlap / clipping) */}
-      <div className="shrink-0 p-2.5 border-t border-border/80 bg-card">
+      <div className="shrink-0 p-2.5 border-t border-sidebar-border bg-sidebar">
         <Link
           href="/settings"
           className={cn(
@@ -116,17 +116,17 @@ export function Sidebar() {
             sidebarCollapsed && "justify-center px-0",
             isSettingsActive
               ? "bg-sidebar-accent text-sidebar-accent-foreground font-semibold"
-              : "text-muted-foreground hover:bg-muted/70 hover:text-foreground"
+              : "text-sidebar-foreground/70 hover:bg-sidebar-hover hover:text-sidebar-foreground"
           )}
           title="Settings"
         >
           {isSettingsActive && (
-            <span className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-r bg-cta" />
+            <span className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-r bg-primary" />
           )}
           <Settings
             className={cn(
               "w-4 h-4 transition-colors",
-              isSettingsActive ? "text-sidebar-accent-foreground" : "text-muted-foreground group-hover:text-foreground"
+              isSettingsActive ? "text-sidebar-accent-foreground" : "text-sidebar-foreground/70 group-hover:text-sidebar-foreground"
             )}
           />
           {!sidebarCollapsed && <span>Settings</span>}

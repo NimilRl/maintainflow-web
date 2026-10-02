@@ -11,21 +11,39 @@ import { AlertTriangle } from "lucide-react";
 import { isLowStock, Part } from "../types";
 import { cn } from "@/lib/utils";
 
+export type BadgeVariant = "pill" | "compact";
+
 export interface LowStockBadgeProps {
   part?: Pick<Part, "quantityOnHand" | "minimumQuantity">;
   isLow?: boolean;
+  variant?: BadgeVariant;
   className?: string;
 }
 
 export function LowStockBadge({
   part,
   isLow,
+  variant = "pill",
   className = "",
 }: LowStockBadgeProps) {
   const showBadge = isLow !== undefined ? isLow : part ? isLowStock(part) : false;
 
   if (!showBadge) {
     return null;
+  }
+
+  if (variant === "compact") {
+    return (
+      <span
+        className={cn(
+          "inline-flex items-center gap-1 text-xs font-medium text-danger whitespace-nowrap",
+          className
+        )}
+      >
+        <AlertTriangle className="w-3 h-3 stroke-[2]" aria-hidden="true" />
+        <span>Low Stock</span>
+      </span>
+    );
   }
 
   return (

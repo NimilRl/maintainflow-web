@@ -173,9 +173,9 @@ function RequestsContent() {
 
         <div className="flex items-center gap-2">
           <Button
-            variant="cta"
+            variant="default"
             size="sm"
-            className="gap-1.5 cursor-pointer"
+            className="gap-1.5 cursor-pointer font-semibold shadow-xs"
             onClick={() => setCreateDialogOpen(true)}
           >
             <Plus className="w-3.5 h-3.5" />
@@ -222,10 +222,10 @@ function RequestsContent() {
               Retry Connection
             </Button>
             <Button
-              variant="cta"
+              variant="default"
               size="sm"
               onClick={() => setCreateDialogOpen(true)}
-              className="text-xs cursor-pointer"
+              className="text-xs cursor-pointer font-semibold shadow-xs"
             >
               Submit New Request
             </Button>

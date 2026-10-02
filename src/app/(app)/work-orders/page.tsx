@@ -155,9 +155,9 @@ function WorkOrdersContent() {
           <ViewSwitcher />
 
           <Button
-            variant="cta"
+            variant="default"
             size="sm"
-            className="gap-1.5 cursor-pointer"
+            className="gap-1.5 cursor-pointer font-semibold shadow-xs"
             onClick={() => setCreateDialogOpen(true)}
           >
             <Plus className="w-3.5 h-3.5" />

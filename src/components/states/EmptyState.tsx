@@ -55,7 +55,7 @@ export function EmptyState({
           onClick={onAction}
           whileTap={shouldReduceMotion ? {} : { scale: 0.98 }}
           transition={{ duration: 0.15 }}
-          className="inline-flex items-center justify-center h-8 px-3.5 text-xs font-semibold rounded-md bg-cta hover:bg-cta/90 text-cta-foreground transition-colors shadow-xs cursor-pointer"
+          className="inline-flex items-center justify-center h-8 px-3.5 text-xs font-semibold rounded-md bg-primary hover:bg-primary/90 text-primary-foreground transition-colors shadow-xs cursor-pointer"
         >
           {actionLabel}
         </motion.button>

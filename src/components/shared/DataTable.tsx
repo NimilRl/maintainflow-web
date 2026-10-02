@@ -71,8 +71,8 @@ export function DataTable<T extends { id?: string | number }>({
       )}
     >
       <Table>
-        <TableHeader className="bg-muted/40 sticky top-0 z-10 backdrop-blur-xs">
-          <TableRow className="hover:bg-transparent border-b border-border">
+        <TableHeader className="bg-muted sticky top-0 z-10">
+          <TableRow className="bg-muted hover:bg-muted border-b border-border">
             {columns.map((column) => {
               const isSorted = sortColumn === column.id;
               const alignClass =

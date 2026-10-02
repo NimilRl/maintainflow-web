@@ -77,14 +77,14 @@ export function AssetsTable({
         header: "Status",
         width: "120px",
         sortable: true,
-        cell: (row) => <AssetStatusBadge status={row.status} />,
+        cell: (row) => <AssetStatusBadge status={row.status} variant="compact" />,
       },
       {
         id: "criticality",
         header: "Criticality",
         width: "110px",
         sortable: true,
-        cell: (row) => <CriticalityBadge criticality={row.criticality} />,
+        cell: (row) => <CriticalityBadge criticality={row.criticality} variant="compact" />,
       },
       {
         id: "category",

@@ -215,10 +215,10 @@ export function InviteUserForm({
         </Button>
         <Button
           type="submit"
-          variant="cta"
+          variant="default"
           size="sm"
           disabled={isSubmitting}
-          className="h-8 text-xs gap-1.5 cursor-pointer"
+          className="h-8 text-xs gap-1.5 cursor-pointer font-semibold shadow-xs"
         >
           {isSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
           <span>Send Invitation</span>

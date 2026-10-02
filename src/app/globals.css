@@ -89,6 +89,7 @@
 
 /* ── LIGHT THEME ─────────────────────────────────────────────────────────── */
 :root {
+  color-scheme: light;
   /* Page canvas */
   --background: #F5EFE6;
   --foreground: #231F1A;
@@ -188,6 +189,7 @@
 
 /* ── DARK THEME — "warm graphite" (brown-black, never blue-black) ─────────── */
 .dark {
+  color-scheme: dark;
   --background: #17140F;
   --foreground: #EDE6DA;
 
@@ -290,10 +292,11 @@ main[data-section] {
 }
 
 @layer base {
-  * {
-    @apply border-border outline-ring/50;
-  }
+  html,
   body {
     @apply bg-background text-foreground;
+  }
+  * {
+    @apply border-border outline-ring/50;
   }
 }

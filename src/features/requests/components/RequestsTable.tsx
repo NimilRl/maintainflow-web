@@ -96,14 +96,14 @@ export function RequestsTable({
         header: "Status",
         width: "120px",
         sortable: true,
-        cell: (row) => <RequestStatusBadge status={row.status} />,
+        cell: (row) => <RequestStatusBadge status={row.status} variant="compact" />,
       },
       {
         id: "priority",
         header: "Priority",
         width: "100px",
         sortable: true,
-        cell: (row) => <PriorityBadge priority={row.priority || "none"} />,
+        cell: (row) => <PriorityBadge priority={row.priority || "none"} variant="compact" />,
       },
       {
         id: "location",
@@ -148,7 +148,7 @@ export function RequestsTable({
               <div className="flex items-center justify-end gap-1.5">
                 <Button
                   type="button"
-                  variant="cta"
+                  variant="default"
                   size="xs"
                   disabled={isProcessing}
                   onClick={(e) => {

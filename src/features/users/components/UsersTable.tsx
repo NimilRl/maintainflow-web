@@ -42,10 +42,11 @@ function StatusPill({ status }: { status: string }) {
 
   if (normalized === "active") {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium border bg-success/10 text-success border-success/20 select-none">
+      <span className="inline-flex items-center gap-1 text-xs font-medium text-success select-none">
         <span
-          className="w-1.5 h-1.5 rounded-full shrink-0"
-          style={{ backgroundColor: "var(--success)" }}
+          className="shrink-0 rounded-full"
+          style={{ width: 7, height: 7, backgroundColor: "var(--success)" }}
+          aria-hidden="true"
         />
         <span>Active</span>
       </span>
@@ -54,10 +55,11 @@ function StatusPill({ status }: { status: string }) {
 
   if (normalized === "invited") {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium border bg-warning/10 text-warning border-warning/20 select-none">
+      <span className="inline-flex items-center gap-1 text-xs font-medium text-warning select-none">
         <span
-          className="w-1.5 h-1.5 rounded-full shrink-0"
-          style={{ backgroundColor: "var(--warning)" }}
+          className="shrink-0 rounded-full"
+          style={{ width: 7, height: 7, backgroundColor: "var(--warning)" }}
+          aria-hidden="true"
         />
         <span>Invited</span>
       </span>
@@ -65,10 +67,11 @@ function StatusPill({ status }: { status: string }) {
   }
 
   return (
-    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium border bg-danger/10 text-danger border-danger/20 select-none">
+    <span className="inline-flex items-center gap-1 text-xs font-medium text-danger select-none">
       <span
-        className="w-1.5 h-1.5 rounded-full shrink-0"
-        style={{ backgroundColor: "var(--danger)" }}
+        className="shrink-0 rounded-full"
+        style={{ width: 7, height: 7, backgroundColor: "var(--danger)" }}
+        aria-hidden="true"
       />
       <span>{status || "Unknown"}</span>
     </span>

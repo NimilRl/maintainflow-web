@@ -83,7 +83,7 @@ export function PartsTable({
                 {row.unitOfMeasure || "pcs"}
               </span>
             </span>
-            <LowStockBadge part={row} />
+            <LowStockBadge part={row} variant="compact" />
           </div>
         ),
       },

@@ -543,10 +543,10 @@ export function WorkOrderForm({
         </Button>
         <Button
           type="submit"
-          variant="cta"
+          variant="default"
           size="sm"
           disabled={isSubmitting}
-          className="gap-1.5"
+          className="gap-1.5 font-semibold shadow-xs"
         >
           {isSubmitting && (
             <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />

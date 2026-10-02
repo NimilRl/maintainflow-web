@@ -153,7 +153,7 @@ export function CommentComposer({
 
           <Button
             type="button"
-            variant="cta"
+            variant="default"
             size="sm"
             onClick={handleSend}
             disabled={!canSend}
