@@ -1830,3 +1830,59 @@ Visual confirmation = NEEDS HUMAN CONFIRMATION. STOP per REDESIGN_PHASE1B.md.
 ▶ RESUME HERE
 
 Visual confirmation = NEEDS HUMAN CONFIRMATION. STOP per REDESIGN_PHASE1.md Part 2 DoD.
+
+---
+
+## [2026-10-02] Session 44 — Sidebar Roadmap Pages as "Soon" Items & Default Open Admin
+
+### 🧩 DECISION
+- Owner decision: Roadmap pages must stay VISIBLE in the sidebar, but pages not yet built must render as "Soon" items (muted, non-clickable), never as dead links.
+- Admin section is OPEN by default (`adminCollapsed: false` in `uiStore`), with toggle state persisted to `localStorage`.
+- Role-based cosmetic nav gating: Requester role continues to see strictly Requests (zero "Soon" items). Technicians see Work orders, Assets, Parts, plus Planned maintenance and Meters (soon). Viewers see read-only lists + Reporting. Settings and Automations are restricted to Admin/Manager.
+
+### ✅ DONE
+- 📜 DOCS UPDATED (`design.md` & `rules.md`):
+  - `design.md` §4: Documented that unbuilt pages render as "Soon" items (muted, non-clickable, aria-disabled="true", tooltip "Coming soon", never focus-trapped, no navigation). Admin section open by default.
+  - `rules.md` §5: Codified rule that unbuilt pages render as "Soon" items, never as dead links.
+- 🧭 NAV CONFIG UPGRADE (`src/components/layout/navConfig.ts`):
+  - Replaced `built: boolean` with `status: 'live' | 'soon'`.
+  - Registered all 14 items across 5 sections:
+    - Work: `work-orders` (live), `requests` (live), `plans` (soon), `automations` (soon), `messages` (soon)
+    - Equipment: `assets` (live), `locations` (live), `meters` (soon)
+    - Supply: `parts` (live), `vendors` (live)
+    - Insights: `reporting` (live)
+    - Admin: `users` (live), `categories` (live), `settings` (soon)
+  - Explicit role assignments maintained for each item.
+- 🗄️ STATE CONFIG (`src/stores/uiStore.ts`):
+  - Changed `adminCollapsed: false` as default state.
+- 🎨 SIDEBAR IMPLEMENTATION (`src/components/layout/NavSection.tsx` & `src/components/layout/Sidebar.tsx`):
+  - Created shared `NavItemRow` component rendering:
+    - For `status === 'soon'`: renders a non-link `div` (`role="button"`, `aria-disabled="true"`, `tabIndex={-1}`, `title="Coming soon"`), `e.preventDefault()` / `e.stopPropagation()` on click, label in `--muted-foreground`, 20px tile in section tint with icon in `--muted-foreground`, and an 11px "Soon" chip (`bg-muted`, `text-muted-foreground`).
+    - For `status === 'live'`: standard `<Link>` with active row in section tint and solid section icon tile.
+  - Admin section rendered using `NavItemRow` with identical "Soon" rendering for Settings.
+- 🌐 I18N (`src/i18n/messages/{en,fr,es}.json`):
+  - Added `"soon": "Soon"` / `"Bientôt"` / `"Pronto"` and `"comingSoon": "Coming soon"` / `"Bientôt disponible"` / `"Próximamente"`.
+- 🧪 AUTOMATED TESTS:
+  - `scripts/verify-contrast.mjs`:
+    - Added gates for `soon chip text on chip background` (`muted-foreground` on `muted`) and `soon-item label on sidebar` (`muted-foreground` on `sidebar`).
+    - **Result: 58/58 PASS (29 light + 29 dark, all >= 4.5 ratio)**.
+  - `scripts/verify-theme.mjs`:
+    - Extended with assertions for 'soon' items (admin sees 5 items without `href`, with `aria-disabled="true"`, showing "Soon" chip; click does not change URL).
+    - Verified requester role sees ONLY `[requests]` and 0 'soon' items.
+    - **Result: ALL CHECKS PASS across all 11 routes and both light/dark themes**.
+  - `scripts/verify-computed.mjs`: **40/40 PASS**.
+  - `scripts/verify-smoke.mjs`: **6/6 PASS**.
+  - `npx tsc --noEmit`: 0 errors.
+  - `pnpm lint`: 0 errors, 0 warnings.
+  - `pnpm build`: 14/14 static pages generated cleanly.
+
+### 🧪 STATE (Evidence)
+- `verify-contrast.mjs`: 58/58 gates passed.
+- `verify-theme.mjs`: All 11 routes, 5 soon items, and requester role gating passed in both themes.
+- `verify-computed.mjs`: 40/40 checks passed.
+- `verify-smoke.mjs`: 6/6 smoke tests passed.
+
+▶ RESUME HERE
+
+Visual confirmation = NEEDS HUMAN CONFIRMATION.
+

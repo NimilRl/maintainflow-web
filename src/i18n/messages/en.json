@@ -33,7 +33,9 @@
       "supply": "Supply",
       "insights": "Insights",
       "admin": "Admin"
-    }
+    },
+    "soon": "Soon",
+    "comingSoon": "Coming soon"
   },
   "auth": {
     "signIn": "Sign In",

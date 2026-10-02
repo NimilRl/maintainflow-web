@@ -1,7 +1,7 @@
 /**
  * @file navConfig.ts
  * @description Single source of truth for application navigation, section colors,
- * roles, and build status per design.md §3 & §4.
+ * roles, and feature status per design.md §3 & §4.
  *
  * All pages are registered here with their owning section:
  * - Work       (--section-work-*)
@@ -10,13 +10,16 @@
  * - Insights   (--section-insights-*)
  * - Admin      (--section-admin-*)
  *
- * Pages with `built: false` are NOT rendered in the navigation.
+ * Roadmap pages not yet built have `status: 'soon'`. They render in the sidebar as
+ * non-clickable, muted items with a "Soon" chip and tooltip, never as dead links.
  */
 
 import {
   ClipboardList,
   Inbox,
   CalendarCheck,
+  Zap,
+  MessageSquare,
   Boxes,
   MapPin,
   Gauge,
@@ -40,6 +43,8 @@ export type UserRole =
   | "operator"
   | "viewer";
 
+export type NavItemStatus = "live" | "soon";
+
 export interface NavItemConfig {
   id: string;
   labelKey: string;
@@ -48,7 +53,7 @@ export interface NavItemConfig {
   href: string;
   section: NavSectionKey;
   roles: UserRole[];
-  built: boolean;
+  status: NavItemStatus;
 }
 
 export const NAV_SECTIONS_ORDER: NavSectionKey[] = [
@@ -77,7 +82,7 @@ export const NAV_ITEMS: NavItemConfig[] = [
     href: "/work-orders",
     section: "work",
     roles: ["owner", "admin", "manager", "technician", "viewer"],
-    built: true,
+    status: "live",
   },
   {
     id: "requests",
@@ -87,7 +92,7 @@ export const NAV_ITEMS: NavItemConfig[] = [
     href: "/requests",
     section: "work",
     roles: ["owner", "admin", "manager", "technician", "requester", "operator", "viewer"],
-    built: true,
+    status: "live",
   },
   {
     id: "plans",
@@ -97,7 +102,27 @@ export const NAV_ITEMS: NavItemConfig[] = [
     href: "/plans",
     section: "work",
     roles: ["owner", "admin", "manager", "technician", "viewer"],
-    built: false,
+    status: "soon",
+  },
+  {
+    id: "automations",
+    labelKey: "automations",
+    label: "Automations",
+    icon: Zap,
+    href: "/automations",
+    section: "work",
+    roles: ["owner", "admin", "manager"],
+    status: "soon",
+  },
+  {
+    id: "messages",
+    labelKey: "messages",
+    label: "Messages",
+    icon: MessageSquare,
+    href: "/messages",
+    section: "work",
+    roles: ["owner", "admin", "manager", "technician", "viewer"],
+    status: "soon",
   },
 
   // ─── Equipment ─────────────────────────────────────────────
@@ -109,7 +134,7 @@ export const NAV_ITEMS: NavItemConfig[] = [
     href: "/assets",
     section: "equipment",
     roles: ["owner", "admin", "manager", "technician", "viewer"],
-    built: true,
+    status: "live",
   },
   {
     id: "locations",
@@ -119,7 +144,7 @@ export const NAV_ITEMS: NavItemConfig[] = [
     href: "/locations",
     section: "equipment",
     roles: ["owner", "admin", "manager", "viewer"],
-    built: true,
+    status: "live",
   },
   {
     id: "meters",
@@ -129,7 +154,7 @@ export const NAV_ITEMS: NavItemConfig[] = [
     href: "/meters",
     section: "equipment",
     roles: ["owner", "admin", "manager", "technician", "viewer"],
-    built: false,
+    status: "soon",
   },
 
   // ─── Supply ────────────────────────────────────────────────
@@ -141,7 +166,7 @@ export const NAV_ITEMS: NavItemConfig[] = [
     href: "/parts",
     section: "supply",
     roles: ["owner", "admin", "manager", "technician", "viewer"],
-    built: true,
+    status: "live",
   },
   {
     id: "vendors",
@@ -151,7 +176,7 @@ export const NAV_ITEMS: NavItemConfig[] = [
     href: "/vendors",
     section: "supply",
     roles: ["owner", "admin", "manager", "viewer"],
-    built: true,
+    status: "live",
   },
 
   // ─── Insights ──────────────────────────────────────────────
@@ -163,10 +188,10 @@ export const NAV_ITEMS: NavItemConfig[] = [
     href: "/reporting",
     section: "insights",
     roles: ["owner", "admin", "manager", "viewer"],
-    built: true,
+    status: "live",
   },
 
-  // ─── Admin (collapsible, pinned to bottom) ─────────────────
+  // ─── Admin (collapsible, pinned to bottom, open by default)
   {
     id: "users",
     labelKey: "users",
@@ -175,7 +200,7 @@ export const NAV_ITEMS: NavItemConfig[] = [
     href: "/users",
     section: "admin",
     roles: ["owner", "admin", "manager"],
-    built: true,
+    status: "live",
   },
   {
     id: "categories",
@@ -185,7 +210,7 @@ export const NAV_ITEMS: NavItemConfig[] = [
     href: "/categories",
     section: "admin",
     roles: ["owner", "admin", "manager"],
-    built: true,
+    status: "live",
   },
   {
     id: "settings",
@@ -195,7 +220,7 @@ export const NAV_ITEMS: NavItemConfig[] = [
     href: "/settings",
     section: "admin",
     roles: ["owner", "admin", "manager"],
-    built: false,
+    status: "soon",
   },
 ];
 
@@ -217,7 +242,9 @@ export function getSectionForPath(pathname: string): NavSectionKey {
   if (
     pathname.startsWith("/work-orders") ||
     pathname.startsWith("/requests") ||
-    pathname.startsWith("/plans")
+    pathname.startsWith("/plans") ||
+    pathname.startsWith("/automations") ||
+    pathname.startsWith("/messages")
   ) {
     return "work";
   }
@@ -246,8 +273,8 @@ export function getSectionForPath(pathname: string): NavSectionKey {
 }
 
 /**
- * Returns navigation items for a specific section, filtered by built status
- * and cosmetic role permissions.
+ * Returns navigation items for a specific section, filtered by cosmetic role permissions.
+ * Both 'live' and 'soon' items are returned so roadmap items remain visible.
  */
 export function getNavItemsForSection(
   section: NavSectionKey,
@@ -255,7 +282,6 @@ export function getNavItemsForSection(
 ): NavItemConfig[] {
   return NAV_ITEMS.filter((item) => {
     if (item.section !== section) return false;
-    if (!item.built) return false;
 
     // Role-aware visibility: if a userRole is present, gate items
     if (userRole && !item.roles.includes(userRole)) {

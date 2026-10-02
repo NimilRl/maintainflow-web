@@ -119,6 +119,10 @@ const GATES = [
   ["section-insights-on on section-insights-solid", "section-insights-on", "section-insights-solid", 4.5],
   ["section-admin-fg on sidebar", "section-admin-fg", "sidebar", 4.5],
   ["section-admin-on on section-admin-solid", "section-admin-on", "section-admin-solid", 4.5],
+
+  // Soon items: chip text on background >= 4.5, label on sidebar >= 4.5
+  ["soon chip text on chip background", "muted-foreground", "muted", 4.5],
+  ["soon-item label on sidebar", "muted-foreground", "sidebar", 4.5],
 ];
 
 // ── Run checks ──────────────────────────────────────────────────────────────

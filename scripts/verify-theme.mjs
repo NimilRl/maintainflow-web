@@ -172,7 +172,63 @@ async function main() {
       }
     }
 
-    // ─── 4. Test Requester-Role Session (Cosmetic Nav Gating) ────────
+    // ─── 4. Test 'Soon' Roadmap Items in Sidebar (Admin Role) ──────
+    console.log("\nTesting 'Soon' Roadmap Items in Sidebar (Admin Role)...");
+    await page.goto(`${BASE_URL}/work-orders`, { waitUntil: "networkidle", timeout: 30000 });
+    await page.waitForTimeout(500);
+
+    const soonItemsData = await page.evaluate(() => {
+      const items = Array.from(document.querySelectorAll("aside [data-status='soon']"));
+      return items.map((el) => ({
+        id: el.getAttribute("data-nav-item"),
+        hasHref: el.hasAttribute("href"),
+        ariaDisabled: el.getAttribute("aria-disabled"),
+        chipText: el.querySelector('[data-slot="soon-chip"]')?.textContent?.trim(),
+        title: el.getAttribute("title"),
+      }));
+    });
+
+    console.log(`  Found ${soonItemsData.length} 'soon' items:`, soonItemsData.map((i) => i.id));
+    const expectedSoonIds = ["plans", "automations", "messages", "meters", "settings"];
+    const allExpectedFound = expectedSoonIds.every((id) => soonItemsData.some((i) => i.id === id));
+
+    let soonChecksPass = allExpectedFound && soonItemsData.length >= 5;
+    for (const item of soonItemsData) {
+      if (item.hasHref) {
+        console.log(`  \x1b[31mFAIL\x1b[0m: item ${item.id} has href attribute`);
+        soonChecksPass = false;
+      }
+      if (item.ariaDisabled !== "true") {
+        console.log(`  \x1b[31mFAIL\x1b[0m: item ${item.id} missing aria-disabled="true"`);
+        soonChecksPass = false;
+      }
+      if (!item.chipText || item.chipText.toLowerCase() !== "soon") {
+        console.log(`  \x1b[31mFAIL\x1b[0m: item ${item.id} missing Soon chip text (got "${item.chipText}")`);
+        soonChecksPass = false;
+      }
+    }
+
+    if (soonChecksPass) {
+      console.log("  \x1b[32mPASS\x1b[0m: All 'soon' items render without href, with aria-disabled='true' and 'Soon' chip");
+    } else {
+      overallPass = false;
+    }
+
+    // Verify clicking a 'soon' item does not change page URL
+    const beforeClickUrl = page.url();
+    const firstSoonItem = page.locator("aside [data-status='soon']").first();
+    await firstSoonItem.click();
+    await page.waitForTimeout(300);
+    const afterClickUrl = page.url();
+
+    if (beforeClickUrl === afterClickUrl) {
+      console.log(`  \x1b[32mPASS\x1b[0m: Clicking 'soon' item did not change URL (${beforeClickUrl})`);
+    } else {
+      console.log(`  \x1b[31mFAIL\x1b[0m: Clicking 'soon' item changed URL from ${beforeClickUrl} to ${afterClickUrl}`);
+      overallPass = false;
+    }
+
+    // ─── 5. Test Requester-Role Session (Cosmetic Nav Gating) ────────
     console.log("\nTesting Requester Role Cosmetic Navigation Gating...");
     await page.goto(`${BASE_URL}/requests`, { waitUntil: "networkidle", timeout: 30000 });
 
@@ -190,18 +246,24 @@ async function main() {
     await page.waitForTimeout(500);
 
     const requesterNavItems = await page.evaluate(() => {
-      const links = Array.from(document.querySelectorAll("aside a[data-nav-item]"));
-      return links.map((el) => el.getAttribute("data-nav-item"));
+      const allItems = Array.from(document.querySelectorAll("aside [data-nav-item]"));
+      return allItems.map((el) => el.getAttribute("data-nav-item"));
+    });
+
+    const requesterSoonItems = await page.evaluate(() => {
+      return Array.from(document.querySelectorAll("aside [data-status='soon']")).length;
     });
 
     console.log(`  Visible nav item IDs for requester: [${requesterNavItems.join(", ")}]`);
+    console.log(`  'Soon' items visible for requester: ${requesterSoonItems}`);
+
     const requesterOnlyRequests =
-      requesterNavItems.length === 1 && requesterNavItems[0] === "requests";
+      requesterNavItems.length === 1 && requesterNavItems[0] === "requests" && requesterSoonItems === 0;
 
     if (requesterOnlyRequests) {
-      console.log("  \x1b[32mPASS\x1b[0m: Requester role sees ONLY 'Requests' navigation item");
+      console.log("  \x1b[32mPASS\x1b[0m: Requester role sees ONLY 'Requests' navigation item and NO soon items");
     } else {
-      console.log("  \x1b[31mFAIL\x1b[0m: Requester saw unexpected items:", requesterNavItems);
+      console.log("  \x1b[31mFAIL\x1b[0m: Requester saw unexpected items:", requesterNavItems, "soonCount:", requesterSoonItems);
       overallPass = false;
     }
 
@@ -215,7 +277,7 @@ async function main() {
       }
     });
 
-    // ─── 5. Check Console Errors ────────────────────────────────────
+    // ─── 6. Check Console Errors ────────────────────────────────────
     if (consoleErrors.length > 0) {
       console.log("\n⚠️ Browser Console Errors captured:");
       for (const err of consoleErrors) {

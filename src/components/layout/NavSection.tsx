@@ -2,6 +2,7 @@
  * @file NavSection.tsx
  * @description Collapsible navigation section styled with Warm Paper + Section Colors.
  * Uses 20px icon tiles: section tint when inactive, solid section color when active.
+ * Roadmap items with status: 'soon' render as non-link, muted items with a 'Soon' chip and tooltip.
  * Section group headers are rendered in sentence case in the section's foreground color.
  * Follows design.md §3, §4 and rules.md §1.
  */
@@ -12,6 +13,168 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import type { NavItemConfig, NavSectionKey } from "./navConfig";
+
+export interface NavItemRowProps {
+  item: NavItemConfig;
+  sectionKey: NavSectionKey;
+  collapsed?: boolean;
+}
+
+export function NavItemRow({
+  item,
+  sectionKey,
+  collapsed = false,
+}: NavItemRowProps) {
+  const pathname = usePathname();
+  const Icon = item.icon;
+
+  // ─── 'soon' roadmap items: non-link, muted, aria-disabled, with 'Soon' chip ─
+  if (item.status === "soon") {
+    if (collapsed) {
+      return (
+        <div
+          data-nav-item={item.id}
+          data-status="soon"
+          aria-disabled="true"
+          tabIndex={-1}
+          title={`${item.label} (Coming soon)`}
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+          }}
+          className="relative flex items-center justify-center w-10 h-10 mx-auto rounded-md select-none cursor-default"
+        >
+          <div
+            data-slot="nav-icon-tile"
+            className="w-5 h-5 rounded flex items-center justify-center shrink-0 transition-colors"
+            style={{
+              backgroundColor: `var(--section-${sectionKey}-tint)`,
+            }}
+          >
+            <Icon className="w-3.5 h-3.5 text-muted-foreground" />
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <div
+        data-nav-item={item.id}
+        data-status="soon"
+        aria-disabled="true"
+        tabIndex={-1}
+        title="Coming soon"
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+        }}
+        className="group flex items-center gap-2.5 px-2.5 py-1.5 text-xs font-medium rounded-md select-none text-muted-foreground cursor-default"
+      >
+        <div
+          data-slot="nav-icon-tile"
+          className="w-5 h-5 rounded flex items-center justify-center shrink-0 transition-colors"
+          style={{
+            backgroundColor: `var(--section-${sectionKey}-tint)`,
+          }}
+        >
+          <Icon className="w-3.5 h-3.5 text-muted-foreground" />
+        </div>
+        <span className="truncate text-muted-foreground">{item.label}</span>
+        <span
+          data-slot="soon-chip"
+          className="ml-auto text-[11px] font-medium px-1.5 py-0.5 rounded leading-none select-none bg-muted text-muted-foreground shrink-0"
+        >
+          Soon
+        </span>
+      </div>
+    );
+  }
+
+  // ─── 'live' items: active/inactive clickable links ────────────────────────
+  const isActive =
+    pathname === item.href ||
+    (item.href !== "/" && pathname.startsWith(`${item.href}/`));
+
+  if (collapsed) {
+    return (
+      <Link
+        href={item.href}
+        title={item.label}
+        data-nav-item={item.id}
+        data-status="live"
+        data-active={isActive ? "true" : undefined}
+        className="relative flex items-center justify-center w-10 h-10 mx-auto rounded-md transition-colors"
+        style={
+          isActive
+            ? { backgroundColor: `var(--section-${sectionKey}-tint)` }
+            : undefined
+        }
+      >
+        <div
+          data-slot="nav-icon-tile"
+          className="w-5 h-5 rounded flex items-center justify-center shrink-0 transition-colors"
+          style={{
+            backgroundColor: isActive
+              ? `var(--section-${sectionKey}-solid)`
+              : `var(--section-${sectionKey}-tint)`,
+          }}
+        >
+          <Icon
+            className="w-3.5 h-3.5"
+            style={{
+              color: isActive
+                ? `var(--section-${sectionKey}-on)`
+                : `var(--section-${sectionKey}-fg)`,
+            }}
+          />
+        </div>
+      </Link>
+    );
+  }
+
+  return (
+    <Link
+      href={item.href}
+      data-nav-item={item.id}
+      data-status="live"
+      data-active={isActive ? "true" : undefined}
+      className={cn(
+        "group flex items-center gap-2.5 px-2.5 py-1.5 text-xs rounded-md transition-colors",
+        isActive
+          ? "font-semibold"
+          : "font-medium text-sidebar-foreground/80 hover:text-sidebar-foreground hover:bg-sidebar-hover"
+      )}
+      style={
+        isActive
+          ? {
+              backgroundColor: `var(--section-${sectionKey}-tint)`,
+              color: `var(--section-${sectionKey}-fg)`,
+            }
+          : undefined
+      }
+    >
+      <div
+        data-slot="nav-icon-tile"
+        className="w-5 h-5 rounded flex items-center justify-center shrink-0 transition-colors"
+        style={{
+          backgroundColor: isActive
+            ? `var(--section-${sectionKey}-solid)`
+            : `var(--section-${sectionKey}-tint)`,
+        }}
+      >
+        <Icon
+          className="w-3.5 h-3.5"
+          style={{
+            color: isActive
+              ? `var(--section-${sectionKey}-on)`
+              : `var(--section-${sectionKey}-fg)`,
+          }}
+        />
+      </div>
+      <span className="truncate">{item.label}</span>
+    </Link>
+  );
+}
 
 export interface NavSectionProps {
   sectionKey: NavSectionKey;
@@ -26,117 +189,43 @@ export function NavSection({
   items,
   collapsed = false,
 }: NavSectionProps) {
-  const pathname = usePathname();
-
   if (items.length === 0) return null;
 
   if (collapsed) {
     return (
       <div className="py-1.5 space-y-1">
-        {items.map((item) => {
-          const Icon = item.icon;
-          const isActive =
-            pathname === item.href ||
-            (item.href !== "/" && pathname.startsWith(`${item.href}/`));
-
-          return (
-            <Link
-              key={item.id}
-              href={item.href}
-              title={item.label}
-              data-nav-item={item.id}
-              data-active={isActive ? "true" : undefined}
-              className="relative flex items-center justify-center w-10 h-10 mx-auto rounded-md transition-colors"
-              style={
-                isActive
-                  ? { backgroundColor: `var(--section-${sectionKey}-tint)` }
-                  : undefined
-              }
-            >
-              <div
-                data-slot="nav-icon-tile"
-                className="w-5 h-5 rounded flex items-center justify-center shrink-0 transition-colors"
-                style={{
-                  backgroundColor: isActive
-                    ? `var(--section-${sectionKey}-solid)`
-                    : `var(--section-${sectionKey}-tint)`,
-                }}
-              >
-                <Icon
-                  className="w-3.5 h-3.5"
-                  style={{
-                    color: isActive
-                      ? `var(--section-${sectionKey}-on)`
-                      : `var(--section-${sectionKey}-fg)`,
-                  }}
-                />
-              </div>
-            </Link>
-          );
-        })}
+        {items.map((item) => (
+          <NavItemRow
+            key={item.id}
+            item={item}
+            sectionKey={sectionKey}
+            collapsed={true}
+          />
+        ))}
       </div>
     );
   }
 
   return (
     <div className="py-2">
-      <div
-        className="px-2.5 py-1 text-[11px] font-semibold tracking-wider select-none"
-        style={{ color: `var(--section-${sectionKey}-fg)` }}
-      >
-        {title}
-      </div>
+      {title && (
+        <div
+          className="px-2.5 py-1 text-[11px] font-semibold tracking-wider select-none"
+          style={{ color: `var(--section-${sectionKey}-fg)` }}
+        >
+          {title}
+        </div>
+      )}
 
       <div className="mt-1 space-y-0.5">
-        {items.map((item) => {
-          const Icon = item.icon;
-          const isActive =
-            pathname === item.href ||
-            (item.href !== "/" && pathname.startsWith(`${item.href}/`));
-
-          return (
-            <Link
-              key={item.id}
-              href={item.href}
-              data-nav-item={item.id}
-              data-active={isActive ? "true" : undefined}
-              className={cn(
-                "group flex items-center gap-2.5 px-2.5 py-1.5 text-xs rounded-md transition-colors",
-                isActive
-                  ? "font-semibold"
-                  : "font-medium text-sidebar-foreground/80 hover:text-sidebar-foreground hover:bg-sidebar-hover"
-              )}
-              style={
-                isActive
-                  ? {
-                      backgroundColor: `var(--section-${sectionKey}-tint)`,
-                      color: `var(--section-${sectionKey}-fg)`,
-                    }
-                  : undefined
-              }
-            >
-              <div
-                data-slot="nav-icon-tile"
-                className="w-5 h-5 rounded flex items-center justify-center shrink-0 transition-colors"
-                style={{
-                  backgroundColor: isActive
-                    ? `var(--section-${sectionKey}-solid)`
-                    : `var(--section-${sectionKey}-tint)`,
-                }}
-              >
-                <Icon
-                  className="w-3.5 h-3.5"
-                  style={{
-                    color: isActive
-                      ? `var(--section-${sectionKey}-on)`
-                      : `var(--section-${sectionKey}-fg)`,
-                  }}
-                />
-              </div>
-              <span className="truncate">{item.label}</span>
-            </Link>
-          );
-        })}
+        {items.map((item) => (
+          <NavItemRow
+            key={item.id}
+            item={item}
+            sectionKey={sectionKey}
+            collapsed={false}
+          />
+        ))}
       </div>
     </div>
   );

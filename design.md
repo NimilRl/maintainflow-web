@@ -71,10 +71,10 @@ How it is wired (so future pages inherit it automatically):
 - Primary buttons are ALWAYS `--primary` (teal), whatever the section.
 
 ## 4. Navigation (information architecture)
-- Order: Work, Equipment, Supply, Insights, then Admin (collapsed by default, pinned to the bottom, state remembered).
-- Labels: sentence case. "Work orders", "Requests", "Planned maintenance", "Assets", "Locations", "Meters", "Parts", "Vendors", "Reporting", "People", "Categories", "Settings".
-- Pages with `built:false` are NOT rendered. Flip the flag when the page ships. No dead links.
-- Role-aware (cosmetic; the server enforces): requester sees Requests; technician sees Work orders, Assets, Parts; viewer sees read-only lists + Reporting; admin and manager see everything.
+- Order: Work, Equipment, Supply, Insights, then Admin (open by default, pinned to the bottom, state remembered).
+- Labels: sentence case. "Work orders", "Requests", "Planned maintenance", "Automations", "Messages", "Assets", "Locations", "Meters", "Parts", "Vendors", "Reporting", "People", "Categories", "Settings".
+- Pages not yet built render as "Soon" items (muted, non-clickable, aria-disabled="true", tooltip "Coming soon"), never as dead links. Label in `--muted-foreground`, tile in section tint without solid fill, and a small "Soon" chip (`--muted` bg, `--muted-foreground` text, 11px). Flipping status to 'live' in navConfig makes it a normal active item.
+- Role-aware (cosmetic; the server enforces): requester sees only Requests (so no "Soon" items for requester); technician sees Work orders, Assets, Parts plus Planned maintenance and Meters (soon); viewer sees read-only lists + Reporting. Settings and Automations: admin and manager only. Admin and manager see everything.
 - Sidebar: `--sidebar` surface, 1px `--sidebar-border`; item = 20px icon tile (inactive: section tint; active: solid section color) + label. Active row gets the section tint.
 - Later (not Phase 1): a "Today" home, a Cmd+K quick-jump, and live count badges (section tint, 11px).
 

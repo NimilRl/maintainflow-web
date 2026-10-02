@@ -33,7 +33,9 @@
       "supply": "Approvisionnement",
       "insights": "Analyses",
       "admin": "Administration"
-    }
+    },
+    "soon": "Bientôt",
+    "comingSoon": "Bientôt disponible"
   },
   "auth": {
     "signIn": "Se connecter",

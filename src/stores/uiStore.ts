@@ -20,7 +20,7 @@ export interface UiState {
 
 export const useUiStore = create<UiState>((set) => ({
   sidebarCollapsed: false,
-  adminCollapsed: true,
+  adminCollapsed: false,
   activeViewMode: "table",
 
   toggleSidebar: () =>
