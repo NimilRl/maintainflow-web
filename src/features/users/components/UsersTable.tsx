@@ -42,8 +42,11 @@ function StatusPill({ status }: { status: string }) {
 
   if (normalized === "active") {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium border bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800 select-none">
-        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium border bg-success/10 text-success border-success/20 select-none">
+        <span
+          className="w-1.5 h-1.5 rounded-full shrink-0"
+          style={{ backgroundColor: "var(--success)" }}
+        />
         <span>Active</span>
       </span>
     );
@@ -51,16 +54,22 @@ function StatusPill({ status }: { status: string }) {
 
   if (normalized === "invited") {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium border bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800 select-none">
-        <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
+      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium border bg-warning/10 text-warning border-warning/20 select-none">
+        <span
+          className="w-1.5 h-1.5 rounded-full shrink-0"
+          style={{ backgroundColor: "var(--warning)" }}
+        />
         <span>Invited</span>
       </span>
     );
   }
 
   return (
-    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium border bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800 select-none">
-      <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0" />
+    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium border bg-danger/10 text-danger border-danger/20 select-none">
+      <span
+        className="w-1.5 h-1.5 rounded-full shrink-0"
+        style={{ backgroundColor: "var(--danger)" }}
+      />
       <span>{status || "Unknown"}</span>
     </span>
   );

@@ -4,13 +4,19 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* ─────────────────────────────────────────────────────────────────────────────
+   MaintainFlow — "Warm Paper + Section Colors" Design System
+   Source of truth: design.md §2–3. Change values here; nothing else.
+   ──────────────────────────────────────────────────────────────────────────── */
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
   --font-heading: var(--font-sans);
-  
+
+  /* Sidebar */
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -20,10 +26,12 @@
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar: var(--sidebar);
 
+  /* Core shadcn tokens */
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -37,24 +45,39 @@
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
 
-  /* MaintainFlow "Industrial Precision" Design Tokens (slate + emerald + mono) */
+  /* Semantic status tokens */
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-info: var(--info);
+  --color-progress: var(--progress);
+  --color-neutral-status: var(--neutral-status);
+
+  /* Warm Paper border variant */
+  --color-border-subtle: var(--border-subtle);
+
+  /* Chart tokens */
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  /* Legacy aliases — kept so no existing usage breaks; remove after grep confirms zero use */
   --color-active-nav-bg: var(--active-nav-bg);
   --color-cta: var(--cta);
   --color-cta-foreground: var(--cta-foreground);
-  --color-danger: var(--danger);
-  --color-danger-foreground: var(--danger-foreground);
-  --color-success: var(--success);
-  --color-success-foreground: var(--success-foreground);
-  --color-warning: var(--warning);
-  --color-warning-foreground: var(--warning-foreground);
-  --color-info: var(--info);
-  --color-info-foreground: var(--info-foreground);
   --color-surface: var(--surface);
+  --color-danger-foreground: var(--danger-foreground);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info-foreground: var(--info-foreground);
 
-  /* Linear-style Hairline & Elevation */
+  /* Shadows */
   --shadow-floating: var(--shadow-floating);
   --shadow-dropdown: var(--shadow-dropdown);
 
+  /* Radius scale */
   --radius-sm: calc(var(--radius) * 0.75);
   --radius-md: var(--radius);
   --radius-lg: calc(var(--radius) * 1.25);
@@ -64,122 +87,206 @@
   --radius-4xl: calc(var(--radius) * 3);
 }
 
+/* ── LIGHT THEME ─────────────────────────────────────────────────────────── */
 :root {
-  /* MaintainFlow Industrial Precision — Light Theme */
-  --background: #F8FAFC;
-  --foreground: #0F172A;
-  --surface: #FFFFFF;
-  --card: #FFFFFF;
-  --card-foreground: #0F172A;
-  --popover: #FFFFFF;
-  --popover-foreground: #0F172A;
-  
-  /* Primary: Industrial Slate (#334155) */
-  --primary: #334155;
+  /* Page canvas */
+  --background: #F5EFE6;
+  --foreground: #231F1A;
+
+  /* Card / panel surface */
+  --card: #FFFDF9;
+  --card-foreground: #231F1A;
+  --popover: #FFFDF9;
+  --popover-foreground: #231F1A;
+
+  /* Actions */
+  --primary: #0D6D66;
   --primary-foreground: #FFFFFF;
-  --active-nav-bg: rgba(5, 150, 105, 0.08);
-  
-  /* Accent / Key CTA: Emerald (#059669) */
-  --cta: #059669;
-  --cta-foreground: #FFFFFF;
-  --accent: #F1F5F9;
-  --accent-foreground: #0F172A;
+  --secondary: #FFFDF9;
+  --secondary-foreground: #231F1A;
 
-  /* Semantic status colors */
-  --danger: #DC2626;
-  --danger-foreground: #FFFFFF;
-  --success: #059669;
-  --success-foreground: #FFFFFF;
-  --warning: #D97706;
-  --warning-foreground: #FFFFFF;
-  --info: #0891B2; /* Cyan-600 replaces generic blue */
-  --info-foreground: #FFFFFF;
-  
-  --secondary: #F1F5F9;
-  --secondary-foreground: #1E293B;
-  --muted: #F1F5F9;
-  --muted-foreground: #64748B;
-  --destructive: #DC2626;
-  
-  /* Hairline borders */
-  --border: #E6E8EA;
-  --input: #E6E8EA;
-  --ring: #334155;
-  
-  --radius: 0.5rem; /* 8px locked */
-  
-  /* Sidebar treatment: slate surface with emerald active accent */
-  --sidebar: #FFFFFF;
-  --sidebar-foreground: #0F172A;
-  --sidebar-primary: #334155;
+  /* Fills */
+  --muted: #F0E8DB;
+  --muted-foreground: #6B6054;
+  --accent: #EFE6D8;
+  --accent-foreground: #231F1A;
+
+  /* Borders / inputs */
+  --border: #D8CCBB;
+  --border-subtle: #E9DFD0;
+  --input: #8F7F6B;
+  --ring: #0D6D66;
+
+  /* Semantic status */
+  --destructive: #B42318;
+  --destructive-foreground: #FFFFFF;
+  --success: #0F766E;
+  --warning: #B45309;
+  --danger: #B42318;
+  --info: #0369A1;
+  --progress: #4338CA;
+  --neutral-status: #7C6F61;
+
+  /* Sidebar */
+  --sidebar: #EFE6D8;
+  --sidebar-foreground: #4A4036;
+  --sidebar-primary: #0D6D66;
   --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: rgba(5, 150, 105, 0.08);
-  --sidebar-accent-foreground: #059669;
-  --sidebar-border: #E6E8EA;
-  --sidebar-ring: #059669;
+  --sidebar-accent: #E6DBC9;
+  --sidebar-accent-foreground: #231F1A;
+  --sidebar-border: #D8CCBB;
+  --sidebar-ring: #0D6D66;
+  --sidebar-hover: #E6DBC9;
 
-  /* Subtle soft shadows ONLY on floating elements */
-  --shadow-floating: 0 10px 28px -4px rgba(15, 23, 42, 0.08), 0 1px 3px 0 rgba(15, 23, 42, 0.04);
-  --shadow-dropdown: 0 4px 16px -2px rgba(15, 23, 42, 0.06), 0 1px 2px 0 rgba(15, 23, 42, 0.03);
+  /* Section color system — design.md §3 */
+  --section-work-fg: #0D6D66;
+  --section-work-tint: #D3ECE7;
+  --section-work-solid: #0D6D66;
+  --section-work-on: #FFFFFF;
+
+  --section-equipment-fg: #1E4F9A;
+  --section-equipment-tint: #DBE7F7;
+  --section-equipment-solid: #1E4F9A;
+  --section-equipment-on: #FFFFFF;
+
+  --section-supply-fg: #92520A;
+  --section-supply-tint: #F6E3BD;
+  --section-supply-solid: #B45309;
+  --section-supply-on: #FFFFFF;
+
+  --section-insights-fg: #7A3E8E;
+  --section-insights-tint: #EBDDF2;
+  --section-insights-solid: #7A3E8E;
+  --section-insights-on: #FFFFFF;
+
+  --section-admin-fg: #5E5347;
+  --section-admin-tint: #E4DACB;
+  --section-admin-solid: #5E5347;
+  --section-admin-on: #FFFFFF;
+
+  /* Chart palette (design.md §2) */
+  --chart-1: #0D6D66;
+  --chart-2: #1E4F9A;
+  --chart-3: #B45309;
+  --chart-4: #7A3E8E;
+  --chart-5: #7C6F61;
+
+  --radius: 0.5rem;
+  --shadow-floating: 0 8px 24px rgba(35, 31, 26, 0.14), 0 2px 6px rgba(35, 31, 26, 0.08);
+  --shadow-dropdown: 0 4px 16px rgba(35, 31, 26, 0.10), 0 1px 3px rgba(35, 31, 26, 0.06);
+
+  /* ── Legacy aliases (backward-compat; grep before removing) ── */
+  --cta: #0D6D66;
+  --cta-foreground: #FFFFFF;
+  --active-nav-bg: rgba(13, 109, 102, 0.10);
+  --surface: #FFFDF9;
+  --danger-foreground: #FFFFFF;
+  --success-foreground: #FFFFFF;
+  --warning-foreground: #FFFFFF;
+  --info-foreground: #FFFFFF;
 }
 
+/* ── DARK THEME — "warm graphite" (brown-black, never blue-black) ─────────── */
 .dark {
-  /* MaintainFlow Industrial Precision — Dark Theme (Slate-950/900 surfaces, emerald accent) */
-  --background: #020617; /* Slate-950 */
-  --foreground: #F8FAFC;
-  --surface: #0F172A;    /* Slate-900 */
-  --card: #0F172A;
-  --card-foreground: #F8FAFC;
-  --popover: #0F172A;
-  --popover-foreground: #F8FAFC;
-  
-  /* Primary in dark mode: crisp contrasting slate-50 with dark text */
-  --primary: #F8FAFC;
-  --primary-foreground: #0F172A;
-  --active-nav-bg: rgba(16, 185, 129, 0.12);
-  
-  /* Accent / Key CTA: Emerald (#10B981) */
-  --cta: #10B981;
-  --cta-foreground: #020617;
-  --accent: #1E293B;
-  --accent-foreground: #F8FAFC;
+  --background: #17140F;
+  --foreground: #EDE6DA;
 
-  /* Semantic status colors in dark mode */
-  --danger: #EF4444;
-  --danger-foreground: #FFFFFF;
-  --success: #10B981;
-  --success-foreground: #020617;
-  --warning: #F59E0B;
-  --warning-foreground: #020617;
-  --info: #06B6D4; /* Cyan-500 */
-  --info-foreground: #020617;
-  
-  --secondary: #1E293B;
-  --secondary-foreground: #F8FAFC;
-  --muted: #172033;
-  --muted-foreground: #94A3B8;
-  --destructive: #EF4444;
-  
-  /* Hairline borders in dark mode */
-  --border: rgba(255, 255, 255, 0.08);
-  --input: rgba(255, 255, 255, 0.12);
-  --ring: #94A3B8;
-  
-  --radius: 0.5rem;
-  
-  /* Dark sidebar: slate-950 with emerald active accent */
-  --sidebar: #090D16;
-  --sidebar-foreground: #F8FAFC;
-  --sidebar-primary: #10B981;
-  --sidebar-primary-foreground: #020617;
-  --sidebar-accent: rgba(16, 185, 129, 0.12);
-  --sidebar-accent-foreground: #34D399;
-  --sidebar-border: rgba(255, 255, 255, 0.08);
-  --sidebar-ring: #10B981;
+  --card: #1F1B16;
+  --card-foreground: #EDE6DA;
+  --popover: #1F1B16;
+  --popover-foreground: #EDE6DA;
 
-  /* Floating shadows for dark mode */
-  --shadow-floating: 0 14px 34px -4px rgba(0, 0, 0, 0.55), 0 1px 2px 0 rgba(255, 255, 255, 0.05);
-  --shadow-dropdown: 0 8px 20px -2px rgba(0, 0, 0, 0.45), 0 1px 2px 0 rgba(255, 255, 255, 0.04);
+  --primary: #2DD4BF;
+  --primary-foreground: #042F2E;
+  --secondary: #1F1B16;
+  --secondary-foreground: #EDE6DA;
+
+  --muted: #26211B;
+  --muted-foreground: #A99D8C;
+  --accent: #2C261F;
+  --accent-foreground: #EDE6DA;
+
+  --border: #3F372D;
+  --border-subtle: #2C261F;
+  --input: #766B5B;
+  --ring: #2DD4BF;
+
+  --destructive: #F87171;
+  --destructive-foreground: #2A0A08;
+  --success: #4ADE80;
+  --warning: #FBBF24;
+  --danger: #F87171;
+  --info: #38BDF8;
+  --progress: #A5B4FC;
+  --neutral-status: #8F8472;
+
+  --sidebar: #110F0C;
+  --sidebar-foreground: #C9BFAE;
+  --sidebar-primary: #2DD4BF;
+  --sidebar-primary-foreground: #042F2E;
+  --sidebar-accent: rgba(45, 212, 191, 0.12);
+  --sidebar-accent-foreground: #EDE6DA;
+  --sidebar-border: #2C261F;
+  --sidebar-ring: #2DD4BF;
+  --sidebar-hover: #1C1914;
+
+  /* Dark section colors */
+  --section-work-fg: #5EEAD4;
+  --section-work-tint: rgba(45, 212, 191, 0.16);
+  --section-work-solid: #2DD4BF;
+  --section-work-on: #042F2E;
+
+  --section-equipment-fg: #93C5FD;
+  --section-equipment-tint: rgba(96, 165, 250, 0.16);
+  --section-equipment-solid: #60A5FA;
+  --section-equipment-on: #0B1F3F;
+
+  --section-supply-fg: #FBBF24;
+  --section-supply-tint: rgba(251, 191, 36, 0.16);
+  --section-supply-solid: #FBBF24;
+  --section-supply-on: #2B1A00;
+
+  --section-insights-fg: #D8B4FE;
+  --section-insights-tint: rgba(192, 132, 252, 0.16);
+  --section-insights-solid: #C084FC;
+  --section-insights-on: #2A0F45;
+
+  --section-admin-fg: #BFB3A0;
+  --section-admin-tint: rgba(191, 179, 160, 0.14);
+  --section-admin-solid: #A99D8C;
+  --section-admin-on: #1C1812;
+
+  --chart-1: #2DD4BF;
+  --chart-2: #60A5FA;
+  --chart-3: #FBBF24;
+  --chart-4: #C084FC;
+  --chart-5: #A99D8C;
+
+  --shadow-floating: 0 8px 24px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.30);
+  --shadow-dropdown: 0 4px 16px rgba(0, 0, 0, 0.40), 0 1px 3px rgba(0, 0, 0, 0.25);
+
+  /* Legacy aliases */
+  --cta: #2DD4BF;
+  --cta-foreground: #042F2E;
+  --active-nav-bg: rgba(45, 212, 191, 0.12);
+  --surface: #1F1B16;
+  --danger-foreground: #2A0A08;
+  --success-foreground: #042F2E;
+  --warning-foreground: #042F2E;
+  --info-foreground: #0B1F3F;
+}
+
+/* ── Section data-section rules — design.md §3 ────────────────────────────── */
+/* The app shell sets data-section on <main>; CSS picks the right token set. */
+main[data-section="work"]      { --section: var(--section-work-solid); }
+main[data-section="equipment"] { --section: var(--section-equipment-solid); }
+main[data-section="supply"]    { --section: var(--section-supply-solid); }
+main[data-section="insights"]  { --section: var(--section-insights-solid); }
+main[data-section="admin"]     { --section: var(--section-admin-solid); }
+
+/* 3px top accent line when a section is active */
+main[data-section] {
+  border-top: 3px solid var(--section, transparent);
 }
 
 @layer base {

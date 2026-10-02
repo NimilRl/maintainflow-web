@@ -1,8 +1,8 @@
 /**
  * @file RoleBadge.tsx
- * @description Accessible role pill badge per design.md §3 and Industrial Precision token rules.
- * Pairs icon + label + semantic token styling (never color alone) for WCAG AA compliance.
- * Handles Admin, Manager, Technician, Requester, and Viewer roles.
+ * @description Accessible role pill badge per design.md §6.
+ * Uses semantic tokens only — no raw palette classes (indigo-, emerald-, etc.).
+ * Roles: owner, admin, manager, technician, requester, viewer (plus unknown fallback).
  */
 import React from "react";
 import {
@@ -12,6 +12,7 @@ import {
   HelpCircle,
   Eye,
   UserCheck,
+  Crown,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -30,12 +31,19 @@ interface RoleConfig {
 function getRoleConfig(nameOrId?: string | null): RoleConfig {
   const normalized = (nameOrId || "").toLowerCase().trim();
 
+  if (normalized.includes("owner")) {
+    return {
+      label: "Owner",
+      icon: Crown,
+      style: "bg-primary/10 text-primary border-primary/20",
+    };
+  }
+
   if (normalized.includes("admin")) {
     return {
       label: "Admin",
       icon: ShieldCheck,
-      style:
-        "bg-primary/10 text-primary border-primary/20 dark:bg-primary/20 dark:text-primary dark:border-primary/30",
+      style: "bg-primary/10 text-primary border-primary/20",
     };
   }
 
@@ -43,8 +51,7 @@ function getRoleConfig(nameOrId?: string | null): RoleConfig {
     return {
       label: "Manager",
       icon: Briefcase,
-      style:
-        "bg-info/10 text-info border-info/20 dark:bg-info/20 dark:text-info dark:border-info/30",
+      style: "bg-info/10 text-info border-info/20",
     };
   }
 
@@ -52,8 +59,8 @@ function getRoleConfig(nameOrId?: string | null): RoleConfig {
     return {
       label: "Technician",
       icon: Wrench,
-      style:
-        "bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-800",
+      // Uses progress token (indigo-family in warm palette) — no palette classes
+      style: "bg-progress/10 text-progress border-progress/20",
     };
   }
 
@@ -61,8 +68,7 @@ function getRoleConfig(nameOrId?: string | null): RoleConfig {
     return {
       label: "Requester",
       icon: HelpCircle,
-      style:
-        "bg-warning/10 text-warning border-warning/20 dark:bg-warning/20 dark:text-warning dark:border-warning/30",
+      style: "bg-warning/10 text-warning border-warning/20",
     };
   }
 
@@ -70,8 +76,7 @@ function getRoleConfig(nameOrId?: string | null): RoleConfig {
     return {
       label: "Viewer",
       icon: Eye,
-      style:
-        "bg-muted text-muted-foreground border-border dark:bg-muted/50 dark:text-muted-foreground",
+      style: "bg-muted text-muted-foreground border-border",
     };
   }
 
