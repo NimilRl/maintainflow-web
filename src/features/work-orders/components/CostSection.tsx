@@ -28,6 +28,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FormSelect, type FormSelectOption } from "@/components/shared/FormSelect";
+import { RelativeTime } from "@/components/shared";
 import { useAuthStore } from "@/stores/authStore";
 import { unwrapArray } from "@/lib/api/unwrap";
 import {
@@ -483,9 +484,7 @@ export function CostSection({
                           </span>
                         )}
                         {cost.createdAt && (
-                          <span className="font-mono tabular-nums text-[11px]">
-                            {new Date(cost.createdAt).toLocaleDateString()}
-                          </span>
+                          <RelativeTime date={cost.createdAt} className="text-[11px]" />
                         )}
                         {/* Display reason for reversal rows */}
                         {isReversal && cost.reason && (

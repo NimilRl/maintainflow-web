@@ -184,6 +184,95 @@ async function runCommentsActivityTest() {
     });
     console.log(`   ${comment1Found ? "PASS" : "FAIL"}: 'pw comment 1' rendered in timeline`);
 
+    // 8b. Test Exact Time on Hover and Keyboard Focus (RelativeTime tooltip)
+    console.log("🕒 Testing RelativeTime hover & keyboard focus tooltip...");
+    const commentTimeLocator = page
+      .locator('article[data-slot="comment-card"]:has-text("pw comment 1") time[data-slot="relative-time"]')
+      .first();
+    await commentTimeLocator.waitFor({ state: "visible", timeout: 5000 });
+
+    const relativeTextBefore = await commentTimeLocator.innerText();
+    const ariaLabel = await commentTimeLocator.getAttribute("aria-label");
+    const dateTimeAttr = await commentTimeLocator.getAttribute("dateTime");
+
+    // Exact date regex pattern, e.g. "Oct 1, 2026, 11:25 PM"
+    const exactDateRegex = /[A-Z][a-z]{2}\s\d{1,2},\s\d{4},\s\d{1,2}:\d{2}\s(AM|PM)/;
+
+    console.log("   commentTimeLocator HTML:", await commentTimeLocator.evaluate(el => el.outerHTML));
+
+    // 1) Test Hover
+    await commentTimeLocator.hover();
+    await page.waitForTimeout(600);
+
+    const tooltipDebug = await page.evaluate(() => {
+      const el = document.querySelector('[data-slot="tooltip-content"]');
+      if (!el) return { found: false };
+      const cs = window.getComputedStyle(el);
+      const rect = el.getBoundingClientRect();
+      return {
+        found: true,
+        display: cs.display,
+        visibility: cs.visibility,
+        opacity: cs.opacity,
+        width: rect.width,
+        height: rect.height,
+        top: rect.top,
+        left: rect.left,
+        text: el.textContent,
+        attributes: Array.from(el.attributes).map(a => `${a.name}="${a.value}"`),
+      };
+    });
+    console.log("   Tooltip debug:", JSON.stringify(tooltipDebug));
+
+    const tooltipLocator = page.locator('[data-slot="tooltip-content"]').first();
+    await tooltipLocator.waitFor({ state: "visible", timeout: 5000 });
+    const hoverTooltipText = (await tooltipLocator.innerText()).trim();
+    const hoverMatches = exactDateRegex.test(hoverTooltipText);
+    console.log(`   Hover tooltip: '${hoverTooltipText}', matches regex: ${hoverMatches}`);
+
+    // Capture screenshot of hover tooltip
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, "timestamp-hover-tooltip.png"),
+    });
+
+    // Move mouse away to close tooltip
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(300);
+    await tooltipLocator.waitFor({ state: "hidden", timeout: 3000 }).catch(() => {});
+
+    // 2) Test Keyboard Focus (tabIndex 0)
+    console.log("   Focusing commentTimeLocator via keyboard...");
+    await commentTimeLocator.focus();
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Shift+Tab");
+    await page.waitForTimeout(400);
+
+    const focusTooltipLocator = page.locator('[data-slot="tooltip-content"]').first();
+    await focusTooltipLocator.waitFor({ state: "visible", timeout: 5000 });
+    const focusTooltipText = (await focusTooltipLocator.innerText()).trim();
+    const focusMatches = exactDateRegex.test(focusTooltipText);
+    console.log(`   Focus tooltip: '${focusTooltipText}', matches regex: ${focusMatches}`);
+
+    // Blur
+    await commentTimeLocator.blur();
+    await page.waitForTimeout(300);
+    await focusTooltipLocator.waitFor({ state: "hidden", timeout: 3000 }).catch(() => {});
+
+    const tooltipTestPassed =
+      Boolean(ariaLabel) &&
+      Boolean(dateTimeAttr) &&
+      hoverMatches &&
+      focusMatches;
+
+    results.push({
+      step: "Exact Time Tooltip on Hover & Focus",
+      passed: tooltipTestPassed,
+      details: `Relative: '${relativeTextBefore}', Hover tooltip: '${hoverTooltipText}', Focus tooltip: '${focusTooltipText}', aria-label: '${ariaLabel}'`,
+    });
+    console.log(
+      `   ${tooltipTestPassed ? "PASS" : "FAIL"}: Tooltip showed on hover and focus: '${hoverTooltipText}'`
+    );
+
     // 9. Verify filter tabs behavior
     console.log("🔍 Testing Timeline Filter Tabs (All | Comments | Activity)...");
     const tabAll = page.locator('[data-testid="timeline-tab-all"]');
@@ -247,7 +336,7 @@ async function runCommentsActivityTest() {
     await page.waitForTimeout(500);
     const activityInComments = await page.locator('[data-slot="activity-row"]').count();
 
-    const activityFilteringPassed = activityCount > 0 && activityInComments === 0;
+    const activityFilteringPassed = activityCount > 0 && activityInComments === 0 && hasStatusEventInActivity;
     results.push({
       step: "Filter Tabs Behavior for Activity Event",
       passed: activityFilteringPassed,

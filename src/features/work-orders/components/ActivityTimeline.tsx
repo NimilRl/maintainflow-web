@@ -21,7 +21,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UserAvatar } from "@/features/users/components/UserAvatar";
-import { formatRelativeTime } from "@/lib/utils/formatters";
+import { RelativeTime } from "@/components/shared";
 import type {
   WorkOrderComment,
   WorkOrderHistoryItem,
@@ -254,13 +254,12 @@ export function ActivityTimeline({
                   <span className="text-xs font-semibold text-foreground truncate">
                     {authorName}
                   </span>
-                  <time
-                    dateTime={c.createdAt}
-                    title={new Date(c.createdAt).toLocaleString()}
-                    className="font-mono tabular-nums text-[10px] text-muted-foreground shrink-0"
-                  >
-                    {isOptimistic ? "Sending…" : formatRelativeTime(c.createdAt)}
-                  </time>
+                  <RelativeTime
+                    date={c.createdAt}
+                    isOptimistic={isOptimistic}
+                    optimisticText="Sending…"
+                    className="text-[10px] text-muted-foreground shrink-0"
+                  />
                 </div>
 
                 <div className="text-xs text-foreground/90 whitespace-pre-wrap break-words [overflow-wrap:anywhere] leading-relaxed">
@@ -288,13 +287,10 @@ export function ActivityTimeline({
             <span className="truncate flex-1 text-xs text-foreground/80">
               {description}
             </span>
-            <time
-              dateTime={h.createdAt}
-              title={new Date(h.createdAt).toLocaleString()}
-              className="font-mono tabular-nums text-[10px] text-muted-foreground/70 shrink-0"
-            >
-              {formatRelativeTime(h.createdAt)}
-            </time>
+            <RelativeTime
+              date={h.createdAt}
+              className="text-[10px] text-muted-foreground/70 shrink-0"
+            />
           </div>
         );
       })}

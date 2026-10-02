@@ -3,7 +3,7 @@
  * @description Standard formatters for currency, dates, numbers, and durations across MaintainFlow.
  * Adheres to rules.md: strictly typed, zero 'any'.
  */
-import { format, formatDistanceToNow, parseISO } from "date-fns";
+import { format, formatDistanceToNow, isValid, parseISO } from "date-fns";
 
 /**
  * Formats a numeric amount to standard currency format (e.g. $1,250.00).
@@ -18,17 +18,29 @@ export function formatCurrency(amount: number, currency = "USD"): string {
 /**
  * Formats a date string or timestamp into a readable standard format.
  */
-export function formatDate(date: string | number | Date, formatStr = "MMM d, yyyy"): string {
-  const parsedDate = typeof date === "string" ? parseISO(date) : new Date(date);
-  return format(parsedDate, formatStr);
+export function formatDate(date?: string | number | Date | null, formatStr = "MMM d, yyyy"): string {
+  if (!date) return "–";
+  try {
+    const parsedDate = typeof date === "string" ? parseISO(date) : new Date(date);
+    if (!isValid(parsedDate) || isNaN(parsedDate.getTime())) return "–";
+    return format(parsedDate, formatStr);
+  } catch {
+    return "–";
+  }
 }
 
 /**
  * Formats a date relative to now (e.g. "3 days ago", "in 2 hours").
  */
-export function formatRelativeTime(date: string | number | Date): string {
-  const parsedDate = typeof date === "string" ? parseISO(date) : new Date(date);
-  return formatDistanceToNow(parsedDate, { addSuffix: true });
+export function formatRelativeTime(date?: string | number | Date | null): string {
+  if (!date) return "–";
+  try {
+    const parsedDate = typeof date === "string" ? parseISO(date) : new Date(date);
+    if (!isValid(parsedDate) || isNaN(parsedDate.getTime())) return "–";
+    return formatDistanceToNow(parsedDate, { addSuffix: true });
+  } catch {
+    return "–";
+  }
 }
 
 /**

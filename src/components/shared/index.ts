@@ -10,3 +10,4 @@ export * from "./Pagination";
 export * from "./FormSelect";
 export * from "./EntityCombobox";
 export * from "./DatePicker";
+export * from "./RelativeTime";

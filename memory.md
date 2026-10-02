@@ -1672,3 +1672,38 @@ Work order Sub-Tasks / Checklists, or Attachments upload, or Phase C Labor track
 ### ▶ RESUME HERE
 Session 39 complete. WO Comments & Activity feed fully implemented, connected to live backend, verified with automated Playwright tests, and verified regression-free. Visual labeled as NEEDS HUMAN CONFIRMATION.
 
+---
+
+## [2026-10-02] Session 40 — Fix: Exact Time Tooltip on Hover & Focus for Relative Timestamps
+
+### 🔍 PROBE
+- Discovered relative times in `ActivityTimeline.tsx` were previously using browser-native `title` attribute, which takes 1-2s to show and produces unstyled browser tooltips.
+- Audited app-wide date formatting: `CostSection.tsx` displayed raw date, `formatters.ts` lacked safe date validation, tables use standard absolute dates.
+
+### ✅ DONE
+- Created `src/components/shared/RelativeTime.tsx`:
+  - Semantic `<time dateTime={ISO}>` with `tabIndex={0}` and `aria-label={exactFormatted}`.
+  - Wrapped in Base UI `Tooltip` / `TooltipTrigger` / `TooltipContent` (delay ~250ms).
+  - Displays full local date and time (e.g. `"Oct 2, 2026, 12:21 AM"`) in mono font inside a styled dark/light mode tooltip on both mouse hover and keyboard focus.
+  - Safe parsing handles missing, invalid, or null dates cleanly with dash fallback (`"–"`).
+- Replaced manual time elements in `ActivityTimeline.tsx` (comments & history items) and `CostSection.tsx` with `<RelativeTime>`.
+- Hardened `src/lib/utils/formatters.ts` (`formatDate` and `formatRelativeTime`) to gracefully handle invalid/bad dates with fallback without throwing.
+- Exported `RelativeTime` from `src/components/shared/index.ts`.
+- Automated Playwright verification in `scripts/verify-comments-activity.mjs`:
+  - Verified hover displays exact time tooltip matching date format regex.
+  - Verified keyboard Tab navigation into element displays exact time tooltip.
+  - Captured screenshot to `tests/screenshots/timestamp-hover-tooltip.png`.
+  - Ran `scripts/verify-smoke.mjs`: 6/6 suites passed regression-free with zero unhandled page errors.
+
+### 🔢 VERIFICATION RESULTS
+- `npx tsc --noEmit`: 0 errors ✅
+- `npm run lint`: 0 errors, 0 warnings ✅
+- `npm run build`: 14/14 static pages generated cleanly in 957ms ✅
+- `verify-comments-activity.mjs`: ALL CHECKS PASSED ✅
+- `verify-smoke.mjs`: 6/6 PASS ✅
+- Screenshots: `tests/screenshots/timestamp-hover-tooltip.png`, `tests/screenshots/comments-activity-verified.png` ✅
+- Visual confirmation: NEEDS HUMAN CONFIRMATION ✅
+
+### ▶ RESUME HERE
+Session 40 complete. RelativeTime tooltip on hover and keyboard focus built and verified app-wide. Visual labeled as NEEDS HUMAN CONFIRMATION.
+
