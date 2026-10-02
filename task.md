@@ -33,8 +33,7 @@ The owner's ranked priorities break any tie: free tier → speed → offline/con
 - [ ] 3.2 WO views — To Do / Calendar / Workload
 - [~] 3.3 New Work Order modal (create; assets/parts/vendors/assignees/recurrence/approval; needs human confirmation)
 - [x] 3.4 WO Detail page — fields + status ACTIONS (start/complete/hold/cancel/approve/reject)
-- [x] 3.5 WO Detail — Time (timer + manual) & Cost + Parts + total
-- [ ] 3.6 WO Detail — Comments/activity feed · sub-work-orders · attachments · `⋮` menu
+- [~] 3.6 WO Detail — Comments/activity feed (done, needs human confirmation) · sub-work-orders · attachments · `⋮` menu
 
 ## Phase 4 — Library & Plans
 - [ ] 4.1 Procedures (+ AI builder) — Library

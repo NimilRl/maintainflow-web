@@ -272,11 +272,63 @@ export const addCostSchema = z.object({
 
 export type AddCostFormValues = z.infer<typeof addCostSchema>;
 
+export interface WorkOrderComment {
+  id: string;
+  tenantId?: string;
+  workOrderId?: string;
+  workRequestId?: string | null;
+  userId: string;
+  body: string;
+  mentionedUserIds?: string[];
+  createdAt: string;
+  user?: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    avatarUrl?: string | null;
+  } | null;
+}
+
+export interface WorkOrderHistoryItem {
+  id: string;
+  tenantId?: string;
+  userId: string;
+  action: string;
+  entityType: string;
+  entityId: string;
+  oldValues?: Record<string, unknown> | null;
+  newValues?: Record<string, unknown> | null;
+  ipAddress?: string | null;
+  createdAt: string;
+  user?: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    avatarUrl?: string | null;
+  } | null;
+}
+
+export type TimelineFilter = "all" | "comments" | "activity";
+
+export type TimelineItem =
+  | {
+      type: "comment";
+      id: string;
+      createdAt: string;
+      comment: WorkOrderComment;
+    }
+  | {
+      type: "activity";
+      id: string;
+      createdAt: string;
+      history: WorkOrderHistoryItem;
+    };
+
 /** Full WO detail shape from GET /api/v1/work-orders/{id}. */
 export interface WorkOrderDetail extends WorkOrderSummary {
   timeLogs: TimeLog[];
   costs: CostEntry[];
-  comments?: Array<{ id: string; body: string; createdAt: string; userId: string }>;
+  comments?: WorkOrderComment[];
   signatures?: unknown[];
   creator?: { id: string; firstName: string; lastName: string };
   vendors?: Array<{ vendorId: string; vendor?: { id: string; name: string } }>;

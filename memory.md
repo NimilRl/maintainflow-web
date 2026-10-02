@@ -1620,3 +1620,55 @@ Phase C (Labor tracking backing / technician hours) or custom organization cost 
 ### ▶ RESUME HERE
 Session 38 complete. B1-FE (Work Order Part Consumption & Return to Stock) built, verified with automated Playwright tests, and verified regression-free. Visual labeled as NEEDS HUMAN CONFIRMATION.
 
+---
+
+## [2026-10-01] Session 39 — Work Order Comments & Activity Feed
+
+### ✅ DONE
+- **Live Endpoint Probe & Architecture Discovery**:
+  - Live probe confirmed comments are retrieved embedded in `GET /api/v1/work-orders/:id` via `data.comments` (separate `GET /comments` returns 404).
+  - Adding a comment is supported via `POST /api/v1/work-orders/:id/comments` (`{ body: string }`), returning 201 `{ id, userId, body, createdAt, user }`.
+  - Editing or deleting comments is not supported by the backend (returns 404).
+  - History/audit log is retrieved via `GET /api/v1/work-orders/:id/history`, returning `{ action, oldValues, newValues, createdAt, user }`. Actions include `CREATE`, `STATUS_CHANGE`, `ASSIGN`, `UPDATE`, `ADD_COMMENT`.
+  - `ADD_COMMENT` history events are deduplicated in the timeline so each comment is rendered once as a rich comment card.
+- **Data & Types**:
+  - `src/features/work-orders/types.ts`: added `WorkOrderComment`, `WorkOrderHistoryItem`, `TimelineFilter`, and `TimelineItem`. Added `comments?: WorkOrderComment[]` to `WorkOrderDetail`.
+- **Query & Mutation Hooks**:
+  - `useWorkOrderComments(workOrderId)`: unwraps `data.comments` from TanStack Query work order detail cache.
+  - `useWorkOrderHistory(workOrderId)`: queries `/work-orders/:id/history` and safely unwraps with `unwrapArray`.
+  - `useAddComment(workOrderId)`: implements optimistic cache update with instant UI feedback, toast error and cache rollback on failure (keeping user's draft intact in the composer), and query invalidation on settlement.
+- **Feature Components**:
+  - `CommentComposer`: auto-growing textarea (68px to 240px), Cmd/Ctrl+Enter keyboard shortcut, per-work-order draft persistence across tab switches via in-memory draft map, 5,000 character limit counter, emerald CTA send button, disabled when empty or sending, surfaces visible validation errors.
+  - `ActivityTimeline`: chronological feed sorted newest-first, merges comments and system history, tabs support (`All | Comments | Activity`), `[overflow-wrap:anywhere] break-words whitespace-pre-wrap` preventing horizontal scrolling on long continuous strings, user avatars via `UserAvatar`, relative time with exact ISO timestamp in mono tooltip, 4 states (loading skeleton, empty state `"No activity yet. Start the conversation."`, error state with retry, success state), accessible with `role="feed"` and `aria-live="polite"`.
+  - `CommentsSection`: composed card container with `MessageSquare` icon, title `"Activity & Comments"`, count badge, filter tabs with badges, housing `CommentComposer` above and `ActivityTimeline` below.
+- **Page Integration**:
+  - Replaced the deferred placeholder for "Comments / Activity" on `src/app/(app)/work-orders/[id]/page.tsx` with `<CommentsSection workOrderId={wo.id} />`.
+  - Exported all new hooks and components from `src/features/work-orders/index.ts`.
+- **End-to-End Automated Testing**:
+  - Created `scripts/verify-comments-activity.mjs`:
+    - Creates dedicated test work order titled `"pw-comments-wo"` via API (zero test spam on existing records).
+    - Asserts section header and filter tabs render.
+    - Asserts empty comment cannot be sent (send button disabled, whitespace prevention).
+    - Submits comment `"pw comment 1"` -> verified in timeline.
+    - Asserts tab filtering: visible in All and Comments, hidden in Activity tab.
+    - Triggers work order status change (`Open` -> `In Progress`) -> verified activity event renders in Activity and All tabs, hidden in Comments tab.
+    - Submits 1,000-character unbroken string without whitespace -> verifies text wraps without horizontal page scroll (`scrollWidth <= clientWidth`).
+    - Captured full-page screenshot to `tests/screenshots/comments-activity-verified.png`.
+    - All verification steps PASSED (100%).
+  - Ran `scripts/verify-smoke.mjs`: 6/6 test suites passed regression-free with zero unhandled page errors.
+
+### 🔢 VERIFICATION RESULTS
+- `npx tsc --noEmit`: 0 errors ✅
+- `npm run lint`: 0 errors, 0 warnings ✅
+- `npm run build`: 14/14 static pages generated cleanly in 2.8s ✅
+- `verify-comments-activity.mjs`: ALL CHECKS PASSED ✅
+- `verify-smoke.mjs`: 6/6 suites PASS ✅
+- Screenshot: `tests/screenshots/comments-activity-verified.png` ✅
+- Visual confirmation: NEEDS HUMAN CONFIRMATION ✅
+
+### 📋 NEXT RECOMMENDED CARD
+Work order Sub-Tasks / Checklists, or Attachments upload, or Phase C Labor tracking backing.
+
+### ▶ RESUME HERE
+Session 39 complete. WO Comments & Activity feed fully implemented, connected to live backend, verified with automated Playwright tests, and verified regression-free. Visual labeled as NEEDS HUMAN CONFIRMATION.
+

@@ -18,7 +18,6 @@ import {
   User,
   Clock,
   AlertTriangle,
-  MessageSquare,
   Layers,
   Paperclip,
   Package,
@@ -33,6 +32,7 @@ import { PriorityBadge } from "@/features/work-orders/components/PriorityBadge";
 import { StatusActions } from "@/features/work-orders/components/StatusActions";
 import { TimeLogSection } from "@/features/work-orders/components/TimeLogSection";
 import { CostSection } from "@/features/work-orders/components/CostSection";
+import { CommentsSection } from "@/features/work-orders/components/CommentsSection";
 import { useWorkOrderDetail } from "@/features/work-orders/hooks/useWorkOrderDetail";
 import { cn } from "@/lib/utils";
 
@@ -294,14 +294,12 @@ export default function WorkOrderDetailPage() {
             readOnly={isTerminal}
           />
 
+          {/* Activity & Comments feed */}
+          <CommentsSection workOrderId={wo.id} />
+
           {/* Deferred placeholders */}
           <Separator />
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <PlaceholderSection
-              icon={MessageSquare}
-              title="Comments / Activity"
-              description="Deferred to next phase"
-            />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <PlaceholderSection
               icon={Layers}
               title="Sub–Work Orders"
