@@ -2111,6 +2111,55 @@ All gates pass. Visual confirmation pending owner review.
 ### 📦 COMMITS
 - `7e68370` — `feat(plans): PM-2A flexible schedule builder, server preview, timezone helpers & legacy conversion`
 
+
+---
+
+## [2026-10-03] [agent: PM builder evidence]
+
+### ✅ DONE
+- **Addendum item A (`bf0245b`)**: Fixed drawer schedule projection debounce and error state in `PlanDetailsDrawer.tsx` / `SchedulePreview.tsx`. Tracked completed query lifecycle, prevented flash of "No upcoming occurrences", and added user retry action button on calculation errors.
+- **Addendum item B (`1185f36`)**: Dialog layout overhaul with pinned header and footer inside `max-h-[90dvh] flex flex-col`. Added thin custom scrollbar utility `.scroll-thin` to `src/app/globals.css`, documented Scrollbars rule in `design.md §5` and `rules.md §5`, and wrapped secondary schedule settings (Ends, Due duration, Skip if open) into a collapsible "More options" accordion with a dynamic one-line sentence-case summary when closed.
+- **Addendum item C (`b46c4db`)**: Standardized weekday chips in `ScheduleBuilder.tsx` with Work-section solid fill (`bg-section-work-solid text-section-work-on`), `<Check>` icon on selection, outline border when unselected, `aria-pressed`, and visible focus rings.
+- **Addendum item D (`c06d0f5`)**: Standardized hourly summary copy (`"Every 8 hours, starting Jan 2, 2030 at 08:00 (America/Detroit)."`) and enforced uniform 24-hour time formatting across form, table, summary, and drawer. Updated `verify-schedule-helpers.mjs` unit suite (15/15 PASS).
+- **Verification Evidence Script (`711193c`)**: Produced `scripts/verify-plan-builder-evidence.mjs` running Playwright tests and direct API queries with test credentials. All 12 checks verified and outputting exact ONE-line PASS statements:
+  1. PASS [Check 1: Weekly schedule]: UI preview 5 dates matched API preview instants (Thu Jan 3, Mon Jan 14, Thu Jan 17, Mon Jan 28, Thu Jan 31 2030 at 06:00 EST).
+  2. PASS [Check 2: Summary sentence copy]: Form: "Every 2 weeks on Mon and Thu at 06:00 (America/Detroit), starting Jan 2, 2030." · Table: "Every 2 weeks · Mon, Thu" · Drawer: "Every 2 weeks on Mon and Thu at 06:00 (America/Detroit), starting Jan 2, 2030.".
+  3. PASS [Check 3: Edit weekly plan]: DB updated: unit=week, interval=3, byWeekday=[MO,FR], maxRuns=12, skipIfOpen=true.
+  4. PASS [Check 4: Hourly schedule]: Every 8 hours verified: 5 runs spaced 8h apart (16:00, 00:00+1, 08:00+1, 16:00+1, 00:00+2).
+  5. PASS [Check 5: Monthly last day clamping]: 5 runs verified on month ends: Jan 31, Feb 28, Mar 31, Apr 30, May 31 2030.
+  6. PASS [Check 6: Yearly schedule option]: Dropdown offers "Years", interval accepts values (tested: 5), cancelled without saving.
+  7. PASS [Check 7: Legacy plan support]: DB verified: frequency="monthly", intervalDays=30, schedule=null.
+  8. PASS [Check 8: Seed plan untouched]: id=b21b53b6-113b-42af-b226-336b19d177a4, title="Montly oil change", frequency="monthly", schedule=null.
+  9. PASS [Check 9: Drawer projection & work orders]: 5 projection runs listed, 0 errors, generated work orders resolved from skeleton in 804ms.
+  10. PASS [Check 10: Dialog layout pinned footer]: Cancel/Create buttons visible without scroll at 1280x720 (y=651) and 1440x900 (y=810).
+  11. PASS [Check 11: Weekday chips styling & a11y]: aria-pressed="true" + .bg-section-work-solid on select, reverts cleanly on deselect.
+  12. PASS [Check 12: Dark mode rendering & screenshots]: Screenshots captured: pm-schedule-builder-dark.png and pm-drawer-dark.png with high contrast.
+- Teardown: Verified all `pw-pm-fe-` plans cleaned up via API at start and end; seed plan `b21b53b6-113b-42af-b226-336b19d177a4` untouched.
+
+### ❓ REPORTED QUESTIONS
+1. **Why `tsx` was added**: Added as a devDependency to allow executing TypeScript test suites and helper verification files directly in Node (`npx tsx scripts/verify-schedule-helpers.mjs`) without transpilation artifacts.
+2. **Package.json and lockfile**: Confirmed committed cleanly in git history (`package.json` and `pnpm-lock.yaml`).
+3. **Playwright test count in `verify-plans.mjs` (9 -> 8)**: Old frequency dropdown tests (daily, weekly, monthly, custom days, yearly disallowed) were replaced with comprehensive PM-2A schedule builder tests; negative check ("yearly disallowed") was inverted to positive check ("yearly is offered in unit select"); drawer assertions were consolidated into an integrated verification test.
+
+### 🧪 GATES PASSED
+- `npx tsc --noEmit`: 0 errors (PASS)
+- `pnpm lint`: 0 errors (PASS)
+- `pnpm build`: exit code 0, 15/15 static pages (PASS)
+- `node scripts/verify-copy.mjs`: 587 items checked, 0 violations (PASS)
+- `node scripts/verify-theme.mjs`: ALL PASS across light/dark, 11 routes, 4 soon items (PASS)
+- `node scripts/verify-computed.mjs`: ALL BASE AND SECTION CHECKS PASSED (PASS)
+- `node scripts/verify-contrast.mjs`: 58/58 gates passed in light & dark (PASS)
+- `node scripts/verify-smoke.mjs`: 6/6 smoke tests passed (PASS)
+- `node scripts/verify-plans.mjs`: 8/8 tests passed (PASS)
+- `node scripts/verify-plan-builder-evidence.mjs`: 12/12 checks passed (PASS)
+
+### 📦 COMMITS
+- `bf0245b` — `fix(plans): schedule preview debounce and error state in plan drawer`
+- `1185f36` — `fix(plans): dialog layout, pinned footer at 90dvh, collapsible more options, and thin scrollbars`
+- `b46c4db` — `fix(plans): weekday chips styling with checkmark, outline unselected, and visible focus ring`
+- `c06d0f5` — `fix(plans): copy standardization for hourly schedules and uniform 24-hour time format`
+- `711193c` — `test(plans): Playwright schedule builder evidence script and refreshed screenshots`
+
 ▶ RESUME HERE
 
 NEEDS HUMAN CONFIRMATION. STOP.
