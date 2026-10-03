@@ -90,6 +90,7 @@ export function useLogin() {
         const mappedSites: Site[] = data.sites.map((s, idx) => ({
           id: s.id,
           name: s.name,
+          timezone: s.timezone,
           isDefault: idx === 0,
         }));
         setSites(mappedSites);

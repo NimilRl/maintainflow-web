@@ -24,6 +24,8 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { PriorityBadge } from "@/features/work-orders/components/PriorityBadge";
 import type { MaintenancePlan } from "../types";
+import { formatScheduleSummary } from "../scheduleSummary";
+import { formatInZoneWithAbbr } from "../tzHelpers";
 
 export interface MaintenancePlansTableProps {
   plans: MaintenancePlan[];
@@ -94,14 +96,19 @@ export function MaintenancePlansTable({
         header: "Schedule",
         sortable: true,
         cell: (row) => {
-          const label =
-            row.frequency === "daily"
-              ? "Daily"
-              : row.frequency === "weekly"
-              ? "Weekly"
-              : row.frequency === "monthly"
-              ? "Monthly"
-              : `Every ${row.intervalDays || 1} days`;
+          let label = "–";
+          if (row.schedule) {
+            label = formatScheduleSummary(row.schedule, { compact: true });
+          } else {
+            label =
+              row.frequency === "daily"
+                ? "Every day"
+                : row.frequency === "weekly"
+                ? "Every week"
+                : row.frequency === "monthly"
+                ? "Every month"
+                : `Every ${row.intervalDays || 1} days`;
+          }
           return <span className="text-xs font-medium text-foreground">{label}</span>;
         },
       },
@@ -109,7 +116,30 @@ export function MaintenancePlansTable({
         id: "nextRun",
         header: "Next run",
         sortable: true,
-        cell: (row) => formatMonoDate(row.nextRunAt, "–"),
+        cell: (row) => {
+          if (!row.isActive) {
+            return (
+              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium bg-muted text-muted-foreground">
+                Paused
+              </span>
+            );
+          }
+          if (row.nextRunAt === null && (row.schedule?.maxRuns || row.schedule?.endsAt)) {
+            return (
+              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium bg-muted text-muted-foreground">
+                Finished
+              </span>
+            );
+          }
+          if (!row.nextRunAt) {
+            return <span className="text-xs text-muted-foreground font-mono">–</span>;
+          }
+          return (
+            <span className="text-xs text-foreground font-mono tabular-nums">
+              {formatInZoneWithAbbr(row.nextRunAt, row.schedule?.timezone)}
+            </span>
+          );
+        },
       },
       {
         id: "lastRun",

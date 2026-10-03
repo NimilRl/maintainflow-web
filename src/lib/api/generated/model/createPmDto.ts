@@ -7,18 +7,30 @@
  */
 import type { CreatePmDtoFrequency } from './createPmDtoFrequency';
 import type { CreatePmDtoPriority } from './createPmDtoPriority';
+import type { PmScheduleDto } from './pmScheduleDto';
 
 export interface CreatePmDto {
   title: string;
   description?: string;
   assetId?: string;
-  frequency: CreatePmDtoFrequency;
+  /** Legacy schedule selector. Required unless `schedule` is supplied. */
+  frequency?: CreatePmDtoFrequency;
   /**
-     * Required for frequency === 'custom'; ignored otherwise
+     * Required for frequency === 'custom' on a legacy plan; ignored when `schedule` is supplied
      * @minimum 1
      * @maximum 365
      */
   intervalDays?: number;
+  /** Flexible recurrence rule. When present it supersedes frequency/intervalDays. */
+  schedule?: PmScheduleDto;
+  /**
+     * Hours after an occurrence that the generated Work Order is due
+     * @minimum 1
+     * @maximum 8760
+     */
+  dueInHours?: number;
+  /** Skip generating a Work Order while a previous one for this plan is still unfinished */
+  skipIfOpen?: boolean;
   assignedToUserId?: string;
   priority?: CreatePmDtoPriority;
 }

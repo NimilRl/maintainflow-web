@@ -1,70 +1,65 @@
 /**
  * @file PlanFormDialog.tsx
- * @description Modal dialog for creating and editing Planned Maintenance schedules.
- * Features:
- * - FormSelect for frequency (Daily, Weekly, Monthly, Custom) — yearly is NOT offered
- * - Interval field appears ONLY for Custom ("Every N days", 1-365) with helper text
- * - EntityCombobox for asset and assignee
- * - Embedded NextRunsPreview updating reactively
- * - Visible validation error banner and inline field errors
- * - Explanatory helper notes for first-run scheduling
- * Follows rules.md: design tokens only, sentence case, accessible.
+ * @description Dialog form for creating and editing Planned Maintenance plans.
+ * Integrates ScheduleBuilder (PM-2A) and real-time SchedulePreview.
+ * Enforces strict diffing on edit (sends only changed fields, no-op closes without request).
+ * Supports legacy plan prefill and conversion notice.
+ * Follows rules.md: strictly typed, zero 'any', Work section tokens, sentence case.
  */
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { useForm, Controller, useWatch } from "react-hook-form";
+import React, { useState, useEffect, useMemo, useRef } from "react";
+import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { CalendarCheck, AlertCircle } from "lucide-react";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
+  DialogFooter,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { AlertCircle, CalendarCheck, Loader2 } from "lucide-react";
-import { FormSelect, type FormSelectOption } from "@/components/shared/FormSelect";
-import { EntityCombobox, type EntityOption } from "@/components/shared/EntityCombobox";
-import { NextRunsPreview } from "./NextRunsPreview";
-import { computeNextRuns } from "../computeNextRuns";
-import { formatDate } from "@/lib/utils/formatters";
+import { EntityCombobox } from "@/components/shared/EntityCombobox";
+import { FormSelect } from "@/components/shared/FormSelect";
+import { useSiteStore } from "@/stores/siteStore";
 import {
   planSchema,
   type PlanFormValues,
   type MaintenancePlan,
   type CreatePlanInput,
   type UpdatePlanInput,
-  type PmFrequency,
   type PmPriority,
+  type PmScheduleDto,
 } from "../types";
+import {
+  toInstant,
+  getZoneDateStr,
+  getZoneTimeStr,
+  getWeekdayCodeFromIso,
+} from "../tzHelpers";
+import { ScheduleBuilder } from "./ScheduleBuilder";
+import { SchedulePreview } from "./SchedulePreview";
 
 interface PlanFormDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   plan?: MaintenancePlan | null;
-  onSubmit: (data: CreatePlanInput | UpdatePlanInput) => Promise<void>;
-  assets: EntityOption[];
-  users: EntityOption[];
+  onSubmit: (data: CreatePlanInput | UpdatePlanInput) => Promise<unknown>;
+  assets?: Array<{ id: string; name: string }>;
+  users?: Array<{ id: string; name: string }>;
   isSubmitting?: boolean;
 }
 
-const FREQUENCY_OPTIONS: FormSelectOption[] = [
-  { label: "Daily", value: "daily" },
-  { label: "Weekly", value: "weekly" },
-  { label: "Monthly", value: "monthly" },
-  { label: "Custom", value: "custom" },
-];
-
-const PRIORITY_OPTIONS: FormSelectOption[] = [
-  { label: "None", value: "none" },
-  { label: "Low", value: "low" },
-  { label: "Medium", value: "medium" },
-  { label: "High", value: "high" },
+const PRIORITY_OPTIONS = [
+  { value: "none", label: "None" },
+  { value: "low", label: "Low" },
+  { value: "medium", label: "Medium" },
+  { value: "high", label: "High" },
 ];
 
 export function PlanFormDialog({
@@ -72,79 +67,258 @@ export function PlanFormDialog({
   onOpenChange,
   plan,
   onSubmit,
-  assets,
-  users,
+  assets = [],
+  users = [],
   isSubmitting = false,
 }: PlanFormDialogProps) {
   const isEditing = Boolean(plan);
   const [formErrorBanner, setFormErrorBanner] = useState<string | null>(null);
+  const isSubmittingRef = useRef<boolean>(false);
+
+  const getActiveSiteTimezone = useSiteStore(
+    (state) => state.getActiveSiteTimezone
+  );
+  const siteTimezone = getActiveSiteTimezone() || "America/Detroit";
+
+  // Initial snapshot for edit-diffing
+  const [initialSnapshot, setInitialSnapshot] = useState<PlanFormValues | null>(
+    null
+  );
 
   const {
     register,
     handleSubmit,
     control,
     reset,
+    watch,
+    setValue,
     formState: { errors },
   } = useForm<PlanFormValues>({
     resolver: zodResolver(planSchema),
     defaultValues: {
       title: "",
       description: "",
-      frequency: "monthly",
-      intervalDays: null,
+      priority: "medium",
       assetId: null,
       assignedToUserId: null,
-      priority: "medium",
+      scheduleUnit: "day",
+      scheduleInterval: 1,
+      scheduleByWeekday: ["MO"],
+      scheduleMonthlyMode: "sameDay",
+      startDate: "",
+      startTime: "08:00",
+      timezone: siteTimezone,
+      endsMode: "never",
+      endsDate: "",
+      maxRuns: null,
+      dueAmount: 7,
+      dueUnit: "days",
+      skipIfOpen: false,
+      isLegacyPlan: false,
     },
   });
 
-  // Populate form on edit or reset on create
+  // Calculate default values based on whether creating or editing
   useEffect(() => {
-    if (open) {
-      if (plan) {
-        reset({
+    if (!open) return;
+
+    if (plan) {
+      const isLegacy = plan.schedule === null;
+      let values: PlanFormValues;
+
+      if (!isLegacy && plan.schedule) {
+        const sch = plan.schedule;
+        const planTz = sch.timezone || siteTimezone;
+        const dueHours = plan.dueInHours ?? 168;
+
+        values = {
           title: plan.title,
           description: plan.description || "",
-          frequency: plan.frequency,
-          intervalDays: plan.intervalDays,
-          assetId: plan.assetId,
-          assignedToUserId: plan.assignedToUserId,
           priority: plan.priority,
-        });
+          assetId: plan.assetId || null,
+          assignedToUserId: plan.assignedToUserId || null,
+          scheduleUnit: sch.unit,
+          scheduleInterval: sch.interval,
+          scheduleByWeekday: (sch.byWeekday || []) as Array<
+            "MO" | "TU" | "WE" | "TH" | "FR" | "SA" | "SU"
+          >,
+          scheduleMonthlyMode: sch.monthlyMode || "sameDay",
+          startDate: getZoneDateStr(sch.startAt, planTz),
+          startTime: getZoneTimeStr(sch.startAt, planTz),
+          timezone: planTz,
+          endsMode: sch.maxRuns
+            ? "after_runs"
+            : sch.endsAt
+            ? "on_date"
+            : "never",
+          endsDate: sch.endsAt ? getZoneDateStr(sch.endsAt, planTz) : "",
+          maxRuns: sch.maxRuns ?? null,
+          dueAmount: dueHours % 24 === 0 ? dueHours / 24 : dueHours,
+          dueUnit: dueHours % 24 === 0 ? "days" : "hours",
+          skipIfOpen: Boolean(plan.skipIfOpen),
+          isLegacyPlan: false,
+        };
       } else {
-        reset({
-          title: "",
-          description: "",
-          frequency: "monthly",
-          intervalDays: null,
-          assetId: null,
-          assignedToUserId: null,
-          priority: "medium",
-        });
+        // Legacy row prefill
+        const baseDate = plan.nextRunAt ? new Date(plan.nextRunAt) : new Date();
+        const dueHours = plan.dueInHours ?? 168;
+
+        let unit: "day" | "week" | "month" = "day";
+        let interval = 1;
+
+        if (plan.frequency === "daily") {
+          unit = "day";
+          interval = 1;
+        } else if (plan.frequency === "weekly") {
+          unit = "week";
+          interval = 1;
+        } else if (plan.frequency === "monthly") {
+          unit = "month";
+          interval = 1;
+        } else if (plan.frequency === "custom") {
+          unit = "day";
+          interval = plan.intervalDays || 1;
+        }
+
+        const weekday = getWeekdayCodeFromIso(baseDate, siteTimezone);
+
+        values = {
+          title: plan.title,
+          description: plan.description || "",
+          priority: plan.priority,
+          assetId: plan.assetId || null,
+          assignedToUserId: plan.assignedToUserId || null,
+          scheduleUnit: unit,
+          scheduleInterval: interval,
+          scheduleByWeekday: [weekday],
+          scheduleMonthlyMode: "sameDay",
+          startDate: getZoneDateStr(baseDate, siteTimezone),
+          startTime: getZoneTimeStr(baseDate, siteTimezone),
+          timezone: siteTimezone,
+          endsMode: "never",
+          endsDate: "",
+          maxRuns: null,
+          dueAmount: dueHours % 24 === 0 ? dueHours / 24 : dueHours,
+          dueUnit: dueHours % 24 === 0 ? "days" : "hours",
+          skipIfOpen: Boolean(plan.skipIfOpen),
+          isLegacyPlan: true,
+        };
       }
+
+      reset(values);
+      setInitialSnapshot(values);
+    } else {
+      // New plan creation defaults
+      const tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+
+      const weekday = getWeekdayCodeFromIso(tomorrow, siteTimezone);
+      const values: PlanFormValues = {
+        title: "",
+        description: "",
+        priority: "medium",
+        assetId: null,
+        assignedToUserId: null,
+        scheduleUnit: "day",
+        scheduleInterval: 1,
+        scheduleByWeekday: [weekday],
+        scheduleMonthlyMode: "sameDay",
+        startDate: getZoneDateStr(tomorrow, siteTimezone),
+        startTime: "08:00",
+        timezone: siteTimezone,
+        endsMode: "never",
+        endsDate: "",
+        maxRuns: null,
+        dueAmount: 7,
+        dueUnit: "days",
+        skipIfOpen: false,
+        isLegacyPlan: false,
+      };
+
+      reset(values);
+      setInitialSnapshot(null);
     }
-  }, [open, plan, reset]);
+  }, [open, plan, reset, siteTimezone]);
 
-  const watchedFrequency = (useWatch({ control, name: "frequency" }) || "monthly") as PmFrequency;
-  const watchedInterval = useWatch({ control, name: "intervalDays" });
+  const watchedUnit = watch("scheduleUnit");
+  const watchedInterval = watch("scheduleInterval");
+  const watchedByWeekday = watch("scheduleByWeekday");
+  const watchedMonthlyMode = watch("scheduleMonthlyMode");
+  const watchedStartDate = watch("startDate");
+  const watchedStartTime = watch("startTime");
+  const watchedTimezone = watch("timezone") || siteTimezone;
+  const watchedEndsMode = watch("endsMode");
+  const watchedEndsDate = watch("endsDate");
+  const watchedMaxRuns = watch("maxRuns");
 
-  const scheduleDiffers = Boolean(
-    isEditing &&
-    plan &&
-    (watchedFrequency !== plan.frequency ||
-      (watchedFrequency === "custom" && Number(watchedInterval || 0) !== Number(plan.intervalDays || 0)))
-  );
+  // Validate draft schedule state for real-time preview
+  const isScheduleDraftValid = useMemo(() => {
+    if (!watchedStartDate || !watchedStartTime) return false;
+    const interval = Number(watchedInterval);
+    if (!interval || isNaN(interval) || interval < 1) return false;
 
-  const newNextRunDate = React.useMemo(() => {
-    if (!scheduleDiffers) return null;
-    const runs = computeNextRuns({
-      frequency: watchedFrequency,
-      intervalDays: watchedFrequency === "custom" ? Number(watchedInterval) : undefined,
-      baseDate: new Date(),
-      count: 1,
-    });
-    return runs[0] ? formatDate(runs[0]) : null;
-  }, [scheduleDiffers, watchedFrequency, watchedInterval]);
+    if (watchedUnit === "week" && (!watchedByWeekday || watchedByWeekday.length === 0)) {
+      return false;
+    }
+    if (watchedEndsMode === "on_date") {
+      if (!watchedEndsDate || watchedEndsDate <= watchedStartDate) return false;
+    }
+    if (watchedEndsMode === "after_runs") {
+      const runs = Number(watchedMaxRuns);
+      if (!runs || isNaN(runs) || runs < 1 || runs > 1000) return false;
+    }
+    return true;
+  }, [
+    watchedStartDate,
+    watchedStartTime,
+    watchedInterval,
+    watchedUnit,
+    watchedByWeekday,
+    watchedEndsMode,
+    watchedEndsDate,
+    watchedMaxRuns,
+  ]);
+
+  // Construct draft schedule object for SchedulePreview
+  const currentScheduleDraft = useMemo<PmScheduleDto | null>(() => {
+    if (!isScheduleDraftValid) return null;
+    try {
+      const startAt = toInstant(watchedStartDate, watchedStartTime, watchedTimezone);
+      const endsAt =
+        watchedEndsMode === "on_date" && watchedEndsDate
+          ? toInstant(watchedEndsDate, watchedStartTime, watchedTimezone)
+          : undefined;
+      const maxRuns =
+        watchedEndsMode === "after_runs" && watchedMaxRuns
+          ? Number(watchedMaxRuns)
+          : undefined;
+
+      return {
+        unit: watchedUnit,
+        interval: Number(watchedInterval),
+        startAt,
+        timezone: watchedTimezone,
+        byWeekday: watchedUnit === "week" ? watchedByWeekday : undefined,
+        monthlyMode: watchedUnit === "month" ? watchedMonthlyMode : undefined,
+        endsAt,
+        maxRuns,
+      };
+    } catch {
+      return null;
+    }
+  }, [
+    isScheduleDraftValid,
+    watchedStartDate,
+    watchedStartTime,
+    watchedTimezone,
+    watchedEndsMode,
+    watchedEndsDate,
+    watchedMaxRuns,
+    watchedUnit,
+    watchedInterval,
+    watchedByWeekday,
+    watchedMonthlyMode,
+  ]);
 
   const handleOpenChange = (nextOpen: boolean) => {
     setFormErrorBanner(null);
@@ -152,12 +326,19 @@ export function PlanFormDialog({
   };
 
   const onValid = async (data: PlanFormValues) => {
+    if (isSubmittingRef.current) return;
+    isSubmittingRef.current = true;
     setFormErrorBanner(null);
+
     try {
-      if (isEditing && plan) {
+      const totalDueHours =
+        data.dueAmount * (data.dueUnit === "days" ? 24 : 1);
+
+      if (isEditing && plan && initialSnapshot) {
         const changes: UpdatePlanInput = {};
         let hasChanges = false;
 
+        // 1. Text & enum fields
         const newTitle = data.title.trim();
         if (newTitle !== plan.title) {
           changes.title = newTitle;
@@ -168,20 +349,6 @@ export function PlanFormDialog({
         const oldDesc = (plan.description || "").trim();
         if (newDesc !== oldDesc) {
           changes.description = newDesc || undefined;
-          hasChanges = true;
-        }
-
-        const newFreq = data.frequency;
-        const newInterval = newFreq === "custom" && data.intervalDays ? Number(data.intervalDays) : null;
-        const oldFreq = plan.frequency;
-        const oldInterval = oldFreq === "custom" && plan.intervalDays ? Number(plan.intervalDays) : null;
-
-        const scheduleChanged = newFreq !== oldFreq || newInterval !== oldInterval;
-        if (scheduleChanged) {
-          changes.frequency = newFreq;
-          if (newFreq === "custom") {
-            changes.intervalDays = newInterval;
-          }
           hasChanges = true;
         }
 
@@ -204,6 +371,75 @@ export function PlanFormDialog({
           hasChanges = true;
         }
 
+        // 2. Schedule change detection
+        const scheduleChanged =
+          data.scheduleUnit !== initialSnapshot.scheduleUnit ||
+          Number(data.scheduleInterval) !== Number(initialSnapshot.scheduleInterval) ||
+          (data.scheduleUnit === "week" &&
+            JSON.stringify([...(data.scheduleByWeekday || [])].sort()) !==
+              JSON.stringify([...(initialSnapshot.scheduleByWeekday || [])].sort())) ||
+          (data.scheduleUnit === "month" &&
+            data.scheduleMonthlyMode !== initialSnapshot.scheduleMonthlyMode) ||
+          data.startDate !== initialSnapshot.startDate ||
+          data.startTime !== initialSnapshot.startTime ||
+          data.timezone !== initialSnapshot.timezone ||
+          data.endsMode !== initialSnapshot.endsMode ||
+          (data.endsMode === "on_date" && data.endsDate !== initialSnapshot.endsDate) ||
+          (data.endsMode === "after_runs" &&
+            Number(data.maxRuns) !== Number(initialSnapshot.maxRuns));
+
+        if (scheduleChanged) {
+          let startAt: string;
+          // If legacy plan and start date/time were unchanged, preserve plan.nextRunAt
+          if (
+            initialSnapshot.isLegacyPlan &&
+            data.startDate === initialSnapshot.startDate &&
+            data.startTime === initialSnapshot.startTime &&
+            plan.nextRunAt
+          ) {
+            startAt = plan.nextRunAt;
+          } else {
+            startAt = toInstant(data.startDate, data.startTime, data.timezone);
+          }
+
+          const endsAt =
+            data.endsMode === "on_date" && data.endsDate
+              ? toInstant(data.endsDate, data.startTime, data.timezone)
+              : undefined;
+          const maxRuns =
+            data.endsMode === "after_runs" && data.maxRuns
+              ? Number(data.maxRuns)
+              : undefined;
+
+          changes.schedule = {
+            unit: data.scheduleUnit,
+            interval: Number(data.scheduleInterval),
+            startAt,
+            timezone: data.timezone,
+            ...(data.scheduleUnit === "week" ? { byWeekday: data.scheduleByWeekday } : {}),
+            ...(data.scheduleUnit === "month"
+              ? { monthlyMode: data.scheduleMonthlyMode }
+              : {}),
+            ...(endsAt ? { endsAt } : {}),
+            ...(maxRuns ? { maxRuns } : {}),
+          };
+          hasChanges = true;
+        }
+
+        // 3. dueInHours & skipIfOpen
+        const oldDueHours = plan.dueInHours ?? 168;
+        if (totalDueHours !== oldDueHours) {
+          changes.dueInHours = totalDueHours;
+          hasChanges = true;
+        }
+
+        const oldSkipIfOpen = Boolean(plan.skipIfOpen);
+        if (Boolean(data.skipIfOpen) !== oldSkipIfOpen) {
+          changes.skipIfOpen = Boolean(data.skipIfOpen);
+          hasChanges = true;
+        }
+
+        // If no fields changed, close cleanly without API call
         if (!hasChanges) {
           onOpenChange(false);
           return;
@@ -212,32 +448,67 @@ export function PlanFormDialog({
         await onSubmit(changes);
         onOpenChange(false);
       } else {
+        // Create new plan
+        const startAt = toInstant(data.startDate, data.startTime, data.timezone);
+        const endsAt =
+          data.endsMode === "on_date" && data.endsDate
+            ? toInstant(data.endsDate, data.startTime, data.timezone)
+            : undefined;
+        const maxRuns =
+          data.endsMode === "after_runs" && data.maxRuns
+            ? Number(data.maxRuns)
+            : undefined;
+
+        const schedule: PmScheduleDto = {
+          unit: data.scheduleUnit,
+          interval: Number(data.scheduleInterval),
+          startAt,
+          timezone: data.timezone,
+          ...(data.scheduleUnit === "week" ? { byWeekday: data.scheduleByWeekday } : {}),
+          ...(data.scheduleUnit === "month"
+            ? { monthlyMode: data.scheduleMonthlyMode }
+            : {}),
+          ...(endsAt ? { endsAt } : {}),
+          ...(maxRuns ? { maxRuns } : {}),
+        };
+
         await onSubmit({
           title: data.title.trim(),
           description: data.description?.trim() || undefined,
-          frequency: data.frequency,
-          intervalDays: data.frequency === "custom" && data.intervalDays ? Number(data.intervalDays) : undefined,
+          priority: (data.priority || "medium") as PmPriority,
           assetId: data.assetId || undefined,
           assignedToUserId: data.assignedToUserId || undefined,
-          priority: (data.priority || "medium") as PmPriority,
+          schedule,
+          dueInHours: totalDueHours,
+          skipIfOpen: Boolean(data.skipIfOpen),
         });
         onOpenChange(false);
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Submission failed";
       setFormErrorBanner(msg);
+    } finally {
+      isSubmittingRef.current = false;
     }
   };
 
-  const onInvalid = () => {
-    setFormErrorBanner("Please correct the highlighted fields before saving.");
+  const onInvalid = (formErrors: Record<string, { message?: string }>) => {
+    const errorKeys = Object.keys(formErrors);
+    if (errorKeys.length > 0) {
+      const firstMsg = formErrors[errorKeys[0]]?.message;
+      setFormErrorBanner(
+        firstMsg || "Please correct the highlighted fields before saving."
+      );
+    } else {
+      setFormErrorBanner("Please correct the highlighted fields before saving.");
+    }
   };
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <div className="flex items-center gap-2 text-primary">
+          <div className="flex items-center gap-2 text-section-work-fg">
             <CalendarCheck className="size-5" />
             <DialogTitle>
               {isEditing ? "Edit maintenance plan" : "New maintenance plan"}
@@ -245,7 +516,7 @@ export function PlanFormDialog({
           </div>
           <DialogDescription>
             {isEditing
-              ? "Update the schedule and assignment for this recurring maintenance plan."
+              ? "Update the schedule, due window, and assignment for this maintenance plan."
               : "Create a recurring plan to automatically generate scheduled work orders."}
           </DialogDescription>
         </DialogHeader>
@@ -260,10 +531,14 @@ export function PlanFormDialog({
           </div>
         )}
 
-        <form onSubmit={handleSubmit(onValid, onInvalid)} className="space-y-4 pt-1">
+        <form
+          noValidate
+          onSubmit={handleSubmit(onValid, onInvalid)}
+          className="space-y-4 pt-1"
+        >
           {/* Plan Title */}
           <div className="space-y-1.5">
-            <Label htmlFor="plan-title" className="text-xs font-medium">
+            <Label htmlFor="plan-title" className="text-xs font-medium text-foreground">
               Plan title <span className="text-danger">*</span>
             </Label>
             <Input
@@ -279,7 +554,7 @@ export function PlanFormDialog({
 
           {/* Description */}
           <div className="space-y-1.5">
-            <Label htmlFor="plan-description" className="text-xs font-medium">
+            <Label htmlFor="plan-description" className="text-xs font-medium text-foreground">
               Description
             </Label>
             <Textarea
@@ -294,79 +569,22 @@ export function PlanFormDialog({
             )}
           </div>
 
-          {/* Schedule Row: Frequency & Custom Interval */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {/* Priority */}
+          <div className="space-y-1.5">
             <Controller
-              name="frequency"
+              name="priority"
               control={control}
               render={({ field }) => (
                 <FormSelect
-                  label="Frequency"
-                  required
-                  options={FREQUENCY_OPTIONS}
+                  label="Priority"
+                  options={PRIORITY_OPTIONS}
                   value={field.value}
                   onValueChange={field.onChange}
-                  error={errors.frequency?.message}
+                  error={errors.priority?.message}
                 />
               )}
             />
-
-            {watchedFrequency === "custom" ? (
-              <div className="space-y-1.5">
-                <Label htmlFor="plan-interval" className="text-xs font-medium">
-                  Every N days (1–365) <span className="text-danger">*</span>
-                </Label>
-                <Input
-                  id="plan-interval"
-                  type="number"
-                  min={1}
-                  max={365}
-                  placeholder="e.g. 10"
-                  {...register("intervalDays", { valueAsNumber: true })}
-                  aria-invalid={Boolean(errors.intervalDays)}
-                />
-                <p className="text-[11px] text-muted-foreground">
-                  Daily, weekly and monthly plans ignore the interval.
-                </p>
-                {errors.intervalDays && (
-                  <p className="text-xs text-danger">{errors.intervalDays.message}</p>
-                )}
-              </div>
-            ) : (
-              <Controller
-                name="priority"
-                control={control}
-                render={({ field }) => (
-                  <FormSelect
-                    label="Priority"
-                    options={PRIORITY_OPTIONS}
-                    value={field.value}
-                    onValueChange={field.onChange}
-                    error={errors.priority?.message}
-                  />
-                )}
-              />
-            )}
           </div>
-
-          {/* If Custom was selected, Priority goes on its own row */}
-          {watchedFrequency === "custom" && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Controller
-                name="priority"
-                control={control}
-                render={({ field }) => (
-                  <FormSelect
-                    label="Priority"
-                    options={PRIORITY_OPTIONS}
-                    value={field.value}
-                    onValueChange={field.onChange}
-                    error={errors.priority?.message}
-                  />
-                )}
-              />
-            </div>
-          )}
 
           {/* Asset & Assignee */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -407,52 +625,41 @@ export function PlanFormDialog({
             />
           </div>
 
-          {/* Embedded Schedule Projection Preview */}
-          <NextRunsPreview
-            frequency={watchedFrequency || "monthly"}
-            intervalDays={watchedInterval}
-            baseDate={new Date()}
-            title="Schedule projection"
-          />
+          {/* Schedule Builder (PM-2A) */}
+          <div className="pt-2 border-t border-border/80">
+            <ScheduleBuilder
+              control={control}
+              errors={errors}
+              watch={watch}
+              setValue={setValue}
+              siteTimezone={siteTimezone}
+              isLegacyPlan={initialSnapshot?.isLegacyPlan}
+            />
+          </div>
 
-          {/* Explanatory Context Note */}
-          {isEditing ? (
-            scheduleDiffers && (
-              <div className="p-2.5 rounded bg-muted/20 border border-border/60 text-xs text-muted-foreground leading-relaxed space-y-0.5">
-                <p>Changing the schedule restarts the next run from today.</p>
-                {newNextRunDate && (
-                  <p className="font-medium text-foreground">
-                    New next run: <span className="font-mono tabular-nums">{newNextRunDate}</span>
-                  </p>
-                )}
-              </div>
-            )
-          ) : (
-            <div className="p-2.5 rounded bg-muted/20 border border-border/60 text-xs text-muted-foreground leading-relaxed">
-              <p>The first work order is created on the next run date, not immediately.</p>
-            </div>
-          )}
+          {/* Server-calculated Occurrence Preview */}
+          <div className="pt-1">
+            <SchedulePreview
+              schedule={currentScheduleDraft}
+              planTimezone={watchedTimezone}
+              isValid={isScheduleDraftValid}
+            />
+          </div>
 
-          <DialogFooter className="gap-2 sm:gap-0 pt-2">
+          <DialogFooter className="pt-3 gap-2">
             <Button
               type="button"
               variant="outline"
-              onClick={() => onOpenChange(false)}
-              disabled={isSubmitting}
+              onClick={() => handleOpenChange(false)}
             >
               Cancel
             </Button>
             <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="mr-2 size-4 animate-spin" />
-                  Saving…
-                </>
-              ) : isEditing ? (
-                "Save changes"
-              ) : (
-                "Create plan"
-              )}
+              {isSubmitting
+                ? "Saving…"
+                : isEditing
+                ? "Save changes"
+                : "Create plan"}
             </Button>
           </DialogFooter>
         </form>

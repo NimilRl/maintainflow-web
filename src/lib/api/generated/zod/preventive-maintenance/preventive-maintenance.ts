@@ -12,14 +12,33 @@ export const PreventiveMaintenanceControllerGetJobsStatusResponse = zod.unknown(
 
 export const preventiveMaintenanceControllerCreateBodyIntervalDaysMax = 365;
 
+export const preventiveMaintenanceControllerCreateBodyScheduleOneIntervalMax = 720;
 
+export const preventiveMaintenanceControllerCreateBodyScheduleOneMaxRunsMax = 1000;
+
+export const preventiveMaintenanceControllerCreateBodyDueInHoursDefault = 168;
+export const preventiveMaintenanceControllerCreateBodyDueInHoursMax = 8760;
+
+export const preventiveMaintenanceControllerCreateBodySkipIfOpenDefault = false;
 
 export const PreventiveMaintenanceControllerCreateBody = zod.object({
   "title": zod.string(),
   "description": zod.string().optional(),
   "assetId": zod.string().optional(),
-  "frequency": zod.enum(['daily', 'weekly', 'monthly', 'custom']),
-  "intervalDays": zod.number().min(1).max(preventiveMaintenanceControllerCreateBodyIntervalDaysMax).optional().describe('Required for frequency === \'custom\'; ignored otherwise'),
+  "frequency": zod.enum(['daily', 'weekly', 'monthly', 'custom']).optional().describe('Legacy schedule selector. Required unless `schedule` is supplied.'),
+  "intervalDays": zod.number().min(1).max(preventiveMaintenanceControllerCreateBodyIntervalDaysMax).optional().describe('Required for frequency === \'custom\' on a legacy plan; ignored when `schedule` is supplied'),
+  "schedule": zod.object({
+  "unit": zod.enum(['hour', 'day', 'week', 'month', 'year']).describe('The calendar unit the interval steps in'),
+  "interval": zod.number().min(1).max(preventiveMaintenanceControllerCreateBodyScheduleOneIntervalMax).describe('Units between occurrences. The allowed range depends on unit: hour 1-720, day 1-365, week 1-52, month 1-24, year 1-10'),
+  "byWeekday": zod.array(zod.enum(['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'])).optional().describe('Weekdays to run on; only valid when unit is \'week\'. Defaults to the weekday of startAt in the plan\'s timezone.'),
+  "monthlyMode": zod.enum(['sameDay', 'lastDay']).optional().describe('Monthly anchoring; only valid when unit is \'month\'. \'sameDay\' keeps the day-of-month, clamped to short months; \'lastDay\' uses the last day of the month. Defaults to \'sameDay\'.'),
+  "startAt": zod.string().describe('ISO 8601 instant the schedule is anchored to'),
+  "timezone": zod.string().optional().describe('IANA timezone the calendar steps are taken in. Defaults to the active site\'s timezone.'),
+  "endsAt": zod.string().optional().describe('ISO 8601 instant after which no occurrence is generated'),
+  "maxRuns": zod.number().min(1).max(preventiveMaintenanceControllerCreateBodyScheduleOneMaxRunsMax).optional().describe('Total number of occurrences to ever generate')
+}).optional().describe('Flexible recurrence rule. When present it supersedes frequency/intervalDays.'),
+  "dueInHours": zod.number().min(1).max(preventiveMaintenanceControllerCreateBodyDueInHoursMax).default(preventiveMaintenanceControllerCreateBodyDueInHoursDefault).describe('Hours after an occurrence that the generated Work Order is due'),
+  "skipIfOpen": zod.boolean().default(preventiveMaintenanceControllerCreateBodySkipIfOpenDefault).describe('Skip generating a Work Order while a previous one for this plan is still unfinished'),
   "assignedToUserId": zod.string().optional(),
   "priority": zod.enum(['none', 'low', 'medium', 'high']).optional()
 })
@@ -30,6 +49,33 @@ export const PreventiveMaintenanceControllerFindAllResponseItem = zod.looseObjec
 
 })
 export const PreventiveMaintenanceControllerFindAllResponse = zod.array(PreventiveMaintenanceControllerFindAllResponseItem)
+
+export const preventiveMaintenanceControllerPreviewBodyScheduleIntervalMax = 720;
+
+export const preventiveMaintenanceControllerPreviewBodyScheduleMaxRunsMax = 1000;
+
+export const preventiveMaintenanceControllerPreviewBodyCountMax = 20;
+
+
+
+export const PreventiveMaintenanceControllerPreviewBody = zod.object({
+  "schedule": zod.object({
+  "unit": zod.enum(['hour', 'day', 'week', 'month', 'year']).describe('The calendar unit the interval steps in'),
+  "interval": zod.number().min(1).max(preventiveMaintenanceControllerPreviewBodyScheduleIntervalMax).describe('Units between occurrences. The allowed range depends on unit: hour 1-720, day 1-365, week 1-52, month 1-24, year 1-10'),
+  "byWeekday": zod.array(zod.enum(['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'])).optional().describe('Weekdays to run on; only valid when unit is \'week\'. Defaults to the weekday of startAt in the plan\'s timezone.'),
+  "monthlyMode": zod.enum(['sameDay', 'lastDay']).optional().describe('Monthly anchoring; only valid when unit is \'month\'. \'sameDay\' keeps the day-of-month, clamped to short months; \'lastDay\' uses the last day of the month. Defaults to \'sameDay\'.'),
+  "startAt": zod.string().describe('ISO 8601 instant the schedule is anchored to'),
+  "timezone": zod.string().optional().describe('IANA timezone the calendar steps are taken in. Defaults to the active site\'s timezone.'),
+  "endsAt": zod.string().optional().describe('ISO 8601 instant after which no occurrence is generated'),
+  "maxRuns": zod.number().min(1).max(preventiveMaintenanceControllerPreviewBodyScheduleMaxRunsMax).optional().describe('Total number of occurrences to ever generate')
+}),
+  "count": zod.number().min(1).max(preventiveMaintenanceControllerPreviewBodyCountMax).describe('How many occurrences to return'),
+  "from": zod.string().optional().describe('ISO 8601 instant to preview from. Defaults to now.')
+})
+
+export const PreventiveMaintenanceControllerPreviewResponse = zod.object({
+  "occurrences": zod.array(zod.string()).describe('ISO 8601 occurrence instants')
+})
 
 export const PreventiveMaintenanceControllerToggleActiveParams = zod.object({
   "id": zod.string()
@@ -43,14 +89,33 @@ export const PreventiveMaintenanceControllerUpdateParams = zod.object({
 
 export const preventiveMaintenanceControllerUpdateBodyIntervalDaysMax = 365;
 
+export const preventiveMaintenanceControllerUpdateBodyScheduleOneIntervalMax = 720;
 
+export const preventiveMaintenanceControllerUpdateBodyScheduleOneMaxRunsMax = 1000;
+
+export const preventiveMaintenanceControllerUpdateBodyDueInHoursDefault = 168;
+export const preventiveMaintenanceControllerUpdateBodyDueInHoursMax = 8760;
+
+export const preventiveMaintenanceControllerUpdateBodySkipIfOpenDefault = false;
 
 export const PreventiveMaintenanceControllerUpdateBody = zod.object({
   "title": zod.string().optional(),
   "description": zod.string().optional(),
   "assetId": zod.string().optional(),
-  "frequency": zod.enum(['daily', 'weekly', 'monthly', 'custom']).optional(),
-  "intervalDays": zod.number().min(1).max(preventiveMaintenanceControllerUpdateBodyIntervalDaysMax).optional().describe('Required for frequency === \'custom\'; ignored otherwise'),
+  "frequency": zod.enum(['daily', 'weekly', 'monthly', 'custom']).optional().describe('Legacy schedule selector. Required unless `schedule` is supplied.'),
+  "intervalDays": zod.number().min(1).max(preventiveMaintenanceControllerUpdateBodyIntervalDaysMax).optional().describe('Required for frequency === \'custom\' on a legacy plan; ignored when `schedule` is supplied'),
+  "schedule": zod.object({
+  "unit": zod.enum(['hour', 'day', 'week', 'month', 'year']).describe('The calendar unit the interval steps in'),
+  "interval": zod.number().min(1).max(preventiveMaintenanceControllerUpdateBodyScheduleOneIntervalMax).describe('Units between occurrences. The allowed range depends on unit: hour 1-720, day 1-365, week 1-52, month 1-24, year 1-10'),
+  "byWeekday": zod.array(zod.enum(['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'])).optional().describe('Weekdays to run on; only valid when unit is \'week\'. Defaults to the weekday of startAt in the plan\'s timezone.'),
+  "monthlyMode": zod.enum(['sameDay', 'lastDay']).optional().describe('Monthly anchoring; only valid when unit is \'month\'. \'sameDay\' keeps the day-of-month, clamped to short months; \'lastDay\' uses the last day of the month. Defaults to \'sameDay\'.'),
+  "startAt": zod.string().describe('ISO 8601 instant the schedule is anchored to'),
+  "timezone": zod.string().optional().describe('IANA timezone the calendar steps are taken in. Defaults to the active site\'s timezone.'),
+  "endsAt": zod.string().optional().describe('ISO 8601 instant after which no occurrence is generated'),
+  "maxRuns": zod.number().min(1).max(preventiveMaintenanceControllerUpdateBodyScheduleOneMaxRunsMax).optional().describe('Total number of occurrences to ever generate')
+}).optional().describe('Flexible recurrence rule. When present it supersedes frequency/intervalDays.'),
+  "dueInHours": zod.number().min(1).max(preventiveMaintenanceControllerUpdateBodyDueInHoursMax).default(preventiveMaintenanceControllerUpdateBodyDueInHoursDefault).describe('Hours after an occurrence that the generated Work Order is due'),
+  "skipIfOpen": zod.boolean().default(preventiveMaintenanceControllerUpdateBodySkipIfOpenDefault).describe('Skip generating a Work Order while a previous one for this plan is still unfinished'),
   "assignedToUserId": zod.string().optional(),
   "priority": zod.enum(['none', 'low', 'medium', 'high']).optional()
 })

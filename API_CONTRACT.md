@@ -161,3 +161,10 @@ Generate the typed client from the live spec so it always matches the backend:
 - **Generated Work Orders**: title `"[PM] <title>"`, `dueDate` +7 days, priority and asset and assignee copied, `workType` `"preventive"`, linked by `pmId`.
 - **Permissions**: PM routes currently use `work_orders.read` / `work_orders.create` (no separate PM permission yet). Backend commit `a0a57b2` (branch `feat/pm-fixes`), 2026-10-02.
 - **List Plan Work Orders**: `GET /api/v1/work-orders?pmId=<uuid>` lists a plan's generated work orders.
+- **Flexible Schedule (PM-2A)**:
+  - PM plans accept `schedule` {unit: hour|day|week|month|year, interval (hour 1-720, day 1-365, week 1-52, month 1-24, year 1-10), byWeekday? [MO..SU] (week only), monthlyMode? sameDay|lastDay (month only), startAt (ISO instant), timezone? (IANA; default: the site's), endsAt?, maxRuns? 1-1000}, plus `dueInHours` (1-8760, default 168) and `skipIfOpen` (boolean).
+  - A `schedule` supersedes `frequency`/`intervalDays`; `schedule: null` represents a legacy plan (old rules unchanged).
+  - Every occurrence is computed from `startAt` (no drift); day/week/month/year steps are calendar steps in the plan's timezone (the local clock time survives clock changes); hour steps are exact elapsed hours; monthly sameDay clamps short months (Jan 31 -> Feb 28 -> Mar 31); missed runs are SKIPPED (no flood); the scan runs about every 15 min.
+  - Preview endpoint: `POST /api/v1/preventive-maintenance/preview` with `{ schedule, count 1-20, from? }` returns `{ occurrences: ISO[] }` (computed by the server; no persistence).
+  - List rows include `schedule`, `dueInHours`, `skipIfOpen`, `runsCount`.
+

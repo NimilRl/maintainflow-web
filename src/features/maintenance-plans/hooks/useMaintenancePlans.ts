@@ -53,15 +53,18 @@ export function useMaintenancePlans() {
     try {
       const payload: CreatePmDto = {
         title: input.title.trim(),
-        frequency: input.frequency as CreatePmDtoFrequency,
         description: input.description?.trim() || undefined,
-        intervalDays:
-          input.frequency === "custom" && input.intervalDays
-            ? Number(input.intervalDays)
-            : undefined,
         assetId: input.assetId || undefined,
         assignedToUserId: input.assignedToUserId || undefined,
         priority: (input.priority || "medium") as unknown as CreatePmDtoPriority,
+        schedule: input.schedule,
+        dueInHours: input.dueInHours,
+        skipIfOpen: input.skipIfOpen,
+        frequency: input.schedule ? undefined : (input.frequency as CreatePmDtoFrequency),
+        intervalDays:
+          !input.schedule && input.frequency === "custom" && input.intervalDays
+            ? Number(input.intervalDays)
+            : undefined,
       };
 
       const result = await createMutation.mutateAsync({ data: payload });
@@ -82,18 +85,34 @@ export function useMaintenancePlans() {
     try {
       const payload: UpdatePmDto = {
         title: input.title !== undefined ? input.title.trim() : undefined,
-        frequency: input.frequency ? (input.frequency as UpdatePmDtoFrequency) : undefined,
-        description: input.description !== undefined ? input.description.trim() || undefined : undefined,
-        intervalDays:
-          input.intervalDays !== undefined
-            ? input.intervalDays !== null ? Number(input.intervalDays) : undefined
+        description:
+          input.description !== undefined
+            ? input.description.trim() || undefined
             : undefined,
-        assetId: input.assetId !== undefined ? (input.assetId as unknown as string) : undefined,
+        assetId:
+          input.assetId !== undefined
+            ? (input.assetId as unknown as string)
+            : undefined,
         assignedToUserId:
           input.assignedToUserId !== undefined
             ? (input.assignedToUserId as unknown as string)
             : undefined,
-        priority: input.priority ? (input.priority as unknown as UpdatePmDtoPriority) : undefined,
+        priority: input.priority
+          ? (input.priority as unknown as UpdatePmDtoPriority)
+          : undefined,
+        schedule: input.schedule,
+        dueInHours: input.dueInHours !== undefined ? input.dueInHours : undefined,
+        skipIfOpen:
+          input.skipIfOpen !== undefined ? input.skipIfOpen : undefined,
+        frequency: input.frequency
+          ? (input.frequency as UpdatePmDtoFrequency)
+          : undefined,
+        intervalDays:
+          input.intervalDays !== undefined
+            ? input.intervalDays !== null
+              ? Number(input.intervalDays)
+              : undefined
+            : undefined,
       };
 
       const result = await updateMutation.mutateAsync({ id, data: payload });

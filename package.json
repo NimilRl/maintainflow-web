@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.8.0",
+    "@date-fns/tz": "^1.5.0",
     "@hookform/resolvers": "^5.9.1",
     "@tanstack/react-query": "^5.103.1",
     "class-variance-authority": "^0.7.1",
@@ -45,6 +46,7 @@
     "orval": "^8.35.0",
     "playwright": "^1.63.0",
     "tailwindcss": "^4",
+    "tsx": "^4.23.15",
     "typescript": "^5"
   },
   "packageManager": "pnpm@12.4.1"

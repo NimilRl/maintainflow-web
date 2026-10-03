@@ -27,6 +27,8 @@ import type {
 import type {
   CreatePmDto,
   PreventiveMaintenanceControllerFindAll200Item,
+  PreviewScheduleDto,
+  PreviewScheduleResponseDto,
   UpdatePmDto
 } from '../model';
 
@@ -357,7 +359,100 @@ export function usePreventiveMaintenanceControllerFindAll<TData = Awaited<Return
 
 
 
-export type preventiveMaintenanceControllerToggleActiveResponse200 = {
+export type preventiveMaintenanceControllerPreviewResponse200 = {
+  data: PreviewScheduleResponseDto
+  status: 200
+}
+
+export type preventiveMaintenanceControllerPreviewResponseSuccess = (preventiveMaintenanceControllerPreviewResponse200) & {
+  headers: Headers;
+};
+;
+
+export type preventiveMaintenanceControllerPreviewResponse = (preventiveMaintenanceControllerPreviewResponseSuccess)
+
+export const getPreventiveMaintenanceControllerPreviewUrl = () => {
+
+
+
+
+  return `/api/v1/preventive-maintenance/preview`
+}
+
+export const preventiveMaintenanceControllerPreview = async (previewScheduleDto: PreviewScheduleDto, options?: Parameters<typeof customInstance>[1]): Promise<preventiveMaintenanceControllerPreviewResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customInstance<preventiveMaintenanceControllerPreviewResponse>(getPreventiveMaintenanceControllerPreviewUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(previewScheduleDto)
+  }
+);}
+
+
+
+
+
+export const getPreventiveMaintenanceControllerPreviewMutationKey = () => ['preventiveMaintenanceControllerPreview'] as const;
+
+export const getPreventiveMaintenanceControllerPreviewMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof preventiveMaintenanceControllerPreview>>, TError,PreventiveMaintenanceControllerPreviewMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof preventiveMaintenanceControllerPreview>>, TError,PreventiveMaintenanceControllerPreviewMutationVariables, TContext> => {
+
+const mutationKey = getPreventiveMaintenanceControllerPreviewMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof preventiveMaintenanceControllerPreview>>, PreventiveMaintenanceControllerPreviewMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  preventiveMaintenanceControllerPreview(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PreventiveMaintenanceControllerPreviewMutationResult = NonNullable<Awaited<ReturnType<typeof preventiveMaintenanceControllerPreview>>>
+    export type PreventiveMaintenanceControllerPreviewMutationBody = PreviewScheduleDto
+    export type PreventiveMaintenanceControllerPreviewMutationError = unknown
+    export type PreventiveMaintenanceControllerPreviewMutationVariables = {data: PreviewScheduleDto}
+
+    export const usePreventiveMaintenanceControllerPreview = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof preventiveMaintenanceControllerPreview>>, TError,PreventiveMaintenanceControllerPreviewMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof preventiveMaintenanceControllerPreview>>,
+        TError,
+        PreventiveMaintenanceControllerPreviewMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPreventiveMaintenanceControllerPreviewMutationOptions(options), queryClient);
+    }
+    export type preventiveMaintenanceControllerToggleActiveResponse200 = {
   data: void
   status: 200
 }

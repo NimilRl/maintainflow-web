@@ -6,6 +6,9 @@
  * OpenAPI spec version: 1.0
  */
 
+/**
+ * Legacy schedule selector. Required unless `schedule` is supplied.
+ */
 export type CreatePmDtoFrequency = typeof CreatePmDtoFrequency[keyof typeof CreatePmDtoFrequency];
 
 

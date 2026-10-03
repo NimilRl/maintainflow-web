@@ -19,6 +19,7 @@ interface NextRunsPreviewProps {
   includeBaseDate?: boolean;
   className?: string;
   title?: string;
+  subtitle?: string;
 }
 
 export function NextRunsPreview({
@@ -28,6 +29,7 @@ export function NextRunsPreview({
   includeBaseDate = false,
   className = "",
   title = "Upcoming runs",
+  subtitle,
 }: NextRunsPreviewProps) {
   const dates = React.useMemo(() => {
     return computeNextRuns({
@@ -65,7 +67,7 @@ export function NextRunsPreview({
       </div>
 
       <p className="text-[11px] text-muted-foreground leading-relaxed">
-        Approximate: server time zone; checked about every 15 minutes.
+        {subtitle || "Approximate: server time zone; checked about every 15 minutes."}
       </p>
     </div>
   );

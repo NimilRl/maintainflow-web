@@ -30,6 +30,7 @@ import {
   type CreatePlanInput,
   type UpdatePlanInput,
 } from "@/features/maintenance-plans";
+import { formatScheduleSummary } from "@/features/maintenance-plans/scheduleSummary";
 import type { EntityOption } from "@/components/shared/EntityCombobox";
 
 export default function PlannedMaintenancePage() {
@@ -97,11 +98,19 @@ export default function PlannedMaintenancePage() {
       if (statusFilter === "paused" && plan.isActive) return false;
 
       // Frequency filter
-      if (frequencyFilter !== "all" && plan.frequency !== frequencyFilter) {
-        return false;
+      if (frequencyFilter !== "all") {
+        const unit = plan.schedule?.unit;
+        if (unit) {
+          if (frequencyFilter === "daily" && unit !== "day") return false;
+          if (frequencyFilter === "weekly" && unit !== "week") return false;
+          if (frequencyFilter === "monthly" && unit !== "month") return false;
+          if (frequencyFilter === "custom" && unit !== "hour" && unit !== "year") return false;
+        } else if (plan.frequency !== frequencyFilter) {
+          return false;
+        }
       }
 
-      // Search query across title, description, asset, and assignee
+      // Search query across title, description, asset, assignee, and schedule summary
       if (searchQuery.trim().length > 0) {
         const q = searchQuery.toLowerCase().trim();
         const matchesTitle = plan.title.toLowerCase().includes(q);
@@ -113,7 +122,19 @@ export default function PlannedMaintenancePage() {
               .toLowerCase()
               .includes(q)
         );
-        return matchesTitle || matchesDesc || matchesAsset || matchesAssignee;
+        const matchesSchedule = Boolean(
+          plan.schedule &&
+            formatScheduleSummary(plan.schedule, { compact: true })
+              .toLowerCase()
+              .includes(q)
+        );
+        return (
+          matchesTitle ||
+          matchesDesc ||
+          matchesAsset ||
+          matchesAssignee ||
+          matchesSchedule
+        );
       }
 
       return true;

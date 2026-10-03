@@ -26,8 +26,11 @@ import { Switch } from "@/components/ui/switch";
 import { PriorityBadge } from "@/features/work-orders/components/PriorityBadge";
 import { formatDate } from "@/lib/utils/formatters";
 import { NextRunsPreview } from "./NextRunsPreview";
+import { SchedulePreview } from "./SchedulePreview";
 import { GeneratedWorkOrdersTab } from "./GeneratedWorkOrdersTab";
 import type { MaintenancePlan } from "../types";
+import { formatScheduleSummary } from "../scheduleSummary";
+import { formatInZoneWithAbbr } from "../tzHelpers";
 
 export interface PlanDetailsDrawerProps {
   plan: MaintenancePlan | null;
@@ -52,14 +55,21 @@ export function PlanDetailsDrawer({
 }: PlanDetailsDrawerProps) {
   if (!plan) return null;
 
-  const scheduleLabel =
-    plan.frequency === "daily"
-      ? "Daily"
-      : plan.frequency === "weekly"
-      ? "Weekly"
-      : plan.frequency === "monthly"
-      ? "Monthly"
-      : `Every ${plan.intervalDays || 1} days`;
+  const scheduleSummaryText = plan.schedule
+    ? formatScheduleSummary(plan.schedule)
+    : plan.frequency === "daily"
+    ? "Every day"
+    : plan.frequency === "weekly"
+    ? "Every week"
+    : plan.frequency === "monthly"
+    ? "Every month"
+    : `Every ${plan.intervalDays || 1} days`;
+
+  const dueWindowText = plan.dueInHours
+    ? plan.dueInHours % 24 === 0
+      ? `${plan.dueInHours / 24} days (${plan.dueInHours} hours)`
+      : `${plan.dueInHours} hours`
+    : "7 days (default)";
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -128,15 +138,17 @@ export function PlanDetailsDrawer({
 
         <Separator />
 
-        {/* Overview — 2-column metadata */}
+        {/* Overview — metadata */}
         <div className="space-y-3">
           <h3 className="text-xs font-semibold text-muted-foreground">
             Overview
           </h3>
           <div className="grid grid-cols-2 gap-x-4 gap-y-3.5 text-xs">
-            <div>
+            <div className="col-span-2">
               <span className="block text-[11px] text-muted-foreground font-medium">Schedule</span>
-              <span className="font-medium text-foreground mt-0.5 block">{scheduleLabel}</span>
+              <span className="font-medium text-foreground mt-0.5 block leading-relaxed">
+                {scheduleSummaryText}
+              </span>
             </div>
 
             <div>
@@ -156,16 +168,39 @@ export function PlanDetailsDrawer({
             <div>
               <span className="block text-[11px] text-muted-foreground font-medium">Next run</span>
               <span className="font-mono tabular-nums text-foreground mt-0.5 block font-medium">
-                {plan.nextRunAt ? formatDate(plan.nextRunAt) : "–"}
+                {plan.nextRunAt ? formatInZoneWithAbbr(plan.nextRunAt, plan.schedule?.timezone) : "–"}
               </span>
             </div>
 
             <div>
               <span className="block text-[11px] text-muted-foreground font-medium">Last run</span>
               <span className="font-mono tabular-nums text-foreground mt-0.5 block">
-                {plan.lastRunAt ? formatDate(plan.lastRunAt) : "Never"}
+                {plan.lastRunAt ? formatInZoneWithAbbr(plan.lastRunAt, plan.schedule?.timezone) : "Never"}
               </span>
             </div>
+
+            <div>
+              <span className="block text-[11px] text-muted-foreground font-medium">Work order due after</span>
+              <span className="font-medium text-foreground mt-0.5 block">
+                {dueWindowText}
+              </span>
+            </div>
+
+            <div>
+              <span className="block text-[11px] text-muted-foreground font-medium">Skip if open</span>
+              <span className="font-medium text-foreground mt-0.5 block">
+                {plan.skipIfOpen ? "Enabled" : "Disabled"}
+              </span>
+            </div>
+
+            {plan.schedule?.maxRuns && (
+              <div>
+                <span className="block text-[11px] text-muted-foreground font-medium">Runs</span>
+                <span className="font-mono tabular-nums text-foreground mt-0.5 block font-medium">
+                  {plan.runsCount ?? 0} of {plan.schedule.maxRuns}
+                </span>
+              </div>
+            )}
 
             <div>
               <span className="block text-[11px] text-muted-foreground font-medium">Created</span>
@@ -178,18 +213,27 @@ export function PlanDetailsDrawer({
 
         <Separator />
 
-        {/* Next runs projection */}
+        {/* Schedule projection */}
         <div className="space-y-2">
           <h3 className="text-xs font-semibold text-muted-foreground">
             Schedule projection
           </h3>
-          <NextRunsPreview
-            frequency={plan.frequency}
-            intervalDays={plan.intervalDays}
-            baseDate={plan.nextRunAt || new Date()}
-            includeBaseDate={Boolean(plan.nextRunAt)}
-            title="Next 5 scheduled runs"
-          />
+          {plan.schedule ? (
+            <SchedulePreview
+              schedule={plan.schedule}
+              planTimezone={plan.schedule.timezone}
+              title="Next 5 scheduled runs"
+            />
+          ) : (
+            <NextRunsPreview
+              frequency={plan.frequency}
+              intervalDays={plan.intervalDays}
+              baseDate={plan.nextRunAt || new Date()}
+              includeBaseDate={Boolean(plan.nextRunAt)}
+              title="Next 5 scheduled runs"
+              subtitle="Legacy plan: dates after the next run follow the old rules."
+            />
+          )}
         </div>
 
         <Separator />
