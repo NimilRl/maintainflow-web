@@ -156,7 +156,11 @@ export function formatScheduleSummary(
     startDateStr = "today";
   }
 
-  full += ` at ${timeStr} (${safeZone}), starting ${startDateStr}.`;
+  if (unit === "hour") {
+    full += `, starting ${startDateStr} at ${timeStr} (${safeZone}).`;
+  } else {
+    full += ` at ${timeStr} (${safeZone}), starting ${startDateStr}.`;
+  }
 
   // Ending clause
   const numRuns = typeof maxRuns === "number" ? maxRuns : maxRuns ? Number(maxRuns) : null;

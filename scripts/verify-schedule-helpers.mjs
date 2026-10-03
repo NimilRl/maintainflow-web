@@ -96,7 +96,7 @@ test("formatInZoneWithAbbr formats local date and time with zone abbreviation", 
   const iso = "2030-01-03T11:00:00.000Z";
   const formatted = formatInZoneWithAbbr(iso, "America/Detroit");
   assert.ok(formatted.includes("Jan 3, 2030"));
-  assert.ok(formatted.includes("6:00 AM") || formatted.includes("06:00"));
+  assert.ok(formatted.includes("06:00"));
   assert.ok(formatted.includes("EST"));
 });
 
@@ -147,7 +147,7 @@ test("formatScheduleSummary: hourly plan", () => {
   });
   assert.strictEqual(
     summary,
-    "Every 8 hours at 06:00 (America/Detroit), starting Oct 10, 2030."
+    "Every 8 hours, starting Oct 10, 2030 at 06:00 (America/Detroit)."
   );
 
   const compact = formatScheduleSummary(

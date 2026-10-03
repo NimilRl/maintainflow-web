@@ -138,8 +138,9 @@ export function formatInZoneWithAbbr(
       month: "short",
       day: "numeric",
       year: "numeric",
-      hour: "numeric",
+      hour: "2-digit",
       minute: "2-digit",
+      hour12: false,
       timeZoneName: "short",
     }).format(dateObj);
 
