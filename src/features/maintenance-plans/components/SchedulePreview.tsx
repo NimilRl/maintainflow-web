@@ -9,7 +9,8 @@
 "use client";
 
 import React, { useEffect, useState, useMemo } from "react";
-import { Calendar, AlertCircle } from "lucide-react";
+import { Calendar, AlertCircle, RefreshCw } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { preventiveMaintenanceControllerPreview } from "@/lib/api/generated/preventive-maintenance/preventive-maintenance";
 import { unwrapData } from "@/lib/api/unwrap";
 import type { PreviewScheduleResponseDto } from "@/lib/api/generated/model/previewScheduleResponseDto";
@@ -34,6 +35,8 @@ export function SchedulePreview({
   const [occurrences, setOccurrences] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  const [hasCompleted, setHasCompleted] = useState<boolean>(false);
+  const [retryTrigger, setRetryTrigger] = useState<number>(0);
 
   const activeZone = resolveSafeTimezone(schedule?.timezone || planTimezone);
 
@@ -46,14 +49,19 @@ export function SchedulePreview({
 
   useEffect(() => {
     if (!scheduleKey) {
+      setOccurrences([]);
+      setIsLoading(false);
+      setError(null);
+      setHasCompleted(false);
       return;
     }
 
+    setIsLoading(true);
+    setError(null);
+    setHasCompleted(false);
+
     const controller = new AbortController();
     const timer = setTimeout(async () => {
-      setIsLoading(true);
-      setError(null);
-
       try {
         const parsedSchedule = JSON.parse(scheduleKey) as PmScheduleDto;
         const response = await preventiveMaintenanceControllerPreview(
@@ -70,12 +78,14 @@ export function SchedulePreview({
         const dates = data?.occurrences || [];
         setOccurrences(dates);
         setError(null);
+        setHasCompleted(true);
       } catch (err: unknown) {
         if (controller.signal.aborted) return;
         const msg =
           err instanceof Error ? err.message : "Failed to calculate preview";
         setError(msg);
         setOccurrences([]);
+        setHasCompleted(true);
       } finally {
         if (!controller.signal.aborted) {
           setIsLoading(false);
@@ -87,7 +97,7 @@ export function SchedulePreview({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [scheduleKey]);
+  }, [scheduleKey, retryTrigger]);
 
   const displayedOccurrences = scheduleKey ? occurrences : [];
 
@@ -110,11 +120,11 @@ export function SchedulePreview({
 
       {/* Loading Skeleton */}
       {isLoading && displayedOccurrences.length === 0 && (
-        <div className="space-y-1.5 pt-1" data-slot="schedule-preview-loading">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-1" data-slot="schedule-preview-loading">
           {[1, 2, 3, 4, 5].map((i) => (
             <div
               key={i}
-              className="h-7 rounded bg-muted/60 animate-pulse border border-border/30"
+              className={`h-8 rounded bg-muted/60 animate-pulse border border-border/30 ${i === 5 ? "sm:col-span-2" : ""}`}
             />
           ))}
         </div>
@@ -123,34 +133,46 @@ export function SchedulePreview({
       {/* Error state */}
       {error && !isLoading && (
         <div
-          className="flex items-center gap-2 p-2.5 text-xs rounded bg-destructive/10 text-destructive border border-destructive/20"
+          className="flex items-center justify-between gap-2 p-2.5 text-xs rounded bg-destructive/10 text-destructive border border-destructive/20"
           role="alert"
         >
-          <AlertCircle className="size-3.5 shrink-0" />
-          <span>{error}</span>
+          <div className="flex items-center gap-2 min-w-0">
+            <AlertCircle className="size-3.5 shrink-0" />
+            <span className="truncate">{error}</span>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setRetryTrigger((c) => c + 1)}
+            className="h-6 px-2 text-[11px] gap-1 shrink-0 cursor-pointer"
+          >
+            <RefreshCw className="size-2.5" />
+            Retry
+          </Button>
         </div>
       )}
 
-      {/* Empty occurrences state */}
-      {!isLoading && !error && displayedOccurrences.length === 0 && schedule && (
+      {/* Empty occurrences state — only after a completed calculation */}
+      {!isLoading && !error && hasCompleted && displayedOccurrences.length === 0 && schedule && (
         <p className="text-xs text-muted-foreground py-2 text-center">
           No upcoming occurrences found for this schedule.
         </p>
       )}
 
-      {/* Occurrences list */}
+      {/* Compact Occurrences list (about 32px height, 2 columns on >= 640px) */}
       {displayedOccurrences.length > 0 && (
-        <div className="grid grid-cols-1 gap-1.5 pt-0.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-0.5">
           {displayedOccurrences.map((occ, idx) => (
             <div
               key={idx}
               data-run-index={idx + 1}
-              className="flex items-center justify-between text-xs px-2.5 py-1.5 rounded bg-card border border-border/60"
+              className={`h-8 flex items-center justify-between text-xs px-2.5 rounded bg-card border border-border/60 ${idx === 4 ? "sm:col-span-2" : ""}`}
             >
-              <span className="text-muted-foreground font-medium">
+              <span className="text-muted-foreground font-medium text-[11px]">
                 Run {idx + 1}
               </span>
-              <span className="font-mono tabular-nums text-foreground font-medium">
+              <span className="font-mono tabular-nums text-foreground font-medium text-[11px]">
                 {formatInZoneWithWeekday(occ, activeZone)}
               </span>
             </div>
