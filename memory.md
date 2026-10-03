@@ -2049,3 +2049,68 @@ Visual = NEEDS HUMAN CONFIRMATION. STOP.
 
 ### TASK STATUS
 All gates pass. Visual confirmation pending owner review.
+
+---
+
+## [2026-10-03] [agent: PM schedule builder]
+
+### 🧩 DECISION & CONTEXT
+- Shipped the flexible schedule builder for Planned Maintenance (PM-2A backend is live).
+- `schedule` object format: `{ unit: 'hour' | 'day' | 'week' | 'month' | 'year', interval: number, byWeekday?: string[], monthlyMode?: 'sameDay' | 'lastDay', startAt: string, timezone?: string, endsAt?: string, maxRuns?: number }`, with `dueInHours` (1-8760, default 168) and `skipIfOpen` (boolean).
+- Supersedes `frequency` / `intervalDays`; `schedule: null` remains for legacy plans (old projection rules preserved with clear banner/subtitle notes).
+- Timezone support implemented with `@date-fns/tz` (zero Luxon). Local clock times survive DST clock changes; site timezone derived from `/api/v1/auth/login` session sites (`America/Detroit`).
+- Preview powered by real backend `POST /api/v1/preventive-maintenance/preview` debounced at 400ms, displaying 5 server occurrences with label "Calculated by the server."
+- Strict edit diffing preserves existing nextRunAt unless schedule configuration actually changed.
+- Plain-English summaries in builder ("Every 2 weeks on Monday and Thursday at 08:00 (America/Detroit) · Ends after 10 runs") and compact summaries in tables ("Every 2 weeks · Mon, Thu").
+- Table states: "Finished" badge when `nextRunAt` is null with ends/maxRuns; "Paused" badge when inactive; next run displays date, time, and timezone abbreviation.
+
+### ✅ DONE
+- **Codegen & Contracts**:
+  - `pnpm gen:api`: generated Orval models (`PmScheduleDto`, `PreviewScheduleDto`, `PreviewScheduleResponseDto`, etc.) and mutation hooks.
+  - Documented PM-2A schema and semantics in `API_CONTRACT.md` §9.
+- **Pure Helpers & Timezone Engine**:
+  - `src/features/maintenance-plans/tzHelpers.ts`: pure functions with `@date-fns/tz` (`toInstant`, `formatInZone`, `formatInZoneWithWeekday`, `formatInZoneWithAbbr`, `getZoneDateStr`, `getZoneTimeStr`, `getWeekdayCodeFromIso`, `isValidIanaZone`, `resolveSafeTimezone`).
+  - `src/features/maintenance-plans/scheduleSummary.ts`: plain-English and compact table summary formatters.
+  - `scripts/verify-schedule-helpers.mjs`: unit test suite verifying timezone conversions, DST survivals, weekday mappings, and summary formats: **15/15 PASS**.
+- **Components & Form Validation**:
+  - `src/features/maintenance-plans/components/ScheduleBuilder.tsx`: unit selector (Hours, Days, Weeks, Months, Years), interval inputs, weekday chips (week only), monthly mode selector (month only), start date/time, ends options (Never, On date, After N runs), due duration, and skip-if-open toggle.
+  - `src/features/maintenance-plans/components/SchedulePreview.tsx`: server-calculated preview calling `POST /api/v1/preventive-maintenance/preview`.
+  - `src/features/maintenance-plans/components/PlanFormDialog.tsx`: integrated builder + preview, legacy plan prefill & conversion notice, strict field-by-field diffing.
+  - `src/features/maintenance-plans/components/MaintenancePlansTable.tsx`: compact schedule summary, local time + zone abbreviation, Paused/Finished states.
+  - `src/features/maintenance-plans/components/PlanDetailsDrawer.tsx`: schedule summary, due window, skip if open, runs count ("Runs: X of Y"), and server preview.
+  - `src/app/(app)/plans/page.tsx`: filter and search query support for scheduled plans.
+  - `src/stores/siteStore.ts` & `useLogin.ts`: persistence for active site timezone (`America/Detroit`).
+
+### 🧪 AUTOMATED EVIDENCE & GATES
+- `verify-schedule-helpers.mjs`: **15/15 PASS** (zero errors)
+- `verify-plans.mjs` (PM-2A Playwright suite): **8/8 PASS**
+  1. Create weekly plan with ScheduleBuilder (every 2 weeks, Mon + Thu, 08:00, maxRuns 10, skipIfOpen, due 48h) -> preview loaded, created on server ✅
+  2. Table displays compact summary "Every 2 weeks · Mon, Thu", local time + zone abbr ✅
+  3. Drawer displays plain-English summary, due duration, skip-if-open, "Runs: 0 of 10", and server preview ✅
+  4. ScheduleBuilder validation rejects invalid inputs (interval 0, week without weekdays, ends before start) with visible error banner ✅
+  5. Edit diffing: editing title only preserves schedule & nextRunAt; modifying schedule sends new schedule ✅
+  6. Legacy plan prefill & conversion: seed plan "Montly oil change" prefills equivalent schedule with conversion note; legacy next runs preview renders ✅
+  7. Paused/Finished badges render correctly ✅
+  8. Deleting test plan succeeds; seed plan "Montly oil change" (`b21b53b6-113b-42af-b226-336b19d177a4`) preserved untouched ✅
+- `verify-copy.mjs`: **585 items checked, 0 violations (PASS)**
+- `verify-theme.mjs`: **ALL PASS** (light and dark across all 11 routes, 4 soon items, label fit, rail collapse/expand, requester gating)
+- `verify-computed.mjs`: **ALL PASS** (base and section tokens in light and dark)
+- `verify-contrast.mjs`: **58/58 PASS** (all gates >= 4.5 ratio in both themes)
+- `verify-smoke.mjs`: **6/6 PASS** (all pages load cleanly against live backend)
+- `npx tsc --noEmit`: **0 errors**
+- `pnpm lint`: **0 errors** (1 warning for React Hook Form watch skipping compiler memoization)
+- `pnpm build`: **exit code 0** (all 15 static routes generated)
+- Screenshots:
+  - `tests/screenshots/pm-schedule-builder-light.png`
+  - `tests/screenshots/pm-schedule-builder-dark.png`
+  - `tests/screenshots/pm-drawer-light.png`
+  - `tests/screenshots/pm-drawer-dark.png`
+  - `tests/screenshots/theme-light-plans.png`
+  - `tests/screenshots/theme-dark-plans.png`
+
+### 📦 COMMITS
+- `7e68370` — `feat(plans): PM-2A flexible schedule builder, server preview, timezone helpers & legacy conversion`
+
+▶ RESUME HERE
+
+NEEDS HUMAN CONFIRMATION. STOP.
