@@ -506,8 +506,8 @@ export function PlanFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
+      <DialogContent className="sm:max-w-xl max-h-[90dvh] flex flex-col p-0 overflow-hidden">
+        <DialogHeader className="shrink-0 p-6 pb-4 border-b border-border/60">
           <div className="flex items-center gap-2 text-section-work-fg">
             <CalendarCheck className="size-5" />
             <DialogTitle>
@@ -521,21 +521,21 @@ export function PlanFormDialog({
           </DialogDescription>
         </DialogHeader>
 
-        {formErrorBanner && (
-          <div
-            className="flex items-center gap-2 p-3 text-xs rounded-md bg-destructive/15 text-destructive border border-destructive/20"
-            role="alert"
-          >
-            <AlertCircle className="size-4 shrink-0" />
-            <span>{formErrorBanner}</span>
-          </div>
-        )}
-
         <form
           noValidate
           onSubmit={handleSubmit(onValid, onInvalid)}
-          className="space-y-4 pt-1"
+          className="flex flex-col flex-1 min-h-0 overflow-hidden"
         >
+          <div className="flex-1 overflow-y-auto scroll-thin px-6 py-4 space-y-4">
+            {formErrorBanner && (
+              <div
+                className="flex items-center gap-2 p-3 text-xs rounded-md bg-destructive/15 text-destructive border border-destructive/20"
+                role="alert"
+              >
+                <AlertCircle className="size-4 shrink-0" />
+                <span>{formErrorBanner}</span>
+              </div>
+            )}
           {/* Plan Title */}
           <div className="space-y-1.5">
             <Label htmlFor="plan-title" className="text-xs font-medium text-foreground">
@@ -645,8 +645,9 @@ export function PlanFormDialog({
               isValid={isScheduleDraftValid}
             />
           </div>
+        </div>
 
-          <DialogFooter className="pt-3 gap-2">
+        <DialogFooter className="shrink-0 border-t border-border px-6 py-3.5 bg-card/40 flex items-center justify-end gap-2">
             <Button
               type="button"
               variant="outline"

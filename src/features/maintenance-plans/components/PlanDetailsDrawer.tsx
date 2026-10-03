@@ -75,7 +75,7 @@ export function PlanDetailsDrawer({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="right"
-        className="data-[side=right]:w-full data-[side=right]:max-w-full sm:data-[side=right]:w-[520px] sm:data-[side=right]:max-w-[520px] overflow-y-auto p-6 space-y-6"
+        className="data-[side=right]:w-full data-[side=right]:max-w-full sm:data-[side=right]:w-[520px] sm:data-[side=right]:max-w-[520px] overflow-y-auto scroll-thin p-6 space-y-6"
       >
         {/* Header section */}
         <SheetHeader className="p-0 space-y-3.5">

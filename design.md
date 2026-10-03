@@ -87,6 +87,7 @@ How it is wired (so future pages inherit it automatically):
 - **Dialogs and drawers:** `--popover`, 1px `--border`, `--shadow-floating`, focus trap, Esc closes.
 - **Charts (Recharts):** `--chart-1..5` via CSS variables, tooltips on `--popover`, no hardcoded hex.
 - **Empty states:** icon + one invitation sentence + a primary action (no action if the user lacks permission).
+- **Scrollbars:** thin token-colored scrollbars via `.scroll-thin` (8px, `--border` thumb, `--input` hover, transparent track, `scrollbar-gutter: stable`). Never use heavy native scrollbars in dialogs, drawers, sidebars or table containers.
 
 ## 6. Status mapping (all semantic; the label text is always shown)
 | Domain | Mapping |
