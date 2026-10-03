@@ -81,16 +81,18 @@ export function useMaintenancePlans() {
   const updatePlan = async (id: string, input: UpdatePlanInput) => {
     try {
       const payload: UpdatePmDto = {
-        title: input.title?.trim(),
-        frequency: input.frequency as UpdatePmDtoFrequency,
+        title: input.title !== undefined ? input.title.trim() : undefined,
+        frequency: input.frequency ? (input.frequency as UpdatePmDtoFrequency) : undefined,
         description: input.description !== undefined ? input.description.trim() || undefined : undefined,
         intervalDays:
-          input.frequency === "custom" && input.intervalDays
-            ? Number(input.intervalDays)
+          input.intervalDays !== undefined
+            ? input.intervalDays !== null ? Number(input.intervalDays) : undefined
             : undefined,
-        assetId: input.assetId !== undefined ? input.assetId || undefined : undefined,
+        assetId: input.assetId !== undefined ? (input.assetId as unknown as string) : undefined,
         assignedToUserId:
-          input.assignedToUserId !== undefined ? input.assignedToUserId || undefined : undefined,
+          input.assignedToUserId !== undefined
+            ? (input.assignedToUserId as unknown as string)
+            : undefined,
         priority: input.priority ? (input.priority as unknown as UpdatePmDtoPriority) : undefined,
       };
 

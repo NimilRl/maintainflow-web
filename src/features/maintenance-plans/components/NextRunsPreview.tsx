@@ -16,6 +16,7 @@ interface NextRunsPreviewProps {
   frequency: PmFrequency;
   intervalDays?: number | null;
   baseDate?: Date | string | null;
+  includeBaseDate?: boolean;
   className?: string;
   title?: string;
 }
@@ -24,6 +25,7 @@ export function NextRunsPreview({
   frequency,
   intervalDays,
   baseDate,
+  includeBaseDate = false,
   className = "",
   title = "Upcoming runs",
 }: NextRunsPreviewProps) {
@@ -33,8 +35,9 @@ export function NextRunsPreview({
       intervalDays,
       baseDate,
       count: 5,
+      includeBaseDate,
     });
-  }, [frequency, intervalDays, baseDate]);
+  }, [frequency, intervalDays, baseDate, includeBaseDate]);
 
   return (
     <div
@@ -50,6 +53,7 @@ export function NextRunsPreview({
         {dates.map((date, idx) => (
           <div
             key={idx}
+            data-run-index={idx + 1}
             className="flex items-center justify-between text-xs px-2.5 py-1 rounded bg-card border border-border/60"
           >
             <span className="text-muted-foreground">Run {idx + 1}</span>

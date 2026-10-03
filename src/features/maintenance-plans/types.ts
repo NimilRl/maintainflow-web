@@ -100,8 +100,8 @@ export interface UpdatePlanInput {
   title?: string;
   description?: string;
   frequency?: PmFrequency;
-  intervalDays?: number;
-  assetId?: string;
-  assignedToUserId?: string;
+  intervalDays?: number | null;
+  assetId?: string | null;
+  assignedToUserId?: string | null;
   priority?: PmPriority;
 }

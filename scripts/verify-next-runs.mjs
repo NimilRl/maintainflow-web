@@ -55,6 +55,19 @@ const customRuns = computeNextRuns({ frequency: "custom", intervalDays: 30, base
 assert(customRuns[0].toISOString().startsWith("2026-10-31"), "Custom 30 days run 1 is Oct 31");
 assert(customRuns[1].getUTCMonth() === 10 && customRuns[1].getUTCDate() === 30, "Custom 30 days run 2 is Nov 30");
 
+// 5. Drawer projection test (includeBaseDate = true: Run 1 equals stored nextRunAt)
+const storedNextRun = new Date("2026-11-01T10:00:00Z");
+const drawerRuns = computeNextRuns({
+  frequency: "monthly",
+  baseDate: storedNextRun,
+  count: 5,
+  includeBaseDate: true,
+});
+assert(drawerRuns.length === 5, "Drawer projection produces 5 dates");
+assert(drawerRuns[0].toISOString() === "2026-11-01T10:00:00.000Z", "Drawer run 1 equals stored nextRunAt (Nov 1)");
+assert(drawerRuns[1].toISOString() === "2026-12-01T10:00:00.000Z", "Drawer run 2 follows nextRunAt (+1 month = Dec 1)");
+assert(drawerRuns[2].toISOString() === "2027-01-01T10:00:00.000Z", "Drawer run 3 follows nextRunAt (+2 months = Jan 1)");
+
 if (passed) {
   console.log("\n🎉 All computeNextRuns tests PASSED!\n");
   process.exit(0);

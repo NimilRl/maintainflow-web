@@ -16,6 +16,7 @@ export interface ComputeNextRunsOptions {
   intervalDays?: number | null;
   baseDate?: Date | string | null;
   count?: number;
+  includeBaseDate?: boolean;
 }
 
 /**
@@ -43,17 +44,27 @@ export function stepNextDate(
 
 /**
  * Computes the next N occurrence dates starting from baseDate.
- * Each successive date advances by the frequency/interval rule.
+ * If includeBaseDate is true, the first occurrence equals baseDate and
+ * subsequent occurrences step forward from it (used in details drawer).
+ * Otherwise, advances by one period for the first occurrence (used in create/edit projections).
  */
 export function computeNextRuns(options: ComputeNextRunsOptions): Date[] {
-  const { frequency, intervalDays, baseDate, count = 5 } = options;
+  const { frequency, intervalDays, baseDate, count = 5, includeBaseDate = false } = options;
   const start = baseDate ? new Date(baseDate) : new Date();
   const results: Date[] = [];
   let current = start;
 
-  for (let i = 0; i < count; i++) {
-    current = stepNextDate(current, frequency, intervalDays);
+  if (includeBaseDate) {
     results.push(new Date(current.getTime()));
+    for (let i = 1; i < count; i++) {
+      current = stepNextDate(current, frequency, intervalDays);
+      results.push(new Date(current.getTime()));
+    }
+  } else {
+    for (let i = 0; i < count; i++) {
+      current = stepNextDate(current, frequency, intervalDays);
+      results.push(new Date(current.getTime()));
+    }
   }
 
   return results;

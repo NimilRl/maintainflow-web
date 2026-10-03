@@ -187,6 +187,7 @@ export function PlanDetailsDrawer({
             frequency={plan.frequency}
             intervalDays={plan.intervalDays}
             baseDate={plan.nextRunAt || new Date()}
+            includeBaseDate={Boolean(plan.nextRunAt)}
             title="Next 5 scheduled runs"
           />
         </div>

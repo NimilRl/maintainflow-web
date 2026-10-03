@@ -31,6 +31,8 @@ import { AlertCircle, CalendarCheck, Loader2 } from "lucide-react";
 import { FormSelect, type FormSelectOption } from "@/components/shared/FormSelect";
 import { EntityCombobox, type EntityOption } from "@/components/shared/EntityCombobox";
 import { NextRunsPreview } from "./NextRunsPreview";
+import { computeNextRuns } from "../computeNextRuns";
+import { formatDate } from "@/lib/utils/formatters";
 import {
   planSchema,
   type PlanFormValues,
@@ -126,6 +128,24 @@ export function PlanFormDialog({
   const watchedFrequency = (useWatch({ control, name: "frequency" }) || "monthly") as PmFrequency;
   const watchedInterval = useWatch({ control, name: "intervalDays" });
 
+  const scheduleDiffers = Boolean(
+    isEditing &&
+    plan &&
+    (watchedFrequency !== plan.frequency ||
+      (watchedFrequency === "custom" && Number(watchedInterval || 0) !== Number(plan.intervalDays || 0)))
+  );
+
+  const newNextRunDate = React.useMemo(() => {
+    if (!scheduleDiffers) return null;
+    const runs = computeNextRuns({
+      frequency: watchedFrequency,
+      intervalDays: watchedFrequency === "custom" ? Number(watchedInterval) : undefined,
+      baseDate: new Date(),
+      count: 1,
+    });
+    return runs[0] ? formatDate(runs[0]) : null;
+  }, [scheduleDiffers, watchedFrequency, watchedInterval]);
+
   const handleOpenChange = (nextOpen: boolean) => {
     setFormErrorBanner(null);
     onOpenChange(nextOpen);
@@ -134,16 +154,75 @@ export function PlanFormDialog({
   const onValid = async (data: PlanFormValues) => {
     setFormErrorBanner(null);
     try {
-      await onSubmit({
-        title: data.title,
-        description: data.description || undefined,
-        frequency: data.frequency,
-        intervalDays: data.frequency === "custom" && data.intervalDays ? Number(data.intervalDays) : undefined,
-        assetId: data.assetId || undefined,
-        assignedToUserId: data.assignedToUserId || undefined,
-        priority: data.priority as PmPriority,
-      });
-      onOpenChange(false);
+      if (isEditing && plan) {
+        const changes: UpdatePlanInput = {};
+        let hasChanges = false;
+
+        const newTitle = data.title.trim();
+        if (newTitle !== plan.title) {
+          changes.title = newTitle;
+          hasChanges = true;
+        }
+
+        const newDesc = (data.description || "").trim();
+        const oldDesc = (plan.description || "").trim();
+        if (newDesc !== oldDesc) {
+          changes.description = newDesc || undefined;
+          hasChanges = true;
+        }
+
+        const newFreq = data.frequency;
+        const newInterval = newFreq === "custom" && data.intervalDays ? Number(data.intervalDays) : null;
+        const oldFreq = plan.frequency;
+        const oldInterval = oldFreq === "custom" && plan.intervalDays ? Number(plan.intervalDays) : null;
+
+        const scheduleChanged = newFreq !== oldFreq || newInterval !== oldInterval;
+        if (scheduleChanged) {
+          changes.frequency = newFreq;
+          if (newFreq === "custom") {
+            changes.intervalDays = newInterval;
+          }
+          hasChanges = true;
+        }
+
+        if (data.priority && data.priority !== plan.priority) {
+          changes.priority = data.priority as PmPriority;
+          hasChanges = true;
+        }
+
+        const newAssetId = data.assetId || null;
+        const oldAssetId = plan.assetId || null;
+        if (newAssetId !== oldAssetId) {
+          changes.assetId = newAssetId;
+          hasChanges = true;
+        }
+
+        const newAssigneeId = data.assignedToUserId || null;
+        const oldAssigneeId = plan.assignedToUserId || null;
+        if (newAssigneeId !== oldAssigneeId) {
+          changes.assignedToUserId = newAssigneeId;
+          hasChanges = true;
+        }
+
+        if (!hasChanges) {
+          onOpenChange(false);
+          return;
+        }
+
+        await onSubmit(changes);
+        onOpenChange(false);
+      } else {
+        await onSubmit({
+          title: data.title.trim(),
+          description: data.description?.trim() || undefined,
+          frequency: data.frequency,
+          intervalDays: data.frequency === "custom" && data.intervalDays ? Number(data.intervalDays) : undefined,
+          assetId: data.assetId || undefined,
+          assignedToUserId: data.assignedToUserId || undefined,
+          priority: (data.priority || "medium") as PmPriority,
+        });
+        onOpenChange(false);
+      }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Submission failed";
       setFormErrorBanner(msg);
@@ -297,13 +376,13 @@ export function PlanFormDialog({
               render={({ field }) => (
                 <EntityCombobox
                   label="Asset"
-                  placeholder="Select equipment..."
+                  placeholder="None"
                   searchPlaceholder="Search equipment..."
                   options={assets}
-                  value={field.value}
+                  value={field.value || null}
                   onChange={field.onChange}
                   clearable
-                  clearLabel="None (General)"
+                  clearLabel="None"
                   error={errors.assetId?.message}
                 />
               )}
@@ -315,13 +394,13 @@ export function PlanFormDialog({
               render={({ field }) => (
                 <EntityCombobox
                   label="Assigned to"
-                  placeholder="Select teammate..."
+                  placeholder="None"
                   searchPlaceholder="Search teammates..."
                   options={users}
-                  value={field.value}
+                  value={field.value || null}
                   onChange={field.onChange}
                   clearable
-                  clearLabel="Unassigned"
+                  clearLabel="None"
                   error={errors.assignedToUserId?.message}
                 />
               )}
@@ -337,13 +416,22 @@ export function PlanFormDialog({
           />
 
           {/* Explanatory Context Note */}
-          <div className="p-2.5 rounded bg-muted/20 border border-border/60 text-xs text-muted-foreground leading-relaxed">
-            {isEditing ? (
-              <span>Changing the schedule restarts the next run from today.</span>
-            ) : (
-              <span>The first work order is created on the next run date, not immediately.</span>
-            )}
-          </div>
+          {isEditing ? (
+            scheduleDiffers && (
+              <div className="p-2.5 rounded bg-muted/20 border border-border/60 text-xs text-muted-foreground leading-relaxed space-y-0.5">
+                <p>Changing the schedule restarts the next run from today.</p>
+                {newNextRunDate && (
+                  <p className="font-medium text-foreground">
+                    New next run: <span className="font-mono tabular-nums">{newNextRunDate}</span>
+                  </p>
+                )}
+              </div>
+            )
+          ) : (
+            <div className="p-2.5 rounded bg-muted/20 border border-border/60 text-xs text-muted-foreground leading-relaxed">
+              <p>The first work order is created on the next run date, not immediately.</p>
+            </div>
+          )}
 
           <DialogFooter className="gap-2 sm:gap-0 pt-2">
             <Button

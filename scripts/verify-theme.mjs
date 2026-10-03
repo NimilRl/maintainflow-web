@@ -57,18 +57,17 @@ const POPULATED_WO_ID = "b053d03d-ece3-4d0e-a515-828e51421583";
 const SCREENSHOTS_DIR = path.join(__dirname, "../tests/screenshots");
 fs.mkdirSync(SCREENSHOTS_DIR, { recursive: true });
 
+import { getNavConfig } from "./getNavConfig.mjs";
+
+const { liveItems, soonItems } = getNavConfig();
+
 const AUTH_PAGES = [
-  { slug: "work-orders", path: "/work-orders", expectedSection: "work" },
+  ...liveItems.map((item) => ({
+    slug: item.id,
+    path: item.href,
+    expectedSection: item.section,
+  })),
   { slug: "work-order-detail", path: `/work-orders/${POPULATED_WO_ID}`, expectedSection: "work" },
-  { slug: "requests", path: "/requests", expectedSection: "work" },
-  { slug: "plans", path: "/plans", expectedSection: "work" },
-  { slug: "assets", path: "/assets", expectedSection: "equipment" },
-  { slug: "locations", path: "/locations", expectedSection: "equipment" },
-  { slug: "parts", path: "/parts", expectedSection: "supply" },
-  { slug: "vendors", path: "/vendors", expectedSection: "supply" },
-  { slug: "reporting", path: "/reporting", expectedSection: "insights" },
-  { slug: "categories", path: "/categories", expectedSection: "admin" },
-  { slug: "users", path: "/users", expectedSection: "admin" },
 ];
 
 async function main() {
@@ -191,10 +190,10 @@ async function main() {
     });
 
     console.log(`  Found ${soonItemsData.length} 'soon' items:`, soonItemsData.map((i) => i.id));
-    const expectedSoonIds = ["automations", "messages", "meters", "settings"];
+    const expectedSoonIds = soonItems.map((i) => i.id);
     const allExpectedFound = expectedSoonIds.every((id) => soonItemsData.some((i) => i.id === id));
 
-    let soonChecksPass = allExpectedFound && soonItemsData.length === 4;
+    let soonChecksPass = allExpectedFound && soonItemsData.length === expectedSoonIds.length;
     for (const item of soonItemsData) {
       if (item.hasHref) {
         console.log(`  \x1b[31mFAIL\x1b[0m: item ${item.id} has href attribute`);

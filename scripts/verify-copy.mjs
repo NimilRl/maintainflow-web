@@ -250,17 +250,28 @@ async function main() {
     console.log("  ✅ Authenticated");
 
     // ─── 3. Routes to Audit ─────────────────────────────────────────
+    const { getNavConfig } = await import("./getNavConfig.mjs");
+    const { liveItems } = getNavConfig();
+
+    const DIALOG_TRIGGERS = {
+      "/work-orders": 'button:has-text("New work order")',
+      "/requests": 'button:has-text("New request")',
+      "/plans": 'button:has-text("New plan")',
+      "/assets": 'button:has-text("New asset")',
+      "/locations": 'button:has-text("New location")',
+      "/parts": 'button:has-text("New part")',
+      "/vendors": 'button:has-text("New vendor")',
+      "/categories": 'button:has-text("New category")',
+      "/users": 'button:has-text("Invite person"), button:has-text("Invite teammate")',
+    };
+
     const routes = [
-      { path: "/work-orders", name: "Work Orders List", dialogTrigger: 'button:has-text("New work order")' },
+      ...liveItems.map((item) => ({
+        path: item.href,
+        name: item.label,
+        dialogTrigger: DIALOG_TRIGGERS[item.href],
+      })),
       { path: `/work-orders/${POPULATED_WO_ID}`, name: "Work Order Detail" },
-      { path: "/requests", name: "Work Requests", dialogTrigger: 'button:has-text("New request")' },
-      { path: "/assets", name: "Assets List", dialogTrigger: 'button:has-text("New asset")' },
-      { path: "/locations", name: "Locations List", dialogTrigger: 'button:has-text("New location")' },
-      { path: "/parts", name: "Parts Inventory", dialogTrigger: 'button:has-text("New part")' },
-      { path: "/vendors", name: "Vendors List", dialogTrigger: 'button:has-text("New vendor")' },
-      { path: "/reporting", name: "Reporting & Analytics" },
-      { path: "/categories", name: "Categories", dialogTrigger: 'button:has-text("New category")' },
-      { path: "/users", name: "People", dialogTrigger: 'button:has-text("Invite teammate")' },
     ];
 
     for (const route of routes) {
@@ -272,8 +283,49 @@ async function main() {
       const pageItems = await auditPageCopy(page, route.path);
       collectedTexts.push(...pageItems);
 
-      // Open creation dialog if trigger exists to audit modal copy
-      if (route.dialogTrigger) {
+      // Specific /plans modals: new plan, edit plan, delete confirm, details drawer
+      if (route.path === "/plans") {
+        // 1. New plan dialog
+        const newBtn = page.locator('button:has-text("New plan")').first();
+        if (await newBtn.isVisible().catch(() => false)) {
+          await newBtn.click();
+          await page.waitForTimeout(400);
+          collectedTexts.push(...(await auditPageCopy(page, "/plans [new plan dialog]")));
+          await page.keyboard.press("Escape");
+          await page.waitForTimeout(300);
+        }
+
+        // 2. Edit plan dialog
+        const editBtn = page.locator('table tbody tr button[aria-label^="Edit "]').first();
+        if (await editBtn.isVisible().catch(() => false)) {
+          await editBtn.click();
+          await page.waitForTimeout(400);
+          collectedTexts.push(...(await auditPageCopy(page, "/plans [edit plan dialog]")));
+          await page.keyboard.press("Escape");
+          await page.waitForTimeout(300);
+        }
+
+        // 3. Delete plan dialog
+        const delBtn = page.locator('table tbody tr button[aria-label^="Delete "]').first();
+        if (await delBtn.isVisible().catch(() => false)) {
+          await delBtn.click();
+          await page.waitForTimeout(400);
+          collectedTexts.push(...(await auditPageCopy(page, "/plans [delete plan dialog]")));
+          await page.keyboard.press("Escape");
+          await page.waitForTimeout(300);
+        }
+
+        // 4. Details drawer
+        const firstRowCell = page.locator("table tbody tr td").first();
+        if (await firstRowCell.isVisible().catch(() => false)) {
+          await firstRowCell.click();
+          await page.waitForTimeout(500);
+          collectedTexts.push(...(await auditPageCopy(page, "/plans [details drawer]")));
+          await page.keyboard.press("Escape");
+          await page.waitForTimeout(300);
+        }
+      } else if (route.dialogTrigger) {
+        // Open creation dialog if trigger exists to audit modal copy
         const trigger = page.locator(route.dialogTrigger).first();
         if (await trigger.isVisible().catch(() => false)) {
           await trigger.click();

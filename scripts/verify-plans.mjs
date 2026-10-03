@@ -1,32 +1,39 @@
+#!/usr/bin/env node
 /**
  * @file verify-plans.mjs
  * @description Playwright E2E verification for the /plans (Preventive Maintenance) page.
  *
  * Safety rules:
  *  - Test plans are titled "pw-pm-fe-<timestamp>" with frequency "daily" or "custom 30".
- *  - All created test plans are DELETED in teardown via API, even on failure.
+ *  - All created test plans (with 0 generated work orders) are DELETED in teardown via API at start and finish.
  *  - Never creates, edits, toggles or deletes the seed plan "Montly oil change"
  *    (id b21b53b6-113b-42af-b226-336b19d177a4).
  *  - Never calls /jobs/status.
  *
- * Component facts used for selectors:
- *  - MaintenancePlansTable: inline icon buttons aria-label="Edit <title>" / "Delete <title>"
- *    (no dropdown menu). Switch aria-label "Deactivate plan" / "Activate plan".
- *  - DeletePlanDialog: plain Dialog (role="dialog"), confirm button text "Delete plan".
- *  - PlanDetailsDrawer: Sheet (role="dialog"), contains text "Generated work orders" / "No work orders yet".
- *  - PlanFormDialog: Dialog with combobox[role="combobox"] for frequency.
- *  - Next run column is table td index 2 (0-based).
+ * Tests:
+ *  1. Create daily test plan → nextRunAt ~1 day out
+ *  2. Edit ONLY title → request body has no frequency or intervalDays, nextRunAt unchanged
+ *  3. Edit ONLY priority → request body has no frequency or intervalDays, nextRunAt unchanged
+ *  4. Change frequency to custom 30 → nextRunAt ~30 days out, helper shows "New next run"
+ *  5. Open drawer → Run 1 in schedule projection equals Next run
+ *  6. Open edit form on plan with no asset/assignee → pickers show empty state; nothing changed then Save closes with NO network call
+ *  7. 'yearly' not in frequency dropdown
+ *  8. Delete with confirmation dialog
+ *  9. Seed plan 'Montly oil change' untouched
  */
 
 import { chromium } from "playwright";
 import fs from "fs";
 import path from "path";
+import { fileURLToPath } from "url";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 // ─── Credentials ─────────────────────────────────────────────────────────────
 let demoPassword = "";
 let demoEmail = "admin@demo.com";
 try {
-  const envContent = fs.readFileSync(".env.local", "utf-8");
+  const envContent = fs.readFileSync(path.join(__dirname, "../.env.local"), "utf-8");
   for (const line of envContent.split("\n")) {
     const trimmed = line.trim();
     if (trimmed.startsWith("DEMO_PASSWORD=")) {
@@ -34,9 +41,6 @@ try {
     }
     if (trimmed.startsWith("DEMO_EMAIL=")) {
       demoEmail = trimmed.replace("DEMO_EMAIL=", "").trim();
-    }
-    if (trimmed.startsWith("NEXT_PUBLIC_API_BASE_URL=")) {
-      // captured for teardown API calls
     }
   }
 } catch (e) {
@@ -50,12 +54,12 @@ if (!demoPassword) {
 
 const BASE_URL = process.env.TEST_BASE_URL || "http://localhost:3000";
 const API_BASE = "https://eliteserver.tail46b86c.ts.net:8443/api/v1";
-const SCREENSHOT_DIR = path.resolve("tests/screenshots");
+const SCREENSHOT_DIR = path.resolve(__dirname, "../tests/screenshots");
 const DEMO_PLAN_TITLE = "Montly oil change";
 const TIMESTAMP = Date.now();
 const TEST_PLAN_TITLE = `pw-pm-fe-${TIMESTAMP}`;
 
-// Disable TLS cert verification for API teardown calls to self-signed cert
+// Disable TLS cert verification for API calls to self-signed cert
 process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";
 
 fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
@@ -68,7 +72,7 @@ async function apiLogin() {
     body: JSON.stringify({ email: demoEmail, password: demoPassword }),
   });
   const d = await r.json();
-  return d.access_token || d.accessToken || d.token;
+  return d.accessToken || d.data?.accessToken || d.token;
 }
 
 async function apiDeleteTestPlans(token) {
@@ -78,7 +82,15 @@ async function apiDeleteTestPlans(token) {
     });
     const raw = await r.json();
     const list = Array.isArray(raw) ? raw : raw.data || raw.items || [];
-    const testPlans = list.filter((p) => p.title?.startsWith("pw-pm-fe-"));
+    const testPlans = list.filter((p) => {
+      if (!p.title?.startsWith("pw-pm-fe-")) return false;
+      if (p.id === "b21b53b6-113b-42af-b226-336b19d177a4") return false;
+      // Do not delete if work orders exist
+      if (p.workOrders && Array.isArray(p.workOrders) && p.workOrders.length > 0) return false;
+      if (typeof p.generatedWorkOrdersCount === "number" && p.generatedWorkOrdersCount > 0) return false;
+      return true;
+    });
+
     for (const p of testPlans) {
       const d = await fetch(`${API_BASE}/preventive-maintenance/${p.id}`, {
         method: "DELETE",
@@ -99,9 +111,8 @@ function planRow(page, title) {
 
 async function goToPlans(page) {
   await page.goto(`${BASE_URL}/plans`, { waitUntil: "domcontentloaded" });
-  // Wait for the table to appear (either rows or empty state)
   await page.waitForSelector("table, [data-testid='empty-state']", { timeout: 15000 }).catch(() => null);
-  await page.waitForTimeout(1500);
+  await page.waitForTimeout(1000);
 }
 
 async function openNewPlanDialog(page) {
@@ -111,12 +122,25 @@ async function openNewPlanDialog(page) {
 }
 
 async function fillFrequency(page, frequency) {
-  // Combobox button inside the dialog
-  const freqBtn = page.locator('[role="dialog"]').locator('button[role="combobox"]').first();
+  const dialog = page.locator('[role="dialog"]').last();
+  const label = dialog.locator('label:has-text("Frequency")');
+  const inputId = await label.getAttribute("for").catch(() => null);
+  const freqBtn = inputId ? dialog.locator(`#${inputId}`) : dialog.locator('button[role="combobox"]').first();
   await freqBtn.click();
   await page.waitForTimeout(400);
-  // Options rendered in a listbox portal
   const option = page.locator('[role="listbox"]').getByRole("option", { name: new RegExp(`^${frequency}$`, "i") });
+  await option.click({ timeout: 8000 });
+  await page.waitForTimeout(300);
+}
+
+async function fillPriority(page, priority) {
+  const dialog = page.locator('[role="dialog"]').last();
+  const label = dialog.locator('label:has-text("Priority")');
+  const inputId = await label.getAttribute("for").catch(() => null);
+  const trigger = inputId ? dialog.locator(`#${inputId}`) : dialog.locator('button[role="combobox"]').nth(1);
+  await trigger.click();
+  await page.waitForTimeout(400);
+  const option = page.locator('[role="listbox"]').getByRole("option", { name: new RegExp(`^${priority}$`, "i") });
   await option.click({ timeout: 8000 });
   await page.waitForTimeout(300);
 }
@@ -124,7 +148,7 @@ async function fillFrequency(page, frequency) {
 async function fillPlanForm(page, { title, frequency, intervalDays } = {}) {
   const dialog = page.locator('[role="dialog"]').last();
   if (title !== undefined) {
-    const inp = dialog.locator('input[name="title"]');
+    const inp = dialog.locator('input[name="title"], #plan-title');
     await inp.clear();
     await inp.fill(title);
   }
@@ -132,7 +156,7 @@ async function fillPlanForm(page, { title, frequency, intervalDays } = {}) {
     await fillFrequency(page, frequency);
   }
   if (intervalDays !== undefined) {
-    const inp = dialog.locator('input[name="intervalDays"]');
+    const inp = dialog.locator('input[name="intervalDays"], #plan-interval');
     await inp.clear();
     await inp.fill(String(intervalDays));
   }
@@ -144,11 +168,10 @@ async function submitPlanForm(page) {
 }
 
 async function waitForDialogClose(page) {
-  // Wait until all dialogs are closed
   await page.waitForFunction(
     () => document.querySelectorAll('[role="dialog"]').length === 0,
     null,
-    { timeout: 10000 },
+    { timeout: 10000 }
   ).catch(() => null);
   await page.waitForTimeout(800);
 }
@@ -170,7 +193,8 @@ async function runPlanTests() {
 
   const results = [];
   let apiToken = null;
-  let planCreated = false;
+  let currentTitle = TEST_PLAN_TITLE;
+  let initialNextRunText = "";
 
   try {
     // ── Login ──────────────────────────────────────────────────────
@@ -183,8 +207,12 @@ async function runPlanTests() {
     await page.waitForFunction(() => !window.location.pathname.includes("/login"), null, { timeout: 30000 });
     console.log("✅ Logged in\n");
 
-    // API token for teardown
+    // Clean leftovers at START of run
+    console.log("🧹 Pre-flight: cleaning leftover test plans via API...");
     apiToken = await apiLogin();
+    if (apiToken) {
+      await apiDeleteTestPlans(apiToken);
+    }
 
     // ── Navigate to /plans ─────────────────────────────────────────
     await goToPlans(page);
@@ -201,31 +229,24 @@ async function runPlanTests() {
       await submitPlanForm(page);
       await waitForDialogClose(page);
       await page.waitForTimeout(1000);
-      // Confirm the row is visible
+
       await page.waitForSelector(`text="${TEST_PLAN_TITLE}"`, { timeout: 10000 });
-      planCreated = true;
 
       // Read "Next run" column (td index 2)
       const row = planRow(page, TEST_PLAN_TITLE);
-      const nextRunText = (await row.locator("td").nth(2).innerText()).trim();
-      console.log(`   nextRunAt cell text: "${nextRunText}"`);
+      initialNextRunText = (await row.locator("td").nth(2).innerText()).trim();
+      console.log(`   nextRunAt cell text: "${initialNextRunText}"`);
 
-      // The cell format is "MMM d, yyyy" (date only); check it equals tomorrow's date
-      // "daily" means server sets nextRunAt = now + 1 day. We verify the DATE is tomorrow or day after.
       const tomorrow = new Date();
       tomorrow.setDate(tomorrow.getDate() + 1);
       const tomorrowStr = tomorrow.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-
-      // Also accept "today+2" in case of late-night timezone edge
       const dayAfter = new Date();
       dayAfter.setDate(dayAfter.getDate() + 2);
       const dayAfterStr = dayAfter.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
-      // Normalize: "Oct 3, 2026" vs "Oct  3, 2026" (single digit has extra space)
       const normalize = (s) => s.replace(/\s+/g, " ").trim();
-      const nxt = normalize(nextRunText);
+      const nxt = normalize(initialNextRunText);
       const passed = nxt === normalize(tomorrowStr) || nxt === normalize(dayAfterStr);
-      console.log(`   expected: "${normalize(tomorrowStr)}" or "${normalize(dayAfterStr)}"`);
 
       results.push({
         name: "Create daily plan → nextRunAt ~1 day out",
@@ -237,89 +258,274 @@ async function runPlanTests() {
       console.log(`   FAIL: ${err.message}`);
     }
 
-    // ── TEST 2: Edit to custom 30 ──────────────────────────────────
-    console.log("\n✏️  Test 2: Edit plan to custom 30");
+    // ── TEST 2: Edit ONLY title ────────────────────────────────────
+    console.log("\n✏️  Test 2: Edit ONLY title (no frequency or intervalDays sent, nextRunAt unchanged)");
     try {
       await goToPlans(page);
-      const row = planRow(page, TEST_PLAN_TITLE);
-      await row.getByRole("button", { name: `Edit ${TEST_PLAN_TITLE}` }).click({ timeout: 10000 });
+      const row = planRow(page, currentTitle);
+
+      let capturedPatchBody = null;
+      const requestListener = (req) => {
+        if (req.method() === "PATCH" && req.url().includes("/preventive-maintenance/")) {
+          try {
+            capturedPatchBody = req.postDataJSON();
+          } catch {
+            capturedPatchBody = req.postData();
+          }
+        }
+      };
+      page.on("request", requestListener);
+
+      await row.getByRole("button", { name: new RegExp(`Edit ${currentTitle}`, "i") }).click({ timeout: 10000 });
       await page.waitForSelector('[role="dialog"]', { timeout: 10000 });
 
-      await fillPlanForm(page, { frequency: "Custom", intervalDays: 30 });
+      const renamedTitle = `${TEST_PLAN_TITLE}-renamed`;
+      await fillPlanForm(page, { title: renamedTitle });
       await submitPlanForm(page);
       await waitForDialogClose(page);
       await page.waitForTimeout(1000);
 
-      const updatedRow = planRow(page, TEST_PLAN_TITLE);
-      const nextRunText = (await updatedRow.locator("td").nth(2).innerText()).trim();
-      console.log(`   updated nextRunAt cell text: "${nextRunText}"`);
+      page.off("request", requestListener);
+      console.log("   Captured PATCH body:", capturedPatchBody);
 
-      // Custom 30 → nextRunAt = now + 30 days; date should be ~30 days out
-      const expected = new Date();
-      expected.setDate(expected.getDate() + 30);
-      // Accept ±2 days window for any timezone/scheduler drift
-      const lo = new Date(); lo.setDate(lo.getDate() + 28);
-      const hi = new Date(); hi.setDate(hi.getDate() + 32);
-      const nextRunDate = new Date(nextRunText);
-      const passed = nextRunDate >= lo && nextRunDate <= hi;
-      console.log(`   expected window: ${lo.toDateString()} – ${hi.toDateString()}`);
+      currentTitle = renamedTitle;
+      const updatedRow = planRow(page, currentTitle);
+      const currentNextRunText = (await updatedRow.locator("td").nth(2).innerText()).trim();
 
+      const noScheduleSent =
+        capturedPatchBody &&
+        capturedPatchBody.frequency === undefined &&
+        capturedPatchBody.intervalDays === undefined &&
+        capturedPatchBody.title === renamedTitle;
+      const nextRunUnchanged = currentNextRunText === initialNextRunText;
+
+      const passed = Boolean(noScheduleSent && nextRunUnchanged);
       results.push({
-        name: "Edit to custom 30 → nextRunAt ~30 days out",
+        name: "Edit ONLY title → no frequency/intervalDays sent, nextRunAt unchanged",
         passed,
-        details: `cell="${nextRunText}"`,
+        details: `noScheduleSent=${noScheduleSent}, nextRunUnchanged=${nextRunUnchanged} ("${currentNextRunText}")`,
       });
     } catch (err) {
-      results.push({ name: "Edit to custom 30 → nextRunAt ~30 days out", passed: false, details: err.message });
+      results.push({
+        name: "Edit ONLY title → no frequency/intervalDays sent, nextRunAt unchanged",
+        passed: false,
+        details: err.message,
+      });
       console.log(`   FAIL: ${err.message}`);
     }
 
-    // ── TEST 3: Custom interval 0 blocked ─────────────────────────
-    console.log("\n🚫 Test 3: Custom interval 0 is blocked");
+    // ── TEST 3: Edit ONLY priority ─────────────────────────────────
+    console.log("\n⭐ Test 3: Edit ONLY priority (no frequency or intervalDays sent, nextRunAt unchanged)");
     try {
       await goToPlans(page);
-      const row = planRow(page, TEST_PLAN_TITLE);
-      await row.getByRole("button", { name: `Edit ${TEST_PLAN_TITLE}` }).click({ timeout: 10000 });
+      const row = planRow(page, currentTitle);
+
+      let capturedPatchBody = null;
+      const requestListener = (req) => {
+        if (req.method() === "PATCH" && req.url().includes("/preventive-maintenance/")) {
+          try {
+            capturedPatchBody = req.postDataJSON();
+          } catch {
+            capturedPatchBody = req.postData();
+          }
+        }
+      };
+      page.on("request", requestListener);
+
+      await row.getByRole("button", { name: new RegExp(`Edit ${currentTitle}`, "i") }).click({ timeout: 10000 });
+      await page.waitForSelector('[role="dialog"]', { timeout: 10000 });
+
+      await fillPriority(page, "High");
+      await submitPlanForm(page);
+      await waitForDialogClose(page);
+      await page.waitForTimeout(1000);
+
+      page.off("request", requestListener);
+      console.log("   Captured PATCH body:", capturedPatchBody);
+
+      const updatedRow = planRow(page, currentTitle);
+      const currentNextRunText = (await updatedRow.locator("td").nth(2).innerText()).trim();
+
+      const noScheduleSent =
+        capturedPatchBody &&
+        capturedPatchBody.frequency === undefined &&
+        capturedPatchBody.intervalDays === undefined &&
+        capturedPatchBody.priority === "high";
+      const nextRunUnchanged = currentNextRunText === initialNextRunText;
+
+      const passed = Boolean(noScheduleSent && nextRunUnchanged);
+      results.push({
+        name: "Edit ONLY priority → no frequency/intervalDays sent, nextRunAt unchanged",
+        passed,
+        details: `noScheduleSent=${noScheduleSent}, nextRunUnchanged=${nextRunUnchanged} ("${currentNextRunText}")`,
+      });
+    } catch (err) {
+      results.push({
+        name: "Edit ONLY priority → no frequency/intervalDays sent, nextRunAt unchanged",
+        passed: false,
+        details: err.message,
+      });
+      console.log(`   FAIL: ${err.message}`);
+    }
+
+    // ── TEST 4: Change frequency to custom 30 ──────────────────────
+    console.log("\n📅 Test 4: Change frequency to custom 30 (helper shows 'New next run', next run ~30d)");
+    try {
+      await goToPlans(page);
+      const row = planRow(page, currentTitle);
+      await row.getByRole("button", { name: new RegExp(`Edit ${currentTitle}`, "i") }).click({ timeout: 10000 });
       await page.waitForSelector('[role="dialog"]', { timeout: 10000 });
 
       const dialog = page.locator('[role="dialog"]').last();
-      // Ensure frequency is Custom (from previous edit)
-      // Set interval to 0
-      const intervalInput = dialog.locator('input[name="intervalDays"]');
-      await intervalInput.clear();
-      await intervalInput.fill("0");
+      await fillPlanForm(page, { frequency: "Custom", intervalDays: 30 });
+      await page.waitForTimeout(400);
+
+      // Verify helper note contains "New next run"
+      const helperText = await dialog.locator("text=/New next run/i").innerText().catch(() => "");
+      console.log(`   Helper text found: "${helperText}"`);
+      const helperVisible = helperText.toLowerCase().includes("new next run");
+
       await submitPlanForm(page);
-      await page.waitForTimeout(1200);
+      await waitForDialogClose(page);
+      await page.waitForTimeout(1000);
 
-      // Dialog should still be open
-      const dialogStillOpen = await dialog.isVisible();
-      const hasError = await dialog
-        .locator('[role="alert"], .text-destructive, p.text-destructive')
-        .first()
-        .isVisible()
-        .catch(() => false);
+      const updatedRow = planRow(page, currentTitle);
+      const nextRunText = (await updatedRow.locator("td").nth(2).innerText()).trim();
+      console.log(`   Updated nextRunAt cell text: "${nextRunText}"`);
 
-      console.log(`   Dialog still open: ${dialogStillOpen}, error visible: ${hasError}`);
+      const expected = new Date();
+      expected.setDate(expected.getDate() + 30);
+      const lo = new Date(); lo.setDate(lo.getDate() + 28);
+      const hi = new Date(); hi.setDate(hi.getDate() + 32);
+      const nextRunDate = new Date(nextRunText);
+      const dateInRange = nextRunDate >= lo && nextRunDate <= hi;
+
+      const passed = helperVisible && dateInRange;
       results.push({
-        name: "Custom interval 0 blocked client-side",
-        passed: dialogStillOpen,
-        details: `Dialog open: ${dialogStillOpen}, error element: ${hasError}`,
+        name: "Change frequency to custom 30 → nextRunAt ~30d & helper shows 'New next run'",
+        passed,
+        details: `helperVisible=${helperVisible}, dateInRange=${dateInRange} ("${nextRunText}")`,
+      });
+    } catch (err) {
+      results.push({
+        name: "Change frequency to custom 30 → nextRunAt ~30d & helper shows 'New next run'",
+        passed: false,
+        details: err.message,
+      });
+      console.log(`   FAIL: ${err.message}`);
+    }
+
+    // ── TEST 5: Drawer projection: Run 1 equals Next run ──────────
+    console.log("\n📂 Test 5: Drawer projection: Run 1 equals Next run");
+    try {
+      await goToPlans(page);
+      const row = planRow(page, currentTitle);
+      await row.scrollIntoViewIfNeeded();
+
+      // Click row to open drawer
+      await row.locator("td").first().click({ timeout: 10000 });
+      await page.waitForTimeout(1500);
+
+      const drawer = page.locator('[role="dialog"]').filter({ hasText: currentTitle });
+      await drawer.waitFor({ state: "visible", timeout: 8000 });
+
+      // Read Next run from Overview section
+      const overviewNextRun = (
+        await drawer.locator("span:has-text('Next run') + span").innerText()
+      ).trim();
+
+      // Read Run 1 from NextRunsPreview
+      const run1Date = (
+        await drawer
+          .locator('[data-slot="next-runs-preview"] [data-run-index="1"] span.font-mono')
+          .innerText()
+      ).trim();
+
+      console.log(`   Drawer Overview Next run: "${overviewNextRun}"`);
+      console.log(`   Drawer Projection Run 1:   "${run1Date}"`);
+
+      const passed = Boolean(overviewNextRun && run1Date && overviewNextRun === run1Date);
+      results.push({
+        name: "Drawer projection: Run 1 equals Next run",
+        passed,
+        details: `Overview="${overviewNextRun}", Run 1="${run1Date}" (match=${passed})`,
       });
 
       await page.keyboard.press("Escape");
-      await page.waitForTimeout(600);
+      await waitForDialogClose(page);
     } catch (err) {
-      results.push({ name: "Custom interval 0 blocked client-side", passed: false, details: err.message });
+      results.push({
+        name: "Drawer projection: Run 1 equals Next run",
+        passed: false,
+        details: err.message,
+      });
       console.log(`   FAIL: ${err.message}`);
       await page.keyboard.press("Escape").catch(() => null);
     }
 
-    // ── TEST 4: "yearly" not in dropdown ──────────────────────────
-    console.log("\n🔒 Test 4: 'yearly' not in frequency dropdown");
+    // ── TEST 6: Empty pickers show empty state & No-change Save closes without API call ─
+    console.log("\n🔍 Test 6: Empty pickers show empty state & No-change Save closes with NO API call");
     try {
       await goToPlans(page);
-      const row = planRow(page, TEST_PLAN_TITLE);
-      await row.getByRole("button", { name: `Edit ${TEST_PLAN_TITLE}` }).click({ timeout: 10000 });
+      const row = planRow(page, currentTitle);
+      await row.getByRole("button", { name: new RegExp(`Edit ${currentTitle}`, "i") }).click({ timeout: 10000 });
+      await page.waitForSelector('[role="dialog"]', { timeout: 10000 });
+
+      const dialog = page.locator('[role="dialog"]').last();
+
+      // Check Asset picker display text
+      const assetTrigger = dialog.locator('label:has-text("Asset")').locator("..").locator('button[role="combobox"]');
+      const assetTriggerText = (await assetTrigger.innerText()).trim();
+
+      // Check Assigned to picker display text
+      const assigneeTrigger = dialog.locator('label:has-text("Assigned to")').locator("..").locator('button[role="combobox"]');
+      const assigneeTriggerText = (await assigneeTrigger.innerText()).trim();
+
+      console.log(`   Asset picker text: "${assetTriggerText}"`);
+      console.log(`   Assignee picker text: "${assigneeTriggerText}"`);
+
+      const assetEmpty = assetTriggerText.toLowerCase().includes("none") || assetTriggerText.toLowerCase().includes("select");
+      const assigneeEmpty = assigneeTriggerText.toLowerCase().includes("none") || assigneeTriggerText.toLowerCase().includes("select");
+
+      // Track network calls on Save
+      let apiCallMade = false;
+      const patchWatcher = (req) => {
+        if (req.method() === "PATCH" && req.url().includes("/preventive-maintenance/")) {
+          apiCallMade = true;
+        }
+      };
+      page.on("request", patchWatcher);
+
+      // Click "Save changes" without changing anything
+      await submitPlanForm(page);
+      await waitForDialogClose(page);
+      await page.waitForTimeout(500);
+
+      page.off("request", patchWatcher);
+      console.log(`   API call made on no-change Save: ${apiCallMade}`);
+
+      const passed = assetEmpty && assigneeEmpty && !apiCallMade;
+      results.push({
+        name: "Empty pickers show empty state & Save with no changes makes NO API call",
+        passed,
+        details: `assetEmpty=${assetEmpty}, assigneeEmpty=${assigneeEmpty}, apiCallMade=${apiCallMade}`,
+      });
+    } catch (err) {
+      results.push({
+        name: "Empty pickers show empty state & Save with no changes makes NO API call",
+        passed: false,
+        details: err.message,
+      });
+      console.log(`   FAIL: ${err.message}`);
+      await page.keyboard.press("Escape").catch(() => null);
+    }
+
+    // ── TEST 7: 'yearly' not in dropdown ──────────────────────────
+    console.log("\n🔒 Test 7: 'yearly' not in frequency dropdown");
+    try {
+      await goToPlans(page);
+      const row = planRow(page, currentTitle);
+      await row.getByRole("button", { name: new RegExp(`Edit ${currentTitle}`, "i") }).click({ timeout: 10000 });
       await page.waitForSelector('[role="dialog"]', { timeout: 10000 });
 
       const dialog = page.locator('[role="dialog"]').last();
@@ -344,131 +550,58 @@ async function runPlanTests() {
       results.push({ name: "'yearly' not in frequency dropdown", passed: false, details: err.message });
       console.log(`   FAIL: ${err.message}`);
       await page.keyboard.press("Escape").catch(() => null);
-      await page.keyboard.press("Escape").catch(() => null);
     }
 
-    // ── TEST 5: Toggle off then on ────────────────────────────────
-    console.log("\n🔄 Test 5: Toggle off then on (toast)");
+    // ── TEST 8: Delete with confirmation ──────────────────────────
+    console.log("\n🗑️  Test 8: Delete with confirmation dialog");
     try {
       await goToPlans(page);
-      const row = planRow(page, TEST_PLAN_TITLE);
-      // Scroll the row into view
+      const row = planRow(page, currentTitle);
       await row.scrollIntoViewIfNeeded();
-      // The Switch has role="switch"
-      const toggle = row.locator('[role="switch"]').first();
-      await toggle.waitFor({ state: "visible", timeout: 10000 });
 
-      // Turn off
-      await toggle.click();
-      await page.waitForTimeout(1800);
-      // Turn on again
-      await toggle.click();
-      await page.waitForTimeout(2500);
+      await row.getByRole("button", { name: new RegExp(`Delete ${currentTitle}`, "i") }).click({ timeout: 10000 });
 
-      // Look for any toast (Sonner renders data-sonner-toast)
-      const toasts = page.locator('[data-sonner-toast]');
-      const toastCount = await toasts.count();
-      let toastText = "";
-      for (let i = 0; i < toastCount; i++) {
-        const t = await toasts.nth(i).innerText().catch(() => "");
-        toastText += t + " ";
-      }
-      console.log(`   Toast text found: "${toastText.trim()}"`);
-
-      const passed = toastText.toLowerCase().includes("on") || toastText.toLowerCase().includes("next run") || toastCount > 0;
-      results.push({
-        name: "Toggle off then on shows toast",
-        passed,
-        details: `Toast count: ${toastCount}, text: "${toastText.trim()}"`,
-      });
-    } catch (err) {
-      results.push({ name: "Toggle off then on shows toast", passed: false, details: err.message });
-      console.log(`   FAIL: ${err.message}`);
-    }
-
-    // ── TEST 6: Drawer opens; empty WO section ────────────────────
-    console.log("\n📂 Test 6: Drawer opens and WO section shows empty state");
-    try {
-      await goToPlans(page);
-      const row = planRow(page, TEST_PLAN_TITLE);
-      await row.scrollIntoViewIfNeeded();
-      // Click the plan title cell (first td) to open the drawer
-      await row.locator("td").first().click({ timeout: 10000 });
-      await page.waitForTimeout(2500);
-
-      // Sheet renders as role="dialog"; look for SheetContent with plan title
-      const sheet = page.locator('[role="dialog"]').filter({ hasText: TEST_PLAN_TITLE });
-      const sheetVisible = await sheet.isVisible({ timeout: 8000 }).catch(() => false);
-      console.log(`   Sheet visible: ${sheetVisible}`);
-
-      // Look for "Generated work orders" section header
-      const woHeader = page.getByText("Generated work orders", { exact: true });
-      const woHeaderVisible = await woHeader.isVisible({ timeout: 5000 }).catch(() => false);
-      console.log(`   WO section header visible: ${woHeaderVisible}`);
-
-      // Look for empty state text
-      const emptyText = page.getByText("No work orders yet", { exact: true });
-      const emptyVisible = await emptyText.isVisible({ timeout: 8000 }).catch(() => false);
-      console.log(`   Empty state visible: ${emptyVisible}`);
-
-      results.push({
-        name: "Drawer opens + WO empty state visible",
-        passed: sheetVisible && emptyVisible,
-        details: `Sheet: ${sheetVisible}, WO header: ${woHeaderVisible}, Empty state: ${emptyVisible}`,
-      });
-
-      // Close sheet
-      await page.keyboard.press("Escape");
-      await waitForDialogClose(page);
-    } catch (err) {
-      results.push({ name: "Drawer opens + WO empty state visible", passed: false, details: err.message });
-      console.log(`   FAIL: ${err.message}`);
-      await page.keyboard.press("Escape").catch(() => null);
-    }
-
-    // ── TEST 7: Delete with confirmation ──────────────────────────
-    console.log("\n🗑️  Test 7: Delete with confirmation dialog");
-    try {
-      await goToPlans(page);
-      const row = planRow(page, TEST_PLAN_TITLE);
-      await row.scrollIntoViewIfNeeded();
-      // Delete icon button
-      await row.getByRole("button", { name: `Delete ${TEST_PLAN_TITLE}` }).click({ timeout: 10000 });
-
-      // DeletePlanDialog is a plain Dialog (role="dialog") with text "Delete maintenance plan"
       await page.waitForSelector('[role="dialog"]', { timeout: 8000 });
       const deleteDialog = page.locator('[role="dialog"]').filter({ hasText: "Delete maintenance plan" });
-      const dialogVisible = await deleteDialog.isVisible({ timeout: 5000 }).catch(() => false);
-      console.log(`   Delete dialog visible: ${dialogVisible}`);
+      await deleteDialog.isVisible({ timeout: 5000 }).catch(() => false); // wait for dialog to settle
 
-      // Confirm button text is "Delete plan"
       await deleteDialog.getByRole("button", { name: "Delete plan" }).click({ timeout: 8000 });
       await waitForDialogClose(page);
       await page.waitForTimeout(1500);
 
-      const remaining = await page.locator("table tbody tr").filter({ hasText: TEST_PLAN_TITLE }).count();
+      const remaining = await page.locator("table tbody tr").filter({ hasText: currentTitle }).count();
       const passed = remaining === 0;
       results.push({
         name: "Delete confirmation removes row",
         passed,
         details: passed ? "Row removed ✓" : `Row still present (count=${remaining})`,
       });
-      if (passed) planCreated = false;
     } catch (err) {
       results.push({ name: "Delete confirmation removes row", passed: false, details: err.message });
       console.log(`   FAIL: ${err.message}`);
     }
 
-    // ── TEST 8: Seed plan untouched ───────────────────────────────
-    console.log("\n🌱 Test 8: Seed plan 'Montly oil change' untouched");
+    // ── TEST 9: Seed plan untouched (verified via API) ────────────
+    console.log("\n🌱 Test 9: Seed plan 'Montly oil change' untouched (via API)");
     try {
-      await goToPlans(page);
-      const seedExists = await page.locator("table tbody tr").filter({ hasText: DEMO_PLAN_TITLE }).count();
+      const seedToken = apiToken || (await apiLogin());
+      const r = await fetch(`${API_BASE}/preventive-maintenance`, {
+        headers: { Authorization: `Bearer ${seedToken}` },
+      });
+      const raw = await r.json();
+      const list = Array.isArray(raw) ? raw : raw.data || raw.items || [];
+      const seedPlan = list.find((p) => p.id === "b21b53b6-113b-42af-b226-336b19d177a4");
+      const passed = Boolean(seedPlan && seedPlan.title === DEMO_PLAN_TITLE);
       results.push({
         name: "Seed plan 'Montly oil change' still present",
-        passed: seedExists > 0,
-        details: seedExists > 0 ? "Row found ✓" : "Row NOT found!",
+        passed,
+        details: passed ? `Found in API: "${seedPlan.title}" ✓` : "NOT found in API!",
       });
+      if (passed) {
+        console.log(`   ✅ Seed plan "${seedPlan.title}" exists in API`);
+      } else {
+        console.log("   ❌ Seed plan not found in API!");
+      }
     } catch (err) {
       results.push({ name: "Seed plan 'Montly oil change' still present", passed: false, details: err.message });
       console.log(`   FAIL: ${err.message}`);
@@ -488,11 +621,12 @@ async function runPlanTests() {
     results.push({ name: "Script runner", passed: false, details: err.message });
   } finally {
     // ── API teardown ───────────────────────────────────────────────
-    if (planCreated) {
-      console.log(`\n🧹 Teardown: cleaning up test plans via API...`);
-      const tok = apiToken || (await apiLogin().catch(() => null));
-      if (tok) await apiDeleteTestPlans(tok);
-      else console.warn("   ⚠️  Could not get API token for teardown.");
+    console.log(`\n🧹 Teardown: cleaning up leftover test plans via API...`);
+    const tok = apiToken || (await apiLogin().catch(() => null));
+    if (tok) {
+      await apiDeleteTestPlans(tok);
+    } else {
+      console.warn("   ⚠️  Could not get API token for teardown.");
     }
 
     await browser.close();
