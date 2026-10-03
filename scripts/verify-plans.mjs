@@ -421,7 +421,15 @@ async function main() {
     await monBtn2.click();
 
     await page.locator("#plan-start-date").fill("2030-05-10");
-    const endsTrigger = page.locator('[data-slot="schedule-builder"]').locator('button[role="combobox"]').nth(1);
+    const moreOptionsToggle = page.locator('[data-slot="more-options-toggle"]');
+    if ((await moreOptionsToggle.getAttribute("aria-expanded")) !== "true") {
+      await moreOptionsToggle.click();
+    }
+    await page.waitForTimeout(300);
+
+    const endsContainer = page.locator('div:has(> label:has-text("Ends"))');
+    const endsTrigger = endsContainer.locator('button[role="combobox"]');
+    await endsTrigger.waitFor({ state: "visible", timeout: 5000 });
     await endsTrigger.click();
     await page.getByRole("option", { name: "On date" }).click();
     await page.locator("#plan-ends-date").fill("2030-05-01"); // Before May 10

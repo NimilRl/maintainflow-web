@@ -8,7 +8,7 @@
  */
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { Controller } from "react-hook-form";
 import type {
   Control,
@@ -94,12 +94,6 @@ export function ScheduleBuilder({
     Boolean(watchedSkipIfOpen);
 
   const [moreOptionsExpanded, setMoreOptionsExpanded] = useState<boolean>(hasNonDefaultOptions);
-
-  useEffect(() => {
-    if (hasMoreOptionsError) {
-      setMoreOptionsExpanded(true);
-    }
-  }, [hasMoreOptionsError]);
 
   const isMoreOptionsOpen = moreOptionsExpanded || hasMoreOptionsError;
 
@@ -347,8 +341,8 @@ export function ScheduleBuilder({
             ? `Ends after ${watchedMaxRuns || "N"} runs`
             : "Never ends";
 
-        const skipSummary = watchedSkipIfOpen ? "Skip if open: on" : "Skip if open: off";
-        const moreOptionsSummaryText = `${endsSummary} · Due after ${dueSummary} · ${skipSummary}`;
+        const skipSummary = watchedSkipIfOpen ? "skip if open: on" : "skip if open: off";
+        const moreOptionsSummaryText = `${endsSummary} · due after ${dueSummary} · ${skipSummary}`;
 
         return (
           <div className="border border-border/80 rounded-md overflow-hidden bg-card/40">
@@ -357,6 +351,7 @@ export function ScheduleBuilder({
               onClick={() => setMoreOptionsExpanded(!isMoreOptionsOpen)}
               className="w-full flex items-center justify-between px-3.5 py-2.5 text-xs font-medium text-foreground hover:bg-muted/40 transition-colors cursor-pointer"
               aria-expanded={isMoreOptionsOpen}
+              data-slot="more-options-toggle"
             >
               <div className="flex items-center gap-2">
                 <ChevronDown

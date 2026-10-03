@@ -49,18 +49,16 @@ export function SchedulePreview({
 
   useEffect(() => {
     if (!scheduleKey) {
-      setOccurrences([]);
-      setIsLoading(false);
-      setError(null);
-      setHasCompleted(false);
       return;
     }
 
-    setIsLoading(true);
-    setError(null);
-    setHasCompleted(false);
-
     const controller = new AbortController();
+    const startTimer = setTimeout(() => {
+      setIsLoading(true);
+      setError(null);
+      setHasCompleted(false);
+    }, 0);
+
     const timer = setTimeout(async () => {
       try {
         const parsedSchedule = JSON.parse(scheduleKey) as PmScheduleDto;
@@ -94,12 +92,16 @@ export function SchedulePreview({
     }, 400);
 
     return () => {
+      clearTimeout(startTimer);
       clearTimeout(timer);
       controller.abort();
     };
   }, [scheduleKey, retryTrigger]);
 
   const displayedOccurrences = scheduleKey ? occurrences : [];
+  const displayedError = scheduleKey ? error : null;
+  const displayedLoading = scheduleKey ? isLoading : false;
+  const displayedHasCompleted = scheduleKey ? hasCompleted : false;
 
   return (
     <div
@@ -119,7 +121,7 @@ export function SchedulePreview({
       </div>
 
       {/* Loading Skeleton */}
-      {isLoading && displayedOccurrences.length === 0 && (
+      {displayedLoading && displayedOccurrences.length === 0 && (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-1" data-slot="schedule-preview-loading">
           {[1, 2, 3, 4, 5].map((i) => (
             <div
@@ -131,14 +133,14 @@ export function SchedulePreview({
       )}
 
       {/* Error state */}
-      {error && !isLoading && (
+      {displayedError && !displayedLoading && (
         <div
           className="flex items-center justify-between gap-2 p-2.5 text-xs rounded bg-destructive/10 text-destructive border border-destructive/20"
           role="alert"
         >
           <div className="flex items-center gap-2 min-w-0">
             <AlertCircle className="size-3.5 shrink-0" />
-            <span className="truncate">{error}</span>
+            <span className="truncate">{displayedError}</span>
           </div>
           <Button
             type="button"
@@ -154,7 +156,7 @@ export function SchedulePreview({
       )}
 
       {/* Empty occurrences state — only after a completed calculation */}
-      {!isLoading && !error && hasCompleted && displayedOccurrences.length === 0 && schedule && (
+      {!displayedLoading && !displayedError && displayedHasCompleted && displayedOccurrences.length === 0 && schedule && (
         <p className="text-xs text-muted-foreground py-2 text-center">
           No upcoming occurrences found for this schedule.
         </p>
