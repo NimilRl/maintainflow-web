@@ -230,12 +230,14 @@ export function ScheduleBuilder({
                   key={code}
                   type="button"
                   onClick={() => toggleWeekday(code)}
-                  className={`h-8 px-3 rounded-md text-xs font-medium transition-colors border select-none cursor-pointer flex items-center justify-center ${
+                  aria-pressed={isSelected}
+                  className={`h-8 px-3 rounded-md text-xs font-medium transition-colors border select-none cursor-pointer flex items-center gap-1.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:outline-none ${
                     isSelected
-                      ? "bg-primary text-primary-foreground border-primary shadow-sm"
-                      : "border-border bg-card text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+                      ? "bg-section-work-solid text-section-work-on border-section-work-solid shadow-sm"
+                      : "border-border bg-transparent text-muted-foreground hover:bg-muted/50 hover:text-foreground"
                   }`}
                 >
+                  {isSelected && <Check className="size-3 shrink-0" aria-hidden="true" />}
                   <span>{WEEKDAY_SHORT_LABELS[code] || code}</span>
                 </button>
               );
