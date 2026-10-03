@@ -1993,3 +1993,59 @@ Build the Planned Maintenance (/plans) page per STEP 2 of the PM frontend task.
 ▶ RESUME HERE
 
 Visual = NEEDS HUMAN CONFIRMATION. STOP.
+
+---
+
+## [2026-10-03] [agent: PM + integration fixes]
+
+▶ RESUME HERE
+
+### WHAT WAS DONE
+
+**STEP 0 — Integration check**
+- `git log --oneline -12`: HEAD = `876e6f9`. Both `[agent: polish 1]` (commit `61b0f18`) and `[agent: PM frontend]` (commit `94036c8`) are confirmed present.
+- `grep -c "\[agent:" memory.md` = 2 before this session (now 3).
+- `refreshAccessToken` fix (61b0f18): the backend envelopes responses in `{ data: { accessToken } }` but the old code assumed top-level `{ accessToken }`; this returned `undefined`, calling `setTokens(undefined, undefined)` and immediately logging the user out. Fix: unwrap `resJson?.data || resJson` and guard `if (!newAccessToken) { logout(); return null; }`.
+- `scripts/getNavConfig.mjs` created: parses `navConfig.ts` to export `{ allItems, liveItems, soonItems }`.
+- `verify-theme.mjs`, `verify-copy.mjs`, `verify-computed.mjs` updated to derive Soon list and route list from `getNavConfig()` — zero hardcoded IDs or counts. `/plans` and its dialogs added to all three.
+- All gates passed:
+  - verify-copy: 0 violations (582 copy items audited)
+  - verify-theme: ALL PASS (Soon items, label fit, collapse, requester gating)
+  - verify-computed: ALL PASS (section tokens, both themes)
+  - verify-contrast: 58/58 PASS
+  - verify-smoke: exit 0
+  - tsc: clean
+  - lint: clean (0 errors, 0 warnings after unused-var fix)
+  - build: exit 0 (14 routes)
+
+**STEP 1 — Auth refresh test (`scripts/verify-refresh.mjs`)**
+- Case 1: intercept first API call with 401 → refresh called once → original request retried successfully → session preserved. PASS.
+- Case 2: intercept refresh with 401 → clean redirect to /login → 0 page errors. PASS.
+
+**STEP 2 — PM edit bugs fixed**
+- `PlanFormDialog.tsx`: field-by-field diff on submit; sends only changed fields; if nothing changed, closes without API call.
+- Schedule-restart helper: visible only when frequency or intervalDays differ from saved values; adds "New next run: <date>" second line via `computeNextRuns`.
+- `computeNextRuns.ts`: added `includeBaseDate` option; when true, Run 1 = `baseDate` (stored `nextRunAt`).
+- `NextRunsPreview.tsx`: accepts `includeBaseDate`; exposes `data-run-index` per row for Playwright targeting.
+- `PlanDetailsDrawer.tsx`: passes `includeBaseDate={Boolean(plan.nextRunAt)}` → drawer Run 1 = stored nextRunAt.
+- `PlanFormDialog.tsx`: Asset and Assignee pickers default `value={field.value || null}`, placeholder="None", clearLabel="None". Form shows "None" state for plans with null asset/assignee.
+- `UpdatePlanInput` type: `assetId?: string | null`, `assignedToUserId?: string | null`, `intervalDays?: number | null`. Backend confirmed null-clearing works (204).
+
+**STEP 3 — verify-plans.mjs: 9/9 PASS**
+1. Create daily plan → nextRunAt ~1 day out ✅
+2. Edit ONLY title → no frequency/intervalDays sent, nextRunAt unchanged ✅
+3. Edit ONLY priority → no frequency/intervalDays sent, nextRunAt unchanged ✅
+4. Change frequency to custom 30 → nextRunAt ~30d & helper shows 'New next run' ✅
+5. Drawer projection: Run 1 equals Next run ✅
+6. Empty pickers show empty state & Save with no changes makes NO API call ✅
+7. 'yearly' not in frequency dropdown ✅
+8. Delete confirmation removes row ✅
+9. Seed plan 'Montly oil change' still present (verified via API) ✅
+
+**verify-next-runs.mjs: 14/14 PASS** (including drawer projection assertions)
+
+### COMMIT
+`876e6f9` — fix(plans): PM edit diffs, schedule restart helper, drawer projection, empty pickers & test integration
+
+### TASK STATUS
+All gates pass. Visual confirmation pending owner review.
