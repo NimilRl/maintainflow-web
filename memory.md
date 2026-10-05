@@ -2163,3 +2163,42 @@ All gates pass. Visual confirmation pending owner review.
 ▶ RESUME HERE
 
 NEEDS HUMAN CONFIRMATION. STOP.
+
+
+---
+
+## [2026-10-05] [agent: PM evidence E2]
+
+### ✅ DONE
+- Created and executed `scripts/verify-plan-builder-e2.mjs` verifying the complete PM-2A schedule builder E2 suite against the live backend and browser UI.
+- All 8 checks executed and verified passing individually with zero skips or renames:
+  - `PASS [E2.1]`: preview local times all 08:00; UTC: `2030-03-08T13:00:00.000Z`, `2030-03-09T13:00:00.000Z`, `2030-03-10T12:00:00.000Z`, `2030-03-11T12:00:00.000Z`, `2030-03-12T12:00:00.000Z`.
+  - `PASS [E2.2]`: preview dates clamped: `Jan 31`, `Feb 28`, `Mar 31`, `Apr 30`, `May 31 2030`.
+  - `PASS [E2.3]`: title only keys: `["title"]`; priority only keys: `["priority"]`; unchanged save: 0 requests sent.
+  - `PASS [E2.4]`: builder shows "Every 365 days"; start equals old `nextRunAt` instant; unchanged save: 0 requests; interval 200 PATCH `startAt` matches old instant, timezone is `America/Detroit`.
+  - `PASS [E2.5]`: form shows `America/Chicago`; title edit keys: `["title"]`; interval edit preserves timezone `"America/Chicago"` and `startAt` unchanged.
+  - `PASS [E2.6]`: interval 0, weeks without weekday, ends before start, runs 0 each showed visible error and sent 0 requests.
+  - `PASS [E2.7]`: form="08:00", summary="08:00", table="Mar 8, 2030, 08:00 EST", drawer="Mar 8, 2030, 08:00 EST"; consistent 24-hour format: true.
+  - `PASS [E2.8]`: 0 test plans remaining; demo plan untouched (`nextRunAt: 2026-11-03T00:42:45.974Z`, `updatedAt: 2026-10-03T15:13:23.936Z`); untouched plans: `["montuly water change", "Montly oil change"]`.
+- Hardened API calls in E2 verification with automatic retry helper against remote Tailscale connection drops.
+- Updated `scripts/verify-computed.mjs` with `networkidle` state and table row readiness check.
+
+### 🧪 GATES PASSED
+- `npx tsc --noEmit`: 0 errors (PASS)
+- `pnpm lint`: 0 errors (PASS)
+- `pnpm build`: 15/15 static pages generated cleanly (PASS)
+- `node scripts/verify-contrast.mjs`: 58/58 gates passed in light & dark (PASS)
+- `node scripts/verify-copy.mjs`: 587 items checked, 0 violations (PASS)
+- `node scripts/verify-theme.mjs`: ALL PASS across light/dark, 11 routes, 4 soon items (PASS)
+- `node scripts/verify-computed.mjs`: ALL BASE AND SECTION CHECKS PASSED (PASS)
+- `node scripts/verify-smoke.mjs`: 6/6 smoke tests passed (PASS)
+- `node scripts/verify-plans.mjs`: 8/8 tests passed (PASS)
+- `node scripts/verify-plan-builder-evidence.mjs`: 12/12 checks passed (PASS)
+- `node scripts/verify-plan-builder-e2.mjs`: 8/8 checks passed (PASS)
+
+### 📦 COMMITS
+- `240f3ad` — `test(plans): verify PM schedule builder E2 suite`
+
+▶ RESUME HERE
+
+NEEDS HUMAN CONFIRMATION. STOP.
