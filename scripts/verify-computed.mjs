@@ -299,8 +299,8 @@ async function runSectionVerification(page, theme, route, section) {
   // Navigate to route if not already on it
   const curPath = await page.evaluate(() => window.location.pathname);
   if (!curPath.includes(route)) {
-    await page.goto(`${BASE_URL}${route}`, { waitUntil: "domcontentloaded", timeout: 30000 });
-    await page.waitForTimeout(1000);
+    await page.goto(`${BASE_URL}${route}`, { waitUntil: "networkidle", timeout: 30000 });
+    await page.waitForTimeout(500);
   }
 
   // Set theme
@@ -488,20 +488,22 @@ async function main() {
   page.on("pageerror", (err) => console.log("PAGE_ERR:", err.message));
 
   console.log("Navigating to /login...");
-  await page.goto(`${BASE_URL}/login`, { waitUntil: "domcontentloaded", timeout: 30000 });
-  await page.waitForTimeout(1500);
+  await page.goto(`${BASE_URL}/login`, { waitUntil: "networkidle", timeout: 30000 });
+  await page.waitForTimeout(500);
   await page.fill('input[type="email"]', email);
   await page.fill('input[type="password"]', password);
   await page.click('button[type="submit"]');
 
   try {
     await page.waitForFunction(() => window.location.pathname.includes("/work-orders"), null, { timeout: 30000 });
+    await page.waitForLoadState("networkidle");
   } catch (e) {
     console.error("Login failed! Current URL:", page.url());
     await page.screenshot({ path: path.join(__dirname, "../tests/screenshots/debug-login.png") });
     throw e;
   }
-  await page.waitForTimeout(1000);
+  await page.waitForTimeout(500);
+  await page.waitForSelector("table tbody tr", { timeout: 15000 });
 
   const screenshotsDir = path.join(__dirname, "../tests/screenshots");
   fs.mkdirSync(screenshotsDir, { recursive: true });
