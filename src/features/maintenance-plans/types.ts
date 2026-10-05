@@ -70,6 +70,33 @@ export interface MaintenancePlan {
   assignee: MaintenancePlanAssignee | null;
 }
 
+export interface UpcomingAssignee {
+  id: string;
+  firstName: string;
+  lastName: string;
+}
+
+export interface UpcomingItem {
+  planId: string;
+  title: string;
+  assetId: string | null;
+  assetName: string | null;
+  assignee: UpcomingAssignee | null;
+  priority: PmPriority | string;
+  at: string;
+}
+
+export interface LastWorkOrderSummary {
+  id: string;
+  woNumber: string;
+  status: string;
+  createdAt: string;
+}
+
+export interface MaintenancePlanDetail extends MaintenancePlan {
+  lastWorkOrder?: LastWorkOrderSummary | null;
+}
+
 export const planSchema = z
   .object({
     title: z

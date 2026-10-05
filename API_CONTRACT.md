@@ -152,14 +152,13 @@ Generate the typed client from the live spec so it always matches the backend:
 
 ### 9. Preventive Maintenance (`/api/v1/preventive-maintenance`)
 - **PM API**: list (`GET /api/v1/preventive-maintenance`), create (`POST`), PATCH update (`PATCH /api/v1/preventive-maintenance/{id}`), PATCH toggle (`PATCH /api/v1/preventive-maintenance/{id}/toggle`), DELETE (`DELETE /api/v1/preventive-maintenance/{id}` — hard delete; generated work orders survive with their plan link cleared).
-- **No Detail Endpoint**: No `GET /api/v1/preventive-maintenance/{id}` exists; open details drawer directly from list data.
-- **No Extended Metadata**: No start/end dates, locations, checklists, meter-based schedules, or approval flags.
-- **Do NOT Call**: `/api/v1/preventive-maintenance/jobs/status` (returns 500 INTERNAL_ERROR).
+- **Detail Endpoint (G1)**: `GET /api/v1/preventive-maintenance/{id}` returns the plan plus `lastWorkOrder { id, woNumber, status, createdAt } | null`; 404 if unknown.
+- **Upcoming Agenda (G1)**: `GET /api/v1/preventive-maintenance/upcoming?from&to` returns `{ data: [{ planId, title, assetId, assetName, assignee {id, firstName, lastName} | null, priority, at }] }` sorted by `at`; only ACTIVE plans with a next run; range over 90 days -> 400; invalid dates -> 400; at most 100 items per plan and 500 in total.
+- **Skip Next Run (G1)**: `POST /api/v1/preventive-maintenance/{id}/skip-next` advances `nextRunAt` to the following occurrence with NO work order and NO `runsCount` change; the result can be null when the schedule ends; 409 when the plan is paused or has no next run. Run-now is NOT available yet; do not build it.
 - **Frequency & Interval**: `frequency` = `"daily"` | `"weekly"` | `"monthly"` | `"custom"` (closed enum). `intervalDays` (1–365) is used ONLY for `"custom"`; ignored otherwise.
 - **Next Run Semantics**: Create sets `nextRunAt = now + interval`, so the first work order is created at the first run, NOT immediately. Update recomputes `nextRunAt` from `now` when frequency or interval changes on an active plan. Turning a plan back on recomputes it if it had lapsed.
 - **Backend Semantics**: daily +1 day, weekly +7 days, monthly +1 calendar month (native `Date.setMonth`: Jan 31 overflows to early March), custom +N days; all in SERVER-LOCAL time (clock changes shift UTC by 1 hour). The scheduler scans about every 15 minutes, so runs happen up to ~15 min after the due time.
 - **Generated Work Orders**: title `"[PM] <title>"`, `dueDate` +7 days, priority and asset and assignee copied, `workType` `"preventive"`, linked by `pmId`.
-- **Permissions**: PM routes currently use `work_orders.read` / `work_orders.create` (no separate PM permission yet). Backend commit `a0a57b2` (branch `feat/pm-fixes`), 2026-10-02.
 - **List Plan Work Orders**: `GET /api/v1/work-orders?pmId=<uuid>` lists a plan's generated work orders.
 - **Flexible Schedule (PM-2A)**:
   - PM plans accept `schedule` {unit: hour|day|week|month|year, interval (hour 1-720, day 1-365, week 1-52, month 1-24, year 1-10), byWeekday? [MO..SU] (week only), monthlyMode? sameDay|lastDay (month only), startAt (ISO instant), timezone? (IANA; default: the site's), endsAt?, maxRuns? 1-1000}, plus `dueInHours` (1-8760, default 168) and `skipIfOpen` (boolean).
@@ -167,4 +166,5 @@ Generate the typed client from the live spec so it always matches the backend:
   - Every occurrence is computed from `startAt` (no drift); day/week/month/year steps are calendar steps in the plan's timezone (the local clock time survives clock changes); hour steps are exact elapsed hours; monthly sameDay clamps short months (Jan 31 -> Feb 28 -> Mar 31); missed runs are SKIPPED (no flood); the scan runs about every 15 min.
   - Preview endpoint: `POST /api/v1/preventive-maintenance/preview` with `{ schedule, count 1-20, from? }` returns `{ occurrences: ISO[] }` (computed by the server; no persistence).
   - List rows include `schedule`, `dueInHours`, `skipIfOpen`, `runsCount`.
+
 

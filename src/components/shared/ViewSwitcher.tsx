@@ -11,35 +11,61 @@ import { useUiStore, ViewMode } from "@/stores/uiStore";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-export interface ViewSwitcherProps {
-  className?: string;
+export interface ViewSwitcherOption<T extends string = string> {
+  mode: T;
+  label: string;
+  icon?: React.ComponentType<{ className?: string }>;
 }
 
-export function ViewSwitcher({ className = "" }: ViewSwitcherProps) {
+export interface ViewSwitcherProps<T extends string = ViewMode> {
+  className?: string;
+  views?: ViewSwitcherOption<T>[];
+  activeView?: T;
+  onViewChange?: (mode: T) => void;
+}
+
+export function ViewSwitcher<T extends string = ViewMode>({
+  className = "",
+  views,
+  activeView,
+  onViewChange,
+}: ViewSwitcherProps<T>) {
   const { activeViewMode, setViewMode } = useUiStore();
 
-  const views: { mode: ViewMode; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+  const defaultViews: ViewSwitcherOption<ViewMode>[] = [
     { mode: "table", label: "Table", icon: Table },
     { mode: "calendar", label: "Calendar", icon: Calendar },
     { mode: "workload", label: "Workload", icon: LayoutGrid },
   ];
 
+  const resolvedViews = (views || defaultViews) as ViewSwitcherOption<T>[];
+  const currentActive = (activeView !== undefined ? activeView : activeViewMode) as T;
+
+  const handleClick = (mode: T) => {
+    if (onViewChange) {
+      onViewChange(mode);
+    } else {
+      setViewMode(mode as unknown as ViewMode);
+    }
+  };
+
   return (
     <div className={cn("inline-flex items-center rounded-lg border border-border bg-muted/40 p-1", className)}>
-      {views.map(({ mode, label, icon: Icon }) => (
+      {resolvedViews.map(({ mode, label, icon: Icon }) => (
         <Button
           key={mode}
+          type="button"
           variant="ghost"
           size="sm"
-          onClick={() => setViewMode(mode)}
+          onClick={() => handleClick(mode)}
           className={cn(
-            "h-7 px-2.5 text-xs font-medium rounded-md transition-all gap-1.5",
-            activeViewMode === mode
+            "h-7 px-2.5 text-xs font-medium rounded-md transition-all gap-1.5 cursor-pointer",
+            currentActive === mode
               ? "bg-card text-foreground shadow-xs"
               : "text-muted-foreground hover:text-foreground"
           )}
         >
-          <Icon className="w-3.5 h-3.5" />
+          {Icon && <Icon className="w-3.5 h-3.5" />}
           <span>{label}</span>
         </Button>
       ))}

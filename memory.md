@@ -2196,9 +2196,83 @@ NEEDS HUMAN CONFIRMATION. STOP.
 - `node scripts/verify-plan-builder-evidence.mjs`: 12/12 checks passed (PASS)
 - `node scripts/verify-plan-builder-e2.mjs`: 8/8 checks passed (PASS)
 
+
 ### 📦 COMMITS
 - `240f3ad` — `test(plans): verify PM schedule builder E2 suite`
+
+---
+
+## [2026-10-05] [agent: PM 3B-1]
+
+### 🧩 DECISION & CONTEXT
+- Implemented PM 3B-1: "Upcoming" agenda view and "Skip next run" action for Planned Maintenance (`/plans`) leveraging backend G1.
+- `/plans` view switch: "Plans" | "Upcoming" persisted in URL query param (`?view=plans|upcoming`).
+- `UpcomingAgenda.tsx`:
+  - Range filter: "From" date picker (default today in site timezone) + presets 7 / 30 / 90 days (default 30).
+  - Search filter: live filtering by plan title, asset name, and assignee.
+  - Grouped into sticky day sections in site timezone (`America/Detroit`) with "Today" and "Tomorrow" badges.
+  - Rows: 24h mono time, plan title, asset, assignee, compact priority badge. Clicking an item opens its plan drawer.
+  - Truncation warning banner rendered if item count reaches 500 or any plan reaches 100 in range.
+  - Footnote: "Times are shown in the site time zone."
+  - 4 states: loading skeleton, empty state, error state with retry, success.
+- `SkipNextDialog.tsx`:
+  - Role gated to Admin & Manager; disabled with tooltip if plan is paused or has no scheduled runs left.
+  - Dialog copy: "Skip the run on <date and time>? No work order is created and the run count stays the same."
+  - Shows subsequent occurrence preview projected via server preview (`POST /preventive-maintenance/preview`).
+  - Toast: "Skipped. Next run: <date>" or "No more runs: the schedule has ended".
+  - Invalidates plans list, drawer detail, and upcoming agenda query caches.
+- `PlanDetailsDrawer.tsx`:
+  - Fetches plan detail via `GET /preventive-maintenance/:id` (`useMaintenancePlanDetail`).
+  - Displays "Last work order: None yet" or link with WO number and status badge (`/work-orders/[id]`).
+  - Adds "Skip next run" button (disabled with tooltip when paused or ended).
+- `MaintenancePlansTable.tsx`:
+  - Three-dots action dropdown menu includes "Skip next run".
+- Role Gating:
+  - Technicians see table without "Skip next run" action and no "New plan" button.
+  - Requesters receive the standard "Access restricted" informational banner.
+
+### ✅ DONE
+- Generated Orval models and hooks for `GET /preventive-maintenance/upcoming?from&to`, `GET /preventive-maintenance/:id`, and `POST /preventive-maintenance/:id/skip-next`.
+- Documented G1 endpoints in `API_CONTRACT.md` §9.
+- Added feature components and hooks in `src/features/maintenance-plans/`:
+  - `UpcomingAgenda.tsx`
+  - `SkipNextDialog.tsx`
+  - `useUpcomingAgenda.ts`
+  - `useMaintenancePlanDetail.ts`
+  - `useSkipNextPlan.ts`
+- Updated `PlanDetailsDrawer.tsx`, `MaintenancePlansTable.tsx`, `DatePicker.tsx`, `ViewSwitcher.tsx`, and `plans/page.tsx`.
+- Created Playwright verification suite `scripts/verify-plan-upcoming.mjs` verifying all 12 DoD checks.
+
+### 🧪 GATES PASSED
+- `npx tsc --noEmit`: 0 errors (PASS)
+- `pnpm lint`: 0 errors (PASS)
+- `pnpm build`: exit code 0, 15/15 static pages (PASS)
+- `node scripts/verify-contrast.mjs`: 58/58 gates passed in light & dark (PASS)
+- `node scripts/verify-copy.mjs`: 600 items checked, 0 violations (PASS)
+- `node scripts/verify-theme.mjs`: ALL PASS across light/dark, 11 routes, 4 soon items (PASS)
+- `node scripts/verify-computed.mjs`: ALL BASE AND SECTION CHECKS PASSED (PASS)
+- `node scripts/verify-smoke.mjs`: 6/6 smoke tests passed (PASS)
+- `node scripts/verify-plans.mjs`: 8/8 tests passed (PASS)
+- `node scripts/verify-plan-upcoming.mjs`: 12/12 checks passed (PASS)
+  - PASS [Check 1: View switcher & URL sync]
+  - PASS [Check 2: Upcoming agenda 2030 grouping & API equality]
+  - PASS [Check 3: Upcoming search filter]
+  - PASS [Check 4: Row click opens drawer & last work order]
+  - PASS [Check 5: Skip next run action & 0 work orders]
+  - PASS [Check 6: Paused plan skip-next gated]
+  - PASS [Check 7: Old-style legacy plan skipped]
+  - PASS [Check 8: Role gating for technician and requester]
+  - PASS [Check 9: Error state with retry]
+  - PASS [Check 10: Table row three-dots menu skip-next]
+  - PASS [Check 11: Light and dark screenshots saved]
+  - PASS [Check 12: Teardown & seed plan untouched]
+- Screenshots saved:
+  - `tests/screenshots/pm-upcoming-agenda-light.png`
+  - `tests/screenshots/pm-upcoming-agenda-dark.png`
+  - `tests/screenshots/pm-skip-dialog-light.png`
+  - `tests/screenshots/pm-skip-dialog-dark.png`
 
 ▶ RESUME HERE
 
 NEEDS HUMAN CONFIRMATION. STOP.
+

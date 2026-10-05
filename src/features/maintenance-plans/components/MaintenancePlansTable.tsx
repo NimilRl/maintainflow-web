@@ -18,10 +18,17 @@
 
 import React, { useMemo } from "react";
 import { format } from "date-fns";
-import { CalendarCheck, Edit2, Trash2 } from "lucide-react";
+import { CalendarCheck, Edit2, Trash2, MoreHorizontal, SkipForward } from "lucide-react";
 import { DataTable, type ColumnDef } from "@/components/shared/DataTable";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+} from "@/components/ui/dropdown-menu";
 import { PriorityBadge } from "@/features/work-orders/components/PriorityBadge";
 import type { MaintenancePlan } from "../types";
 import { formatScheduleSummary } from "../scheduleSummary";
@@ -33,6 +40,7 @@ export interface MaintenancePlansTableProps {
   onEdit: (plan: MaintenancePlan) => void;
   onDelete: (plan: MaintenancePlan) => void;
   onToggle: (plan: MaintenancePlan) => Promise<void>;
+  onSkipNext?: (plan: MaintenancePlan) => void;
   onRowClick?: (plan: MaintenancePlan) => void;
   emptyState?: React.ReactNode;
   pagination?: React.ReactNode;
@@ -61,6 +69,7 @@ export function MaintenancePlansTable({
   onEdit,
   onDelete,
   onToggle,
+  onSkipNext,
   onRowClick,
   emptyState,
   pagination,
@@ -192,37 +201,67 @@ export function MaintenancePlansTable({
             {
               id: "actions",
               header: "",
-              className: "w-[80px] text-right",
-              cell: (row: MaintenancePlan) => (
-                <div
-                  className="flex items-center justify-end gap-1"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="size-7 text-muted-foreground hover:text-foreground cursor-pointer"
-                    onClick={() => onEdit(row)}
-                    aria-label={`Edit ${row.title}`}
+              className: "w-[100px] text-right",
+              cell: (row: MaintenancePlan) => {
+                const canSkip = Boolean(row.isActive && row.nextRunAt);
+                const skipTooltip = !row.isActive
+                  ? "Plan is paused"
+                  : !row.nextRunAt
+                  ? "Plan has no scheduled runs remaining"
+                  : "Skip the next scheduled run";
+
+                return (
+                  <div
+                    className="flex items-center justify-end gap-1"
+                    onClick={(e) => e.stopPropagation()}
                   >
-                    <Edit2 className="size-3.5" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="size-7 text-muted-foreground hover:text-danger cursor-pointer"
-                    onClick={() => onDelete(row)}
-                    aria-label={`Delete ${row.title}`}
-                  >
-                    <Trash2 className="size-3.5" />
-                  </Button>
-                </div>
-              ),
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="size-7 text-muted-foreground hover:text-foreground cursor-pointer"
+                      onClick={() => onEdit(row)}
+                      aria-label={`Edit ${row.title}`}
+                    >
+                      <Edit2 className="size-3.5" />
+                    </Button>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger
+                        className="inline-flex items-center justify-center size-7 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer"
+                        aria-label={`Actions for ${row.title}`}
+                      >
+                        <MoreHorizontal className="size-3.5" />
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-44">
+                        <DropdownMenuGroup>
+                          <DropdownMenuItem
+                            onClick={() => onSkipNext?.(row)}
+                            disabled={!canSkip}
+                            title={skipTooltip}
+                            className="gap-2 cursor-pointer text-xs"
+                          >
+                            <SkipForward className="size-3.5" />
+                            <span>Skip next run</span>
+                          </DropdownMenuItem>
+                        </DropdownMenuGroup>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="size-7 text-muted-foreground hover:text-danger cursor-pointer"
+                      onClick={() => onDelete(row)}
+                      aria-label={`Delete ${row.title}`}
+                    >
+                      <Trash2 className="size-3.5" />
+                    </Button>
+                  </div>
+                );
+              },
             },
           ]
         : []),
     ],
-    [canManage, onEdit, onDelete, onToggle]
+    [canManage, onEdit, onDelete, onToggle, onSkipNext]
   );
 
   return (

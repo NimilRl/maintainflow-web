@@ -11,8 +11,10 @@
  */
 "use client";
 
-import React from "react";
-import { Edit2, Trash2 } from "lucide-react";
+import React, { useEffect } from "react";
+import Link from "next/link";
+import { Edit2, Trash2, SkipForward } from "lucide-react";
+import { toast } from "sonner";
 import {
   Sheet,
   SheetContent,
@@ -24,11 +26,14 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import { PriorityBadge } from "@/features/work-orders/components/PriorityBadge";
+import { WorkOrderStatusBadge } from "@/features/work-orders/components/WorkOrderStatusBadge";
+import type { WorkOrderStatus } from "@/features/work-orders/types";
 import { formatDate } from "@/lib/utils/formatters";
 import { NextRunsPreview } from "./NextRunsPreview";
 import { SchedulePreview } from "./SchedulePreview";
 import { GeneratedWorkOrdersTab } from "./GeneratedWorkOrdersTab";
-import type { MaintenancePlan } from "../types";
+import type { MaintenancePlan, MaintenancePlanDetail } from "../types";
+import { useMaintenancePlanDetail } from "../hooks/useMaintenancePlanDetail";
 import { formatScheduleSummary } from "../scheduleSummary";
 import { formatInZoneWithAbbr } from "../tzHelpers";
 
@@ -39,6 +44,7 @@ export interface PlanDetailsDrawerProps {
   onEdit: (plan: MaintenancePlan) => void;
   onDelete: (plan: MaintenancePlan) => void;
   onToggle: (plan: MaintenancePlan) => Promise<void>;
+  onSkipNext?: (plan: MaintenancePlan) => void;
   isToggling?: boolean;
   canManage?: boolean;
 }
@@ -50,10 +56,30 @@ export function PlanDetailsDrawer({
   onEdit,
   onDelete,
   onToggle,
+  onSkipNext,
   isToggling = false,
   canManage = true,
 }: PlanDetailsDrawerProps) {
+  const { plan: detailedPlan, isError } = useMaintenancePlanDetail(
+    open && plan?.id ? plan.id : null
+  );
+
+  useEffect(() => {
+    if (isError && open) {
+      toast.error("Plan not found or has been deleted");
+      onOpenChange(false);
+    }
+  }, [isError, open, onOpenChange]);
+
   if (!plan) return null;
+
+  const effectivePlan = (detailedPlan || plan) as MaintenancePlanDetail;
+  const canSkipNext = Boolean(effectivePlan.isActive && effectivePlan.nextRunAt);
+  const skipTooltip = !effectivePlan.isActive
+    ? "Plan is paused"
+    : !effectivePlan.nextRunAt
+    ? "Plan has no scheduled runs remaining"
+    : "Skip the next scheduled run";
 
   const scheduleSummaryText = plan.schedule
     ? formatScheduleSummary(plan.schedule)
@@ -111,13 +137,25 @@ export function PlanDetailsDrawer({
 
           {/* Grouped Actions near Header */}
           {canManage && (
-            <div className="flex items-center gap-2 pt-1">
+            <div className="flex items-center gap-2 pt-1 flex-wrap">
               <Button
                 variant="outline"
                 size="sm"
                 className="h-8 gap-1.5 text-xs font-medium cursor-pointer"
-                onClick={() => onEdit(plan)}
-                aria-label={`Edit ${plan.title}`}
+                onClick={() => onSkipNext?.(effectivePlan)}
+                disabled={!canSkipNext}
+                title={skipTooltip}
+                aria-label={`Skip next run for ${effectivePlan.title}`}
+              >
+                <SkipForward className="size-3.5" aria-hidden="true" />
+                Skip next run
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 gap-1.5 text-xs font-medium cursor-pointer"
+                onClick={() => onEdit(effectivePlan)}
+                aria-label={`Edit ${effectivePlan.title}`}
               >
                 <Edit2 className="size-3.5" aria-hidden="true" />
                 Edit plan
@@ -126,8 +164,8 @@ export function PlanDetailsDrawer({
                 variant="outline"
                 size="sm"
                 className="h-8 gap-1.5 text-xs font-medium text-danger hover:text-danger hover:bg-danger/10 border-danger/30 cursor-pointer"
-                onClick={() => onDelete(plan)}
-                aria-label={`Delete ${plan.title}`}
+                onClick={() => onDelete(effectivePlan)}
+                aria-label={`Delete ${effectivePlan.title}`}
               >
                 <Trash2 className="size-3.5" aria-hidden="true" />
                 Delete
@@ -154,29 +192,51 @@ export function PlanDetailsDrawer({
             <div>
               <span className="block text-[11px] text-muted-foreground font-medium">Asset</span>
               <span className="font-medium text-foreground mt-0.5 block truncate">
-                {plan.asset ? plan.asset.name : "None (General)"}
+                {effectivePlan.asset ? effectivePlan.asset.name : "None (General)"}
               </span>
             </div>
 
             <div>
               <span className="block text-[11px] text-muted-foreground font-medium">Assigned to</span>
               <span className="font-medium text-foreground mt-0.5 block truncate">
-                {plan.assignee ? `${plan.assignee.firstName} ${plan.assignee.lastName}` : "Unassigned"}
+                {effectivePlan.assignee ? `${effectivePlan.assignee.firstName} ${effectivePlan.assignee.lastName}` : "Unassigned"}
               </span>
             </div>
 
             <div>
               <span className="block text-[11px] text-muted-foreground font-medium">Next run</span>
               <span className="font-mono tabular-nums text-foreground mt-0.5 block font-medium">
-                {plan.nextRunAt ? formatInZoneWithAbbr(plan.nextRunAt, plan.schedule?.timezone) : "–"}
+                {effectivePlan.nextRunAt ? formatInZoneWithAbbr(effectivePlan.nextRunAt, effectivePlan.schedule?.timezone) : "–"}
               </span>
             </div>
 
             <div>
               <span className="block text-[11px] text-muted-foreground font-medium">Last run</span>
               <span className="font-mono tabular-nums text-foreground mt-0.5 block">
-                {plan.lastRunAt ? formatInZoneWithAbbr(plan.lastRunAt, plan.schedule?.timezone) : "Never"}
+                {effectivePlan.lastRunAt ? formatInZoneWithAbbr(effectivePlan.lastRunAt, effectivePlan.schedule?.timezone) : "Never"}
               </span>
+            </div>
+
+            <div>
+              <span className="block text-[11px] text-muted-foreground font-medium">Last work order</span>
+              {effectivePlan.lastWorkOrder ? (
+                <div className="flex items-center gap-1.5 mt-0.5">
+                  <Link
+                    href={`/work-orders/${effectivePlan.lastWorkOrder.id}`}
+                    className="font-mono tabular-nums text-xs font-semibold text-foreground hover:underline"
+                  >
+                    {effectivePlan.lastWorkOrder.woNumber}
+                  </Link>
+                  <WorkOrderStatusBadge
+                    status={effectivePlan.lastWorkOrder.status as WorkOrderStatus}
+                    variant="compact"
+                  />
+                </div>
+              ) : (
+                <span className="font-mono tabular-nums text-muted-foreground mt-0.5 block text-xs">
+                  None yet
+                </span>
+              )}
             </div>
 
             <div>
@@ -189,15 +249,15 @@ export function PlanDetailsDrawer({
             <div>
               <span className="block text-[11px] text-muted-foreground font-medium">Skip if open</span>
               <span className="font-medium text-foreground mt-0.5 block">
-                {plan.skipIfOpen ? "Enabled" : "Disabled"}
+                {effectivePlan.skipIfOpen ? "Enabled" : "Disabled"}
               </span>
             </div>
 
-            {plan.schedule?.maxRuns && (
+            {effectivePlan.schedule?.maxRuns && (
               <div>
                 <span className="block text-[11px] text-muted-foreground font-medium">Runs</span>
                 <span className="font-mono tabular-nums text-foreground mt-0.5 block font-medium">
-                  {plan.runsCount ?? 0} of {plan.schedule.maxRuns}
+                  {effectivePlan.runsCount ?? 0} of {effectivePlan.schedule.maxRuns}
                 </span>
               </div>
             )}
@@ -205,7 +265,7 @@ export function PlanDetailsDrawer({
             <div>
               <span className="block text-[11px] text-muted-foreground font-medium">Created</span>
               <span className="font-mono tabular-nums text-muted-foreground mt-0.5 block">
-                {formatDate(plan.createdAt)}
+                {formatDate(effectivePlan.createdAt)}
               </span>
             </div>
           </div>
@@ -218,18 +278,18 @@ export function PlanDetailsDrawer({
           <h3 className="text-xs font-semibold text-muted-foreground">
             Schedule projection
           </h3>
-          {plan.schedule ? (
+          {effectivePlan.schedule ? (
             <SchedulePreview
-              schedule={plan.schedule}
-              planTimezone={plan.schedule.timezone}
+              schedule={effectivePlan.schedule}
+              planTimezone={effectivePlan.schedule.timezone}
               title="Next 5 scheduled runs"
             />
           ) : (
             <NextRunsPreview
-              frequency={plan.frequency}
-              intervalDays={plan.intervalDays}
-              baseDate={plan.nextRunAt || new Date()}
-              includeBaseDate={Boolean(plan.nextRunAt)}
+              frequency={effectivePlan.frequency}
+              intervalDays={effectivePlan.intervalDays}
+              baseDate={effectivePlan.nextRunAt || new Date()}
+              includeBaseDate={Boolean(effectivePlan.nextRunAt)}
               title="Next 5 scheduled runs"
               subtitle="Legacy plan: dates after the next run follow the old rules."
             />

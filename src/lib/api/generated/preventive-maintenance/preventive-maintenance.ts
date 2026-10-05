@@ -27,8 +27,10 @@ import type {
 import type {
   CreatePmDto,
   PreventiveMaintenanceControllerFindAll200Item,
+  PreventiveMaintenanceControllerUpcomingParams,
   PreviewScheduleDto,
   PreviewScheduleResponseDto,
+  UpcomingResponseDto,
   UpdatePmDto
 } from '../model';
 
@@ -452,32 +454,42 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getPreventiveMaintenanceControllerPreviewMutationOptions(options), queryClient);
     }
-    export type preventiveMaintenanceControllerToggleActiveResponse200 = {
-  data: void
+    export type preventiveMaintenanceControllerUpcomingResponse200 = {
+  data: UpcomingResponseDto
   status: 200
 }
 
-export type preventiveMaintenanceControllerToggleActiveResponseSuccess = (preventiveMaintenanceControllerToggleActiveResponse200) & {
+export type preventiveMaintenanceControllerUpcomingResponseSuccess = (preventiveMaintenanceControllerUpcomingResponse200) & {
   headers: Headers;
 };
 ;
 
-export type preventiveMaintenanceControllerToggleActiveResponse = (preventiveMaintenanceControllerToggleActiveResponseSuccess)
+export type preventiveMaintenanceControllerUpcomingResponse = (preventiveMaintenanceControllerUpcomingResponseSuccess)
 
-export const getPreventiveMaintenanceControllerToggleActiveUrl = (id: string,) => {
+export const getPreventiveMaintenanceControllerUpcomingUrl = (params?: PreventiveMaintenanceControllerUpcomingParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/api/v1/preventive-maintenance/${id}/toggle`
+  return stringifiedParams.length > 0 ? `/api/v1/preventive-maintenance/upcoming?${stringifiedParams}` : `/api/v1/preventive-maintenance/upcoming`
 }
 
-export const preventiveMaintenanceControllerToggleActive = async (id: string, options?: Parameters<typeof customInstance>[1]): Promise<preventiveMaintenanceControllerToggleActiveResponse> => {
+/**
+ * @summary List upcoming occurrences across active PM plans
+ */
+export const preventiveMaintenanceControllerUpcoming = async (params?: PreventiveMaintenanceControllerUpcomingParams, options?: Parameters<typeof customInstance>[1]): Promise<preventiveMaintenanceControllerUpcomingResponse> => {
 
-  return customInstance<preventiveMaintenanceControllerToggleActiveResponse>(getPreventiveMaintenanceControllerToggleActiveUrl(id),
+  return customInstance<preventiveMaintenanceControllerUpcomingResponse>(getPreventiveMaintenanceControllerUpcomingUrl(params),
   {
     ...options,
-    method: 'PATCH'
+    method: 'GET'
 
 
   }
@@ -487,51 +499,193 @@ export const preventiveMaintenanceControllerToggleActive = async (id: string, op
 
 
 
-export const getPreventiveMaintenanceControllerToggleActiveMutationKey = () => ['preventiveMaintenanceControllerToggleActive'] as const;
-
-export const getPreventiveMaintenanceControllerToggleActiveMutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof preventiveMaintenanceControllerToggleActive>>, TError,PreventiveMaintenanceControllerToggleActiveMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof preventiveMaintenanceControllerToggleActive>>, TError,PreventiveMaintenanceControllerToggleActiveMutationVariables, TContext> => {
-
-const mutationKey = getPreventiveMaintenanceControllerToggleActiveMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof preventiveMaintenanceControllerToggleActive>>, PreventiveMaintenanceControllerToggleActiveMutationVariables> = (props) => {
-          const {id} = props ?? {};
-
-          return  preventiveMaintenanceControllerToggleActive(id,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type PreventiveMaintenanceControllerToggleActiveMutationResult = NonNullable<Awaited<ReturnType<typeof preventiveMaintenanceControllerToggleActive>>>
-
-    export type PreventiveMaintenanceControllerToggleActiveMutationError = unknown
-    export type PreventiveMaintenanceControllerToggleActiveMutationVariables = {id: string}
-
-    export const usePreventiveMaintenanceControllerToggleActive = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof preventiveMaintenanceControllerToggleActive>>, TError,PreventiveMaintenanceControllerToggleActiveMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof preventiveMaintenanceControllerToggleActive>>,
-        TError,
-        PreventiveMaintenanceControllerToggleActiveMutationVariables,
-        TContext
-      > => {
-      return useMutation(getPreventiveMaintenanceControllerToggleActiveMutationOptions(options), queryClient);
+export const getPreventiveMaintenanceControllerUpcomingQueryKey = (params?: PreventiveMaintenanceControllerUpcomingParams,) => {
+    return [
+    `/api/v1/preventive-maintenance/upcoming`, ...(params ? [params] : [])
+    ] as const;
     }
-    export type preventiveMaintenanceControllerUpdateResponse200 = {
+
+
+export const getPreventiveMaintenanceControllerUpcomingQueryOptions = <TData = Awaited<ReturnType<typeof preventiveMaintenanceControllerUpcoming>>, TError = unknown>(params?: PreventiveMaintenanceControllerUpcomingParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof preventiveMaintenanceControllerUpcoming>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPreventiveMaintenanceControllerUpcomingQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof preventiveMaintenanceControllerUpcoming>>> = ({ signal }) => preventiveMaintenanceControllerUpcoming(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof preventiveMaintenanceControllerUpcoming>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type PreventiveMaintenanceControllerUpcomingQueryResult = NonNullable<Awaited<ReturnType<typeof preventiveMaintenanceControllerUpcoming>>>
+export type PreventiveMaintenanceControllerUpcomingQueryError = unknown
+
+
+export function usePreventiveMaintenanceControllerUpcoming<TData = Awaited<ReturnType<typeof preventiveMaintenanceControllerUpcoming>>, TError = unknown>(
+ params: undefined |  PreventiveMaintenanceControllerUpcomingParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof preventiveMaintenanceControllerUpcoming>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof preventiveMaintenanceControllerUpcoming>>,
+          TError,
+          Awaited<ReturnType<typeof preventiveMaintenanceControllerUpcoming>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePreventiveMaintenanceControllerUpcoming<TData = Awaited<ReturnType<typeof preventiveMaintenanceControllerUpcoming>>, TError = unknown>(
+ params?: PreventiveMaintenanceControllerUpcomingParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof preventiveMaintenanceControllerUpcoming>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof preventiveMaintenanceControllerUpcoming>>,
+          TError,
+          Awaited<ReturnType<typeof preventiveMaintenanceControllerUpcoming>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePreventiveMaintenanceControllerUpcoming<TData = Awaited<ReturnType<typeof preventiveMaintenanceControllerUpcoming>>, TError = unknown>(
+ params?: PreventiveMaintenanceControllerUpcomingParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof preventiveMaintenanceControllerUpcoming>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List upcoming occurrences across active PM plans
+ */
+
+export function usePreventiveMaintenanceControllerUpcoming<TData = Awaited<ReturnType<typeof preventiveMaintenanceControllerUpcoming>>, TError = unknown>(
+ params?: PreventiveMaintenanceControllerUpcomingParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof preventiveMaintenanceControllerUpcoming>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getPreventiveMaintenanceControllerUpcomingQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export type preventiveMaintenanceControllerFindOneResponse200 = {
+  data: void
+  status: 200
+}
+
+export type preventiveMaintenanceControllerFindOneResponseSuccess = (preventiveMaintenanceControllerFindOneResponse200) & {
+  headers: Headers;
+};
+;
+
+export type preventiveMaintenanceControllerFindOneResponse = (preventiveMaintenanceControllerFindOneResponseSuccess)
+
+export const getPreventiveMaintenanceControllerFindOneUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/preventive-maintenance/${id}`
+}
+
+/**
+ * @summary Get PM plan detail with lastWorkOrder
+ */
+export const preventiveMaintenanceControllerFindOne = async (id: string, options?: Parameters<typeof customInstance>[1]): Promise<preventiveMaintenanceControllerFindOneResponse> => {
+
+  return customInstance<preventiveMaintenanceControllerFindOneResponse>(getPreventiveMaintenanceControllerFindOneUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getPreventiveMaintenanceControllerFindOneQueryKey = (id: string,) => {
+    return [
+    `/api/v1/preventive-maintenance/${id}`
+    ] as const;
+    }
+
+
+export const getPreventiveMaintenanceControllerFindOneQueryOptions = <TData = Awaited<ReturnType<typeof preventiveMaintenanceControllerFindOne>>, TError = unknown>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof preventiveMaintenanceControllerFindOne>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPreventiveMaintenanceControllerFindOneQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof preventiveMaintenanceControllerFindOne>>> = ({ signal }) => preventiveMaintenanceControllerFindOne(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof preventiveMaintenanceControllerFindOne>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type PreventiveMaintenanceControllerFindOneQueryResult = NonNullable<Awaited<ReturnType<typeof preventiveMaintenanceControllerFindOne>>>
+export type PreventiveMaintenanceControllerFindOneQueryError = unknown
+
+
+export function usePreventiveMaintenanceControllerFindOne<TData = Awaited<ReturnType<typeof preventiveMaintenanceControllerFindOne>>, TError = unknown>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof preventiveMaintenanceControllerFindOne>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof preventiveMaintenanceControllerFindOne>>,
+          TError,
+          Awaited<ReturnType<typeof preventiveMaintenanceControllerFindOne>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePreventiveMaintenanceControllerFindOne<TData = Awaited<ReturnType<typeof preventiveMaintenanceControllerFindOne>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof preventiveMaintenanceControllerFindOne>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof preventiveMaintenanceControllerFindOne>>,
+          TError,
+          Awaited<ReturnType<typeof preventiveMaintenanceControllerFindOne>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePreventiveMaintenanceControllerFindOne<TData = Awaited<ReturnType<typeof preventiveMaintenanceControllerFindOne>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof preventiveMaintenanceControllerFindOne>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get PM plan detail with lastWorkOrder
+ */
+
+export function usePreventiveMaintenanceControllerFindOne<TData = Awaited<ReturnType<typeof preventiveMaintenanceControllerFindOne>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof preventiveMaintenanceControllerFindOne>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getPreventiveMaintenanceControllerFindOneQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export type preventiveMaintenanceControllerUpdateResponse200 = {
   data: void
   status: 200
 }
@@ -703,4 +857,168 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getPreventiveMaintenanceControllerRemoveMutationOptions(options), queryClient);
+    }
+    export type preventiveMaintenanceControllerSkipNextResponse200 = {
+  data: void
+  status: 200
+}
+
+export type preventiveMaintenanceControllerSkipNextResponseSuccess = (preventiveMaintenanceControllerSkipNextResponse200) & {
+  headers: Headers;
+};
+;
+
+export type preventiveMaintenanceControllerSkipNextResponse = (preventiveMaintenanceControllerSkipNextResponseSuccess)
+
+export const getPreventiveMaintenanceControllerSkipNextUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/preventive-maintenance/${id}/skip-next`
+}
+
+/**
+ * @summary Advance nextRunAt to following occurrence without creating a work order
+ */
+export const preventiveMaintenanceControllerSkipNext = async (id: string, options?: Parameters<typeof customInstance>[1]): Promise<preventiveMaintenanceControllerSkipNextResponse> => {
+
+  return customInstance<preventiveMaintenanceControllerSkipNextResponse>(getPreventiveMaintenanceControllerSkipNextUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getPreventiveMaintenanceControllerSkipNextMutationKey = () => ['preventiveMaintenanceControllerSkipNext'] as const;
+
+export const getPreventiveMaintenanceControllerSkipNextMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof preventiveMaintenanceControllerSkipNext>>, TError,PreventiveMaintenanceControllerSkipNextMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof preventiveMaintenanceControllerSkipNext>>, TError,PreventiveMaintenanceControllerSkipNextMutationVariables, TContext> => {
+
+const mutationKey = getPreventiveMaintenanceControllerSkipNextMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof preventiveMaintenanceControllerSkipNext>>, PreventiveMaintenanceControllerSkipNextMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  preventiveMaintenanceControllerSkipNext(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PreventiveMaintenanceControllerSkipNextMutationResult = NonNullable<Awaited<ReturnType<typeof preventiveMaintenanceControllerSkipNext>>>
+
+    export type PreventiveMaintenanceControllerSkipNextMutationError = unknown
+    export type PreventiveMaintenanceControllerSkipNextMutationVariables = {id: string}
+
+    /**
+ * @summary Advance nextRunAt to following occurrence without creating a work order
+ */
+export const usePreventiveMaintenanceControllerSkipNext = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof preventiveMaintenanceControllerSkipNext>>, TError,PreventiveMaintenanceControllerSkipNextMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof preventiveMaintenanceControllerSkipNext>>,
+        TError,
+        PreventiveMaintenanceControllerSkipNextMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPreventiveMaintenanceControllerSkipNextMutationOptions(options), queryClient);
+    }
+    export type preventiveMaintenanceControllerToggleActiveResponse200 = {
+  data: void
+  status: 200
+}
+
+export type preventiveMaintenanceControllerToggleActiveResponseSuccess = (preventiveMaintenanceControllerToggleActiveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type preventiveMaintenanceControllerToggleActiveResponse = (preventiveMaintenanceControllerToggleActiveResponseSuccess)
+
+export const getPreventiveMaintenanceControllerToggleActiveUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/preventive-maintenance/${id}/toggle`
+}
+
+export const preventiveMaintenanceControllerToggleActive = async (id: string, options?: Parameters<typeof customInstance>[1]): Promise<preventiveMaintenanceControllerToggleActiveResponse> => {
+
+  return customInstance<preventiveMaintenanceControllerToggleActiveResponse>(getPreventiveMaintenanceControllerToggleActiveUrl(id),
+  {
+    ...options,
+    method: 'PATCH'
+
+
+  }
+);}
+
+
+
+
+
+export const getPreventiveMaintenanceControllerToggleActiveMutationKey = () => ['preventiveMaintenanceControllerToggleActive'] as const;
+
+export const getPreventiveMaintenanceControllerToggleActiveMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof preventiveMaintenanceControllerToggleActive>>, TError,PreventiveMaintenanceControllerToggleActiveMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof preventiveMaintenanceControllerToggleActive>>, TError,PreventiveMaintenanceControllerToggleActiveMutationVariables, TContext> => {
+
+const mutationKey = getPreventiveMaintenanceControllerToggleActiveMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof preventiveMaintenanceControllerToggleActive>>, PreventiveMaintenanceControllerToggleActiveMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  preventiveMaintenanceControllerToggleActive(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PreventiveMaintenanceControllerToggleActiveMutationResult = NonNullable<Awaited<ReturnType<typeof preventiveMaintenanceControllerToggleActive>>>
+
+    export type PreventiveMaintenanceControllerToggleActiveMutationError = unknown
+    export type PreventiveMaintenanceControllerToggleActiveMutationVariables = {id: string}
+
+    export const usePreventiveMaintenanceControllerToggleActive = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof preventiveMaintenanceControllerToggleActive>>, TError,PreventiveMaintenanceControllerToggleActiveMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof preventiveMaintenanceControllerToggleActive>>,
+        TError,
+        PreventiveMaintenanceControllerToggleActiveMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPreventiveMaintenanceControllerToggleActiveMutationOptions(options), queryClient);
     }

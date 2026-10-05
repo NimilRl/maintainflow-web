@@ -77,11 +77,38 @@ export const PreventiveMaintenanceControllerPreviewResponse = zod.object({
   "occurrences": zod.array(zod.string()).describe('ISO 8601 occurrence instants')
 })
 
-export const PreventiveMaintenanceControllerToggleActiveParams = zod.object({
+/**
+ * @summary List upcoming occurrences across active PM plans
+ */
+export const PreventiveMaintenanceControllerUpcomingQueryParams = zod.object({
+  "from": zod.string().optional().describe('Start of window (ISO 8601). Defaults to now.'),
+  "to": zod.string().optional().describe('End of window (ISO 8601). Defaults to now + 30 days.')
+})
+
+export const PreventiveMaintenanceControllerUpcomingResponse = zod.object({
+  "data": zod.array(zod.object({
+  "planId": zod.string(),
+  "title": zod.string(),
+  "assetId": zod.string().nullable(),
+  "assetName": zod.string().nullable(),
+  "assignee": zod.union([zod.object({
+  "id": zod.string(),
+  "firstName": zod.string(),
+  "lastName": zod.string()
+}),zod.null()]),
+  "priority": zod.string(),
+  "at": zod.string().describe('ISO 8601 occurrence timestamp')
+}))
+})
+
+/**
+ * @summary Get PM plan detail with lastWorkOrder
+ */
+export const PreventiveMaintenanceControllerFindOneParams = zod.object({
   "id": zod.string()
 })
 
-export const PreventiveMaintenanceControllerToggleActiveResponse = zod.unknown()
+export const PreventiveMaintenanceControllerFindOneResponse = zod.unknown()
 
 export const PreventiveMaintenanceControllerUpdateParams = zod.object({
   "id": zod.string()
@@ -127,4 +154,19 @@ export const PreventiveMaintenanceControllerRemoveParams = zod.object({
 })
 
 export const PreventiveMaintenanceControllerRemoveResponse = zod.void()
+
+/**
+ * @summary Advance nextRunAt to following occurrence without creating a work order
+ */
+export const PreventiveMaintenanceControllerSkipNextParams = zod.object({
+  "id": zod.string()
+})
+
+export const PreventiveMaintenanceControllerSkipNextResponse = zod.unknown()
+
+export const PreventiveMaintenanceControllerToggleActiveParams = zod.object({
+  "id": zod.string()
+})
+
+export const PreventiveMaintenanceControllerToggleActiveResponse = zod.unknown()
 
