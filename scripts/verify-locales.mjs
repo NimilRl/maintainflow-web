@@ -33,7 +33,7 @@ try {
       demoEmail = trimmed.replace("DEMO_EMAIL=", "").trim();
     }
   }
-} catch (e) {
+} catch {
   console.error("Could not read .env.local:", e.message);
 }
 
@@ -66,7 +66,7 @@ async function apiDeletePlan(token, planId) {
       method: "DELETE",
       headers: { Authorization: `Bearer ${token}` },
     });
-  } catch (e) {
+  } catch {
     // ignore
   }
 }
