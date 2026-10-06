@@ -67,3 +67,16 @@ tier → speed/polish → offline/consistency → simpler workflows → better r
 MaintainX page, note ONE concrete improvement over theirs. Never add friction "because MaintainX does it."
 Plan mode first for anything new (produce/patch task.md, get human approval) → then build ONE task →
 self-verify → human confirms in browser → next. One task at a time unless it repeats a proven pattern.
+
+## Evidence block (mandatory)
+Finish your reply with these sections, as plain text the owner can paste, no summaries and no "all passed":
+ E1 GIT: `git branch --show-current`; `git log --oneline -6` (full hashes); `git status --short` (empty, or list the files).
+ E2 FILES: `git diff --stat <start-commit>..HEAD` for this task.
+ E3 CHECKS: one line per check: `PASS|FAIL|BLOCKED [id] expected=<value> actual=<value>`. DOM assertions must read RENDERED text (innerText or textContent), never input values or attributes.
+ E4 GATES: copy the verbatim final line of each command (tsc exit code, lint, build, every verify-* script with its N/N count).
+ E5 DATA SIDE EFFECTS: rows, plans, work orders created and deleted (ids or counts), plus the leftover queries with their counts. For any real row touched, print its before and after values.
+ E6 DEVIATIONS: everything you did differently from the card, every rule you did not follow, every item skipped or BLOCKED, with the reason.
+ E7 ENVIRONMENT: active site id, name and timezone; API base URL; which server processes are running.
+ E8 RISKY CODE: for anything touching permissions, money, scheduling, authentication or work-order creation, paste the final function bodies (not whole files).
+ E9 UNVERIFIED: anything you believe works but did not test.
+ E10 VISUALS: filenames of the screenshots saved to tests/screenshots/.

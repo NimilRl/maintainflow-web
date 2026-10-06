@@ -18,6 +18,7 @@ BETTER than MaintainX per differentiation.md. On any tie, serve the owner's high
 Workflow: PLAN mode first for a new phase (produce/patch task.md, get human approval) → BUILD one
 task → self-verify with evidence → hand visual to human as NEEDS HUMAN CONFIRMATION → update
 memory.md + check off task.md → next. One task at a time. Never claim UI works; you can't see it.
+End EVERY task with the mandatory Evidence block (see rules.md).
 
 <!-- BEGIN:nextjs-agent-rules -->
 
