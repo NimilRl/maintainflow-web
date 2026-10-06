@@ -18,7 +18,7 @@
 
 import React, { useMemo } from "react";
 import { format } from "date-fns";
-import { CalendarCheck, Edit2, Trash2, MoreHorizontal, SkipForward } from "lucide-react";
+import { CalendarCheck, Edit2, Trash2, MoreHorizontal, SkipForward, Play } from "lucide-react";
 import { DataTable, type ColumnDef } from "@/components/shared/DataTable";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -40,6 +40,7 @@ export interface MaintenancePlansTableProps {
   onEdit: (plan: MaintenancePlan) => void;
   onDelete: (plan: MaintenancePlan) => void;
   onToggle: (plan: MaintenancePlan) => Promise<void>;
+  onRunNow?: (plan: MaintenancePlan) => void;
   onSkipNext?: (plan: MaintenancePlan) => void;
   onRowClick?: (plan: MaintenancePlan) => void;
   emptyState?: React.ReactNode;
@@ -69,6 +70,7 @@ export function MaintenancePlansTable({
   onEdit,
   onDelete,
   onToggle,
+  onRunNow,
   onSkipNext,
   onRowClick,
   emptyState,
@@ -203,6 +205,11 @@ export function MaintenancePlansTable({
               header: "",
               className: "w-[100px] text-right",
               cell: (row: MaintenancePlan) => {
+                const canRunNow = Boolean(row.isActive);
+                const runNowTooltip = !row.isActive
+                  ? "Plan is paused"
+                  : "Run plan now";
+
                 const canSkip = Boolean(row.isActive && row.nextRunAt);
                 const skipTooltip = !row.isActive
                   ? "Plan is paused"
@@ -234,6 +241,15 @@ export function MaintenancePlansTable({
                       <DropdownMenuContent align="end" className="w-44">
                         <DropdownMenuGroup>
                           <DropdownMenuItem
+                            onClick={() => onRunNow?.(row)}
+                            disabled={!canRunNow}
+                            title={runNowTooltip}
+                            className="gap-2 cursor-pointer text-xs"
+                          >
+                            <Play className="size-3.5" />
+                            <span>Run now</span>
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
                             onClick={() => onSkipNext?.(row)}
                             disabled={!canSkip}
                             title={skipTooltip}
@@ -261,7 +277,7 @@ export function MaintenancePlansTable({
           ]
         : []),
     ],
-    [canManage, onEdit, onDelete, onToggle, onSkipNext]
+    [canManage, onEdit, onDelete, onToggle, onRunNow, onSkipNext]
   );
 
   return (

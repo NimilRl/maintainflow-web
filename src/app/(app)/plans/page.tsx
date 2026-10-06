@@ -28,12 +28,14 @@ import { useUsers } from "@/features/users/hooks/useUsers";
 import {
   useMaintenancePlans,
   useSkipNextPlan,
+  useRunPlanNow,
   MaintenancePlansTable,
   UpcomingAgenda,
   PlanFormDialog,
   PlanDetailsDrawer,
   DeletePlanDialog,
   SkipNextDialog,
+  RunNowDialog,
   type MaintenancePlan,
   type CreatePlanInput,
   type UpdatePlanInput,
@@ -86,6 +88,7 @@ function PlannedMaintenanceContent() {
   } = useMaintenancePlans();
 
   const { skipNext, isSkipping: isSkipNextPending } = useSkipNextPlan();
+  const { runNow, isRunning: isRunNowPending } = useRunPlanNow();
 
   const { assets } = useAssets();
   const { users } = useUsers();
@@ -107,6 +110,9 @@ function PlannedMaintenanceContent() {
 
   const [skipDialogOpen, setSkipDialogOpen] = useState(false);
   const [planToSkip, setPlanToSkip] = useState<MaintenancePlan | null>(null);
+
+  const [runNowDialogOpen, setRunNowDialogOpen] = useState(false);
+  const [planToRunNow, setPlanToRunNow] = useState<MaintenancePlan | null>(null);
 
   // Map assets and users for entity combobox pickers
   const assetOptions: EntityOption[] = useMemo(() => {
@@ -219,6 +225,11 @@ function PlannedMaintenanceContent() {
     setDeleteDialogOpen(true);
   };
 
+  const handleOpenRunNow = (plan: MaintenancePlan) => {
+    setPlanToRunNow(plan);
+    setRunNowDialogOpen(true);
+  };
+
   const handleOpenSkipNext = (plan: MaintenancePlan) => {
     setPlanToSkip(plan);
     setSkipDialogOpen(true);
@@ -262,6 +273,10 @@ function PlannedMaintenanceContent() {
     }
     setDeleteDialogOpen(false);
     setPlanToDelete(null);
+  };
+
+  const handleConfirmRunNow = async (plan: MaintenancePlan) => {
+    await runNow(plan);
   };
 
   const handleConfirmSkipNext = async (plan: MaintenancePlan) => {
@@ -390,6 +405,7 @@ function PlannedMaintenanceContent() {
               onEdit={handleOpenEdit}
               onDelete={handleOpenDelete}
               onToggle={handleToggle}
+              onRunNow={handleOpenRunNow}
               onSkipNext={handleOpenSkipNext}
               onRowClick={handleRowClick}
               canManage={canManage}
@@ -423,6 +439,7 @@ function PlannedMaintenanceContent() {
           handleOpenDelete(p);
         }}
         onToggle={handleToggle}
+        onRunNow={handleOpenRunNow}
         onSkipNext={handleOpenSkipNext}
         isToggling={isToggling}
         canManage={canManage}
@@ -444,6 +461,15 @@ function PlannedMaintenanceContent() {
         plan={planToSkip}
         onConfirm={handleConfirmSkipNext}
         isSkipping={isSkipNextPending}
+      />
+
+      {/* Run Now Confirmation Dialog */}
+      <RunNowDialog
+        open={runNowDialogOpen}
+        onOpenChange={setRunNowDialogOpen}
+        plan={planToRunNow}
+        onConfirm={handleConfirmRunNow}
+        isPending={isRunNowPending}
       />
     </div>
   );

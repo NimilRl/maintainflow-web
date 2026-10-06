@@ -13,7 +13,7 @@
 
 import React, { useEffect } from "react";
 import Link from "next/link";
-import { Edit2, Trash2, SkipForward } from "lucide-react";
+import { Edit2, Trash2, SkipForward, Play } from "lucide-react";
 import { toast } from "sonner";
 import {
   Sheet,
@@ -44,6 +44,7 @@ export interface PlanDetailsDrawerProps {
   onEdit: (plan: MaintenancePlan) => void;
   onDelete: (plan: MaintenancePlan) => void;
   onToggle: (plan: MaintenancePlan) => Promise<void>;
+  onRunNow?: (plan: MaintenancePlan) => void;
   onSkipNext?: (plan: MaintenancePlan) => void;
   isToggling?: boolean;
   canManage?: boolean;
@@ -56,6 +57,7 @@ export function PlanDetailsDrawer({
   onEdit,
   onDelete,
   onToggle,
+  onRunNow,
   onSkipNext,
   isToggling = false,
   canManage = true,
@@ -74,6 +76,11 @@ export function PlanDetailsDrawer({
   if (!plan) return null;
 
   const effectivePlan = (detailedPlan || plan) as MaintenancePlanDetail;
+  const canRunNow = Boolean(effectivePlan.isActive);
+  const runNowTooltip = !effectivePlan.isActive
+    ? "Plan is paused"
+    : "Run plan now";
+
   const canSkipNext = Boolean(effectivePlan.isActive && effectivePlan.nextRunAt);
   const skipTooltip = !effectivePlan.isActive
     ? "Plan is paused"
@@ -138,6 +145,18 @@ export function PlanDetailsDrawer({
           {/* Grouped Actions near Header */}
           {canManage && (
             <div className="flex items-center gap-2 pt-1 flex-wrap">
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 gap-1.5 text-xs font-medium cursor-pointer"
+                onClick={() => onRunNow?.(effectivePlan)}
+                disabled={!canRunNow}
+                title={runNowTooltip}
+                aria-label={`Run now for ${effectivePlan.title}`}
+              >
+                <Play className="size-3.5" aria-hidden="true" />
+                Run now
+              </Button>
               <Button
                 variant="outline"
                 size="sm"
