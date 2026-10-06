@@ -2285,4 +2285,47 @@ NEEDS HUMAN CONFIRMATION. STOP.
 - Investigated "montuly water change". It schedules on Jan 2027 (outside 90-day agenda view). The active ~Nov 3 plan was confirmed as "Montly oil change" and is present.
 - Gathered site data (Main Plant / America/Detroit) mapped to remote ELITE server API.
 - Patched automated check suites to automatically pick up `navConfig.ts`.
+
+---
+
+## [2026-10-06] [agent: PM 3B-2 Run now]
+
+### 🧩 DECISION & CONTEXT
+- Implemented Card 3B-2: "Run now" execution action for Planned maintenance (`/plans`).
+- Generated API hooks and types via `pnpm gen:api`:
+  - `POST /api/v1/preventive-maintenance/{id}/run-now`: Returns 201 `{ data: { workOrderId: string, woNumber: string }, request_id: string }`.
+  - 409 Conflict handled for `skipIfOpen` (when an open work order already exists for the plan), returning an info message with a link to the open work order instead of a success toast.
+  - 409 Conflict handled for paused/inactive plans.
+  - 403 Forbidden handled: "You do not have permission to run plans".
+  - 404 Not Found handled: "This plan no longer exists" with automatic plan list query invalidation.
+- Created `useRunPlanNow.tsx` hook: wraps `usePreventiveMaintenanceControllerRunNow`, unwraps `{ data }`, and on success invalidates plan list, plan detail, upcoming agenda, and work orders list queries.
+- Created `RunNowDialog.tsx`:
+  - Heading: "Run now" with Work section teal pip.
+  - Copy: "Creates a work order now for <plan title>. The schedule does not change, the next run stays <next run in plan time zone, browser locale time format>."
+  - Action buttons: Cancel, "Run now" (primary teal). Disabled with spinner while mutation is pending to prevent duplicate submissions.
+  - In-dialog error presentation with `Retry` button on network/500 failures.
+- Entry Points:
+  - Table row three-dots dropdown menu (`MaintenancePlansTable.tsx`): Play icon "Run now", role-gated to Admin and Manager (hidden for Technician/Requester/Viewer), disabled with title="Plan is paused" when `!row.isActive`.
+  - Plan details drawer (`PlanDetailsDrawer.tsx`): Outline button "Run now" beside "Skip next run", role-gated to Admin and Manager, disabled with title="Plan is paused" when `!effectivePlan.isActive`.
+  - Immediate drawer update: Drawer "Last work order" line updates immediately upon generation without page reload.
+- Verification Suite (`scripts/verify-plan-run-now.mjs`):
+  - 10 automated end-to-end checks (R1–R10) covering Admin menu/cancel, single work order creation with schedule preservation, drawer instant update, double-click protection, skipIfOpen prevention, paused plan disabling, role gating, 500 error interception & retry, light/dark dialog screenshots, and isolated cleanup of test entities.
+  - Run via: `node scripts/verify-plan-run-now.mjs`.
+
+### 🧪 GATES PASSED
+- `tsc` (`pnpm tsc --noEmit`): Exit code 0
+- `lint` (`pnpm lint`): Exit code 0 (0 errors, 1 pre-existing warning)
+- `build` (`pnpm build`): Exit code 0 (15/15 static pages prerendered)
+- `verify-copy` (`node scripts/verify-copy.mjs`): Exit code 0 (676 items, 0 violations)
+- `verify-theme` (`node scripts/verify-theme.mjs`): Exit code 0 (all light/dark checks pass)
+- `verify-computed` (`node scripts/verify-computed.mjs`): Exit code 0 (all base & section checks pass)
+- `verify-contrast` (`node scripts/verify-contrast.mjs`): Exit code 0 (58/58 contrast ratios pass)
+- `verify-plans` (`node scripts/verify-plans.mjs`): Exit code 0 (8/8 tests pass)
+- `verify-plan-builder-e2` (`node scripts/verify-plan-builder-e2.mjs`): Exit code 0 (E2.1-E2.8 pass)
+- `verify-plan-upcoming` (`node scripts/verify-plan-upcoming.mjs`): Exit code 0 (12/12 checks pass)
+- `verify-schedule-helpers` (`node scripts/verify-schedule-helpers.mjs`): Exit code 0 (15/15 tests pass)
+- `smoke` (`node scripts/verify-smoke.mjs`): Exit code 0 (6/6 routes pass)
+- `verify-plan-run-now` (`node scripts/verify-plan-run-now.mjs`): Exit code 0 (10/10 checks pass)
+
 ▶ RESUME HERE
+
