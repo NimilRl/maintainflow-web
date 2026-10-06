@@ -1,11 +1,18 @@
-/**
- * @file verify-schedule-helpers.mjs
- * @description Unit tests for tzHelpers and scheduleSummary.
- * Runs in node environment to ensure zero drift and exact formatting.
- */
+#!/usr/bin/env node
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+
+if (!process.env.__TSX_RUNNING__) {
+  const result = spawnSync(
+    process.execPath,
+    ["--import", "tsx", fileURLToPath(import.meta.url)],
+    { stdio: "inherit", env: { ...process.env, __TSX_RUNNING__: "1" } }
+  );
+  process.exit(result.status ?? 0);
+}
 
 import assert from "node:assert";
-import {
+const {
   toInstant,
   formatInZone,
   formatInZoneWithWeekday,
@@ -15,8 +22,14 @@ import {
   getWeekdayCodeFromIso,
   isValidIanaZone,
   resolveSafeTimezone,
-} from "../src/features/maintenance-plans/tzHelpers.ts";
-import { formatScheduleSummary } from "../src/features/maintenance-plans/scheduleSummary.ts";
+} = await import("../src/features/maintenance-plans/tzHelpers.ts");
+const { formatScheduleSummary } = await import("../src/features/maintenance-plans/scheduleSummary.ts");
+/**
+ * @file verify-schedule-helpers.mjs
+ * @description Unit tests for tzHelpers and scheduleSummary.
+ * Runs in node environment to ensure zero drift and exact formatting.
+ */
+
 
 console.log("=================================================");
 console.log("🧪 Testing tzHelpers & scheduleSummary Unit Suite");
