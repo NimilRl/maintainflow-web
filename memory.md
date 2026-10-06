@@ -2276,3 +2276,13 @@ NEEDS HUMAN CONFIRMATION. STOP.
 
 NEEDS HUMAN CONFIRMATION. STOP.
 
+
+[agent: Polish 3]
+- Fixed time format to respect `navigator.language` (verified `en-US` = 12h, `fr-FR` = 24h via `Intl.DateTimeFormat`).
+- Converted drawer projection to CSS Container Queries (`@container` / `@[640px]:grid-cols-2`) for responsive fit.
+- Replaced nested `<DialogFooter>` with a native `div` in `PlanFormDialog` to prevent inherited `-mb-4` overflow, adding `py-4` padding. Verified bounding boxes in 1280x720 / 1440x900 viewport tests.
+- Audited the "More options" accordion. Verified via Playwright that `aria-expanded` strictly tracks state, resting closed on new plans.
+- Investigated "montuly water change". It schedules on Jan 2027 (outside 90-day agenda view). The active ~Nov 3 plan was confirmed as "Montly oil change" and is present.
+- Gathered site data (Main Plant / America/Detroit) mapped to remote ELITE server API.
+- Patched automated check suites to automatically pick up `navConfig.ts`.
+▶ RESUME HERE
