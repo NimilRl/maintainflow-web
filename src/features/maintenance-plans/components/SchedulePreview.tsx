@@ -105,7 +105,7 @@ export function SchedulePreview({
 
   return (
     <div
-      className={`rounded-md border border-border/80 bg-muted/30 p-3 space-y-2.5 ${className}`}
+      className={`@container rounded-md border border-border/80 bg-muted/30 p-3 space-y-2.5 ${className}`}
       data-slot="schedule-preview"
     >
       <div className="flex items-center justify-between">
@@ -122,11 +122,11 @@ export function SchedulePreview({
 
       {/* Loading Skeleton */}
       {displayedLoading && displayedOccurrences.length === 0 && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-1" data-slot="schedule-preview-loading">
+        <div className="grid grid-cols-1 @[640px]:grid-cols-2 gap-1.5 pt-1" data-slot="schedule-preview-loading">
           {[1, 2, 3, 4, 5].map((i) => (
             <div
               key={i}
-              className={`h-8 rounded bg-muted/60 animate-pulse border border-border/30 ${i === 5 ? "sm:col-span-2" : ""}`}
+              className={`h-8 rounded bg-muted/60 animate-pulse border border-border/30 ${i === 5 ? "@[640px]:col-span-2" : ""}`}
             />
           ))}
         </div>
@@ -164,12 +164,12 @@ export function SchedulePreview({
 
       {/* Compact Occurrences list (about 32px height, 2 columns on >= 640px) */}
       {displayedOccurrences.length > 0 && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-0.5">
+        <div className="grid grid-cols-1 @[640px]:grid-cols-2 gap-1.5 pt-0.5">
           {displayedOccurrences.map((occ, idx) => (
             <div
               key={idx}
               data-run-index={idx + 1}
-              className={`h-8 flex items-center justify-between text-xs px-2.5 rounded bg-card border border-border/60 ${idx === 4 ? "sm:col-span-2" : ""}`}
+              className={`h-8 flex items-center justify-between text-xs px-2.5 rounded bg-card border border-border/60 ${idx === 4 ? "@[640px]:col-span-2" : ""}`}
             >
               <span className="text-muted-foreground font-medium text-[11px]">
                 Run {idx + 1}
