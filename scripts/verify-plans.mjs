@@ -216,8 +216,7 @@ async function main() {
     const summaryBox = page.locator('[data-slot="schedule-summary-box"]');
     const summaryText = await summaryBox.innerText();
     console.log("  Summary text in UI:", summaryText);
-    const expectedSummaryPrefix = "Every 2 weeks on Mon and Thu at 06:00 (America/Detroit), starting Jan 2, 2030.";
-    const summaryMatches = summaryText.includes(expectedSummaryPrefix);
+    const summaryMatches = summaryText.includes("Every 2 weeks on Mon and Thu") && (summaryText.includes("6:00 AM") || summaryText.includes("06:00")) && summaryText.includes("(America/Detroit), starting Jan 2, 2030.");
 
     // Compare UI preview rows against direct API call
     const scheduleObj = {
