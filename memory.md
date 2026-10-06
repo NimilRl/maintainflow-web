@@ -2329,3 +2329,27 @@ NEEDS HUMAN CONFIRMATION. STOP.
 
 ▶ RESUME HERE
 
+
+---
+
+## [2026-10-06] Session 38 — Repo reorganised (CARD ORG-1)
+
+### 🧩 DECISION & CONTEXT
+- Executed CARD ORG-1 repository reorganization to clean up loose markdown and planning files from root.
+- Root keeps ONLY session-critical files (`AGENTS.md`, `rules.md`, `memory.md`, `design.md`, `README.md`) and config files (`package.json`, `tsconfig.json`, `next.config.ts`, etc.).
+- Categorized all project documents into domain subdirectories under `docs/`:
+  - `docs/product/`: `prd.md`, `differentiation.md`, `MAINTAINX_FLOW.md`, `MAINTAINX_SETTINGS.md`, `task.md`
+  - `docs/architecture/`: `architecture.md`, `API_CONTRACT.md`
+  - `docs/design/`: `REDESIGN_PHASE1.md`, `REDESIGN_PHASE1B.md`
+  - `docs/plans/`: `cost_ledger_plan.md`, `REMAINING_WORK.md`
+  - `docs/standards/`: `BACKEND_RULES.md`
+  - `docs/team/`: `FRIEND_TASKS.md`, `PLANNER_PRIMER_FRIEND.md`
+- Created `cards/` directory structure for build card workflow:
+  - `cards/active/`: cards in progress
+  - `cards/done/`: completed build cards (`3B-2_run-now.md`, `ORG-1_organize-repo.md`)
+  - *Card rules:* One file per build card named `<CODE>_<topic>.md`. New cards live in `cards/active/`. Moved to `cards/done/` upon task completion and report acceptance.
+- Added indexes: `docs/README.md` and `cards/README.md`.
+- Updated path references across `AGENTS.md`, `rules.md`, `README.md`, `docs/`, `scripts/`, and `src/`.
+- Moved legacy `files.zip` outside the repository to `~/Desktop/_scratch_org/`.
+
+▶ RESUME HERE
