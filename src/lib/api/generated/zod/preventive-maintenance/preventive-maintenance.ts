@@ -170,3 +170,15 @@ export const PreventiveMaintenanceControllerToggleActiveParams = zod.object({
 
 export const PreventiveMaintenanceControllerToggleActiveResponse = zod.unknown()
 
+/**
+ * @summary Generate a Work Order for this plan immediately without advancing its schedule
+ */
+export const PreventiveMaintenanceControllerRunNowParams = zod.object({
+  "id": zod.string()
+})
+
+export const PreventiveMaintenanceControllerRunNowResponse = zod.object({
+  "workOrderId": zod.string(),
+  "woNumber": zod.string()
+})
+

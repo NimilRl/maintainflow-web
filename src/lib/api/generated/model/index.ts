@@ -58,6 +58,7 @@ export * from './refreshTokenDto';
 export * from './rejectWorkOrderDto';
 export * from './reverseCostDto';
 export * from './reviewWorkRequestDto';
+export * from './runNowResponseDto';
 export * from './signupDto';
 export * from './sitesControllerFindAll200Item';
 export * from './sitesControllerFindOne200';

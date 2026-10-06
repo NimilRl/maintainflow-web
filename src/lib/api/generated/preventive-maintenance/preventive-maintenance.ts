@@ -30,6 +30,7 @@ import type {
   PreventiveMaintenanceControllerUpcomingParams,
   PreviewScheduleDto,
   PreviewScheduleResponseDto,
+  RunNowResponseDto,
   UpcomingResponseDto,
   UpdatePmDto
 } from '../model';
@@ -1021,4 +1022,94 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getPreventiveMaintenanceControllerToggleActiveMutationOptions(options), queryClient);
+    }
+    export type preventiveMaintenanceControllerRunNowResponse200 = {
+  data: RunNowResponseDto
+  status: 200
+}
+
+export type preventiveMaintenanceControllerRunNowResponse201 = {
+  data: void
+  status: 201
+}
+
+export type preventiveMaintenanceControllerRunNowResponseSuccess = (preventiveMaintenanceControllerRunNowResponse200 | preventiveMaintenanceControllerRunNowResponse201) & {
+  headers: Headers;
+};
+;
+
+export type preventiveMaintenanceControllerRunNowResponse = (preventiveMaintenanceControllerRunNowResponseSuccess)
+
+export const getPreventiveMaintenanceControllerRunNowUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/preventive-maintenance/${id}/run-now`
+}
+
+/**
+ * @summary Generate a Work Order for this plan immediately without advancing its schedule
+ */
+export const preventiveMaintenanceControllerRunNow = async (id: string, options?: Parameters<typeof customInstance>[1]): Promise<preventiveMaintenanceControllerRunNowResponse> => {
+
+  return customInstance<preventiveMaintenanceControllerRunNowResponse>(getPreventiveMaintenanceControllerRunNowUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getPreventiveMaintenanceControllerRunNowMutationKey = () => ['preventiveMaintenanceControllerRunNow'] as const;
+
+export const getPreventiveMaintenanceControllerRunNowMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof preventiveMaintenanceControllerRunNow>>, TError,PreventiveMaintenanceControllerRunNowMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof preventiveMaintenanceControllerRunNow>>, TError,PreventiveMaintenanceControllerRunNowMutationVariables, TContext> => {
+
+const mutationKey = getPreventiveMaintenanceControllerRunNowMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof preventiveMaintenanceControllerRunNow>>, PreventiveMaintenanceControllerRunNowMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  preventiveMaintenanceControllerRunNow(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PreventiveMaintenanceControllerRunNowMutationResult = NonNullable<Awaited<ReturnType<typeof preventiveMaintenanceControllerRunNow>>>
+
+    export type PreventiveMaintenanceControllerRunNowMutationError = unknown
+    export type PreventiveMaintenanceControllerRunNowMutationVariables = {id: string}
+
+    /**
+ * @summary Generate a Work Order for this plan immediately without advancing its schedule
+ */
+export const usePreventiveMaintenanceControllerRunNow = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof preventiveMaintenanceControllerRunNow>>, TError,PreventiveMaintenanceControllerRunNowMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof preventiveMaintenanceControllerRunNow>>,
+        TError,
+        PreventiveMaintenanceControllerRunNowMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPreventiveMaintenanceControllerRunNowMutationOptions(options), queryClient);
     }
