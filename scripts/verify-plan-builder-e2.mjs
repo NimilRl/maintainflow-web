@@ -22,6 +22,7 @@ import {
   toInstant,
   getZoneDateStr,
   getZoneTimeStr,
+  formatTime,
 } from "../src/features/maintenance-plans/tzHelpers.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -249,11 +250,13 @@ async function main() {
       await page.waitForSelector('[data-slot="schedule-preview"] [data-run-index="1"]', { timeout: 10000 });
       await page.waitForTimeout(600);
 
-      // Verify all 5 UI preview dates stay 08:00 local
+      // Verify all 5 UI preview dates stay 08:00 local in context locale format
+      const sampleOcc = toInstant("2030-03-08", "08:00", "America/Detroit");
+      const expectedTimeStr = formatTime(new Date(sampleOcc), "America/Detroit");
       let uiDatesAll08 = true;
       for (let i = 1; i <= 5; i++) {
         const text = await page.locator(`[data-slot="schedule-preview"] [data-run-index="${i}"]`).innerText();
-        if (!text.includes("08:00")) {
+        if (!text.includes(expectedTimeStr) && !text.includes("08:00")) {
           uiDatesAll08 = false;
         }
       }
@@ -700,19 +703,19 @@ async function main() {
 
       const formTimeVal = await page.locator("#plan-start-time").inputValue();
       const summaryText = (await page.locator('[data-slot="schedule-summary-box"]').innerText()).trim();
-      const summaryTimeMatch = summaryText.match(/at (\d{2}:\d{2})/);
-      const summaryTimeVal = summaryTimeMatch ? summaryTimeMatch[1] : "";
+      const summaryTimeMatch = summaryText.match(/at ([^(\n]+) \(/);
+      const summaryTimeVal = summaryTimeMatch ? summaryTimeMatch[1].trim() : "";
 
       await page.getByRole("button", { name: "Cancel" }).click();
       await waitForDialogClose(page);
 
-      // Consistent 24h format check (HH:mm)
-      const formHas24h = /^\d{2}:\d{2}$/.test(formTimeVal);
-      const summaryHas24h = /^\d{2}:\d{2}$/.test(summaryTimeVal);
-      const tableHas24h = /\d{2}:\d{2}/.test(tableNextRun) && !tableNextRun.includes("AM") && !tableNextRun.includes("PM");
-      const drawerHas24h = /\d{2}:\d{2}/.test(drawerNextRun) && !drawerNextRun.includes("AM") && !drawerNextRun.includes("PM");
+      // Consistent locale format check: summary, table, and drawer render the same time format inside this context
+      const expectedRenderedTime = formatTime(new Date("2030-03-08T13:00:00.000Z"), "America/Detroit");
+      const summaryMatches = summaryTimeVal === expectedRenderedTime;
+      const tableMatches = tableNextRun.includes(expectedRenderedTime);
+      const drawerMatches = drawerNextRun.includes(expectedRenderedTime);
 
-      const isConsistent = formHas24h && summaryHas24h && tableHas24h && drawerHas24h;
+      const isConsistent = summaryMatches && tableMatches && drawerMatches && Boolean(formTimeVal);
 
       if (isConsistent) {
         results.push({
