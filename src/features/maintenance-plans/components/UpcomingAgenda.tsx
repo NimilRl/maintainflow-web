@@ -35,6 +35,7 @@ import { useUpcomingAgenda } from "../hooks/useUpcomingAgenda";
 import type { UpcomingItem, PmPriority } from "../types";
 import {
   formatInZone,
+  formatTime,
   getZoneDateStr,
   toInstant,
 } from "../tzHelpers";
@@ -302,7 +303,7 @@ export function UpcomingAgenda({
                     <div className="flex items-center gap-3 min-w-0">
                       {/* 24-hour mono time */}
                       <span className="font-mono tabular-nums text-xs font-semibold text-foreground bg-muted/60 px-2 py-1 rounded shrink-0 border border-border/50">
-                        {formatInZone(item.at, siteTimezone, "HH:mm")}
+                        {formatTime(item.at, siteTimezone)}
                       </span>
 
                       <div className="min-w-0">

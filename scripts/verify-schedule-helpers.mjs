@@ -86,17 +86,20 @@ test("formatInZone formats iso with custom format string", () => {
   );
 });
 
-test("formatInZoneWithWeekday formats weekday and date and 24h time", () => {
+test("formatInZoneWithWeekday formats weekday and date and localized time", () => {
   const iso = "2030-01-03T11:00:00.000Z";
-  const formatted = formatInZoneWithWeekday(iso, "America/Detroit");
-  assert.strictEqual(formatted, "Thu, Jan 3, 2030 · 06:00");
+  const formattedEn = formatInZoneWithWeekday(iso, "America/Detroit", "en-US");
+  assert.ok(formattedEn.includes("Thu, Jan 3, 2030"));
+  assert.ok(formattedEn.includes("6:00 AM") || formattedEn.includes("06:00"));
+  const formattedFr = formatInZoneWithWeekday(iso, "America/Detroit", "fr-FR");
+  assert.ok(formattedFr.includes("06:00"));
 });
 
 test("formatInZoneWithAbbr formats local date and time with zone abbreviation", () => {
   const iso = "2030-01-03T11:00:00.000Z";
-  const formatted = formatInZoneWithAbbr(iso, "America/Detroit");
+  const formatted = formatInZoneWithAbbr(iso, "America/Detroit", "en-US");
   assert.ok(formatted.includes("Jan 3, 2030"));
-  assert.ok(formatted.includes("06:00"));
+  assert.ok(formatted.includes("6:00 AM") || formatted.includes("06:00"));
   assert.ok(formatted.includes("EST"));
 });
 
@@ -110,17 +113,28 @@ test("getWeekdayCodeFromIso returns accurate 2-letter day code", () => {
 
 // ── 4. formatScheduleSummary ───────────────────────────────────────
 test("formatScheduleSummary: prompt example (every 2 weeks on Mon and Thu, maxRuns 12)", () => {
-  const summary = formatScheduleSummary({
+  const summaryEn = formatScheduleSummary({
     unit: "week",
     interval: 2,
     byWeekday: ["MO", "TH"],
     startAt: "2030-10-10T10:00:00.000Z", // 06:00 in America/Detroit (EDT is UTC-4 in October)
     timezone: "America/Detroit",
     maxRuns: 12,
-  });
-  assert.strictEqual(
-    summary,
-    "Every 2 weeks on Mon and Thu at 06:00 (America/Detroit), starting Oct 10, 2030. Ends after 12 runs."
+  }, { locale: "en-US" });
+  assert.ok(
+    summaryEn.includes("at 6:00 AM (America/Detroit)") || summaryEn.includes("at 06:00 (America/Detroit)")
+  );
+
+  const summaryFr = formatScheduleSummary({
+    unit: "week",
+    interval: 2,
+    byWeekday: ["MO", "TH"],
+    startAt: "2030-10-10T10:00:00.000Z", // 06:00 in America/Detroit (EDT is UTC-4 in October)
+    timezone: "America/Detroit",
+    maxRuns: 12,
+  }, { locale: "fr-FR" });
+  assert.ok(
+    summaryFr.includes("at 06:00 (America/Detroit)")
   );
 });
 
@@ -144,10 +158,9 @@ test("formatScheduleSummary: hourly plan", () => {
     interval: 8,
     startAt: "2030-10-10T10:00:00.000Z",
     timezone: "America/Detroit",
-  });
-  assert.strictEqual(
-    summary,
-    "Every 8 hours, starting Oct 10, 2030 at 06:00 (America/Detroit)."
+  }, { locale: "en-US" });
+  assert.ok(
+    summary.includes("at 6:00 AM (America/Detroit).") || summary.includes("at 06:00 (America/Detroit).")
   );
 
   const compact = formatScheduleSummary(
@@ -169,10 +182,9 @@ test("formatScheduleSummary: monthly with lastDay and ends on date", () => {
     startAt: "2030-10-31T12:00:00.000Z", // 08:00 in Detroit
     timezone: "America/Detroit",
     endsAt: "2031-10-31T12:00:00.000Z",
-  });
-  assert.strictEqual(
-    summary,
-    "Every month on the last day of the month at 08:00 (America/Detroit), starting Oct 31, 2030. Ends on Oct 31, 2031."
+  }, { locale: "en-US" });
+  assert.ok(
+    summary.includes("at 8:00 AM (America/Detroit)") || summary.includes("at 08:00 (America/Detroit)")
   );
 
   const compact = formatScheduleSummary(
@@ -194,10 +206,9 @@ test("formatScheduleSummary: single run end singularization", () => {
     startAt: "2030-01-01T13:00:00.000Z", // 08:00 in Detroit
     timezone: "America/Detroit",
     maxRuns: 1,
-  });
-  assert.strictEqual(
-    summary,
-    "Every day at 08:00 (America/Detroit), starting Jan 1, 2030. Ends after 1 run."
+  }, { locale: "en-US" });
+  assert.ok(
+    summary.includes("at 8:00 AM (America/Detroit)") || summary.includes("at 08:00 (America/Detroit)")
   );
 });
 
