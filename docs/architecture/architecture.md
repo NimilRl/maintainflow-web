@@ -38,12 +38,12 @@ optional thin feature hook → screen. Components NEVER call fetch directly.
 - Regenerate anytime the backend changes: `pnpm gen:api`.
 - Auth interceptor in `client.ts`: attach Bearer; on 401 → refresh once → retry → else logout.
 
-## Shared components (build once in Foundation — MAINTAINX_FLOW §6)
+## Shared components (build once in Foundation — ../product/MAINTAINX_FLOW.md §6)
 MasterDetailLayout · DataTable (+ ColumnSettingsPanel) · FilterBar · ViewSwitcher ·
 EntitySearchSelect · ParentEntityPicker · PrioritySegmented · PictureUploader · FileAttach ·
 QRCodeField · ColorPicker · UseInNewWorkOrderButton. These repeat across 5+ pages — reuse, don't duplicate.
 
-## Recurring layouts (MAINTAINX_FLOW §5)
+## Recurring layouts (../product/MAINTAINX_FLOW.md §5)
 Master-detail 2-pane (Assets, Parts, Categories, Locations, Vendors, Procedures, Automations) ·
 Table view (Work Orders, Teams/Users) · Full-page create flows (Maintenance Plan, WO Template,
 Procedure) · Slide-over/centered modals (New WO/Asset/Part/Location/Vendor/Category, Restock).

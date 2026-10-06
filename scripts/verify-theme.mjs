@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * @file verify-theme.mjs
- * @description Automated theme checks per REDESIGN_PHASE1.md STEP 5.
+ * @description Automated theme checks per docs/design/REDESIGN_PHASE1.md STEP 5.
  * Tests in both light and dark themes across 11 routes:
  * 1. /login
  * 2. /work-orders (section: work)

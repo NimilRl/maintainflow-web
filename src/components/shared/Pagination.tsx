@@ -1,6 +1,6 @@
 /**
  * @file Pagination.tsx
- * @description Reusable pagination controls for server-side paged tables per architecture.md §Shared.
+ * @description Reusable pagination controls for server-side paged tables per docs/architecture/architecture.md §Shared.
  * Provides accessible page navigation and rows-per-page selector with tabular numerals.
  */
 "use client";

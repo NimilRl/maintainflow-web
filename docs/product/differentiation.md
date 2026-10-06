@@ -41,5 +41,5 @@ When two implementations are possible, pick the one that serves the HIGHEST-rank
 ## Guardrails (don't over-rotate)
 - Better ≠ more features. Simpler-and-faster usually beats feature-parity.
 - Don't over-animate the core app (see design.md) — speed and clarity win over flash.
-- Stay within the real backend's capabilities (API_CONTRACT.md); propose backend changes to the
+- Stay within the real backend's capabilities (../architecture/API_CONTRACT.md); propose backend changes to the
   owner rather than faking them.

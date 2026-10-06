@@ -1,7 +1,7 @@
 /**
  * @file siteStore.ts
  * @description Zustand store for active facility / site scope.
- * Per rules.md §3 and architecture.md §State: active_site_id lives in client
+ * Per rules.md §3 and docs/architecture/architecture.md §State: active_site_id lives in client
  * session state, NEVER in the JWT.
  */
 import { create } from "zustand";
