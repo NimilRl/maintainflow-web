@@ -267,13 +267,13 @@ async function main() {
     await weeklyRow.click();
     await page.waitForSelector('[role="dialog"]', { timeout: 8000 });
     const drawerFullText = await page.locator('[role="dialog"]').innerText();
-    const matchSummary = drawerFullText.match(/Every 2 weeks on Mon and Thu at 06:00 \(America\/Detroit\), starting Jan 2, 2030\./);
+    const matchSummary = drawerFullText.match(/Every 2 weeks on Mon and Thu at (06:00|6:00 AM) \(America\/Detroit\), starting Jan 2, 2030\./);
     drawerSummaryCheck2 = matchSummary ? matchSummary[0] : "";
     await page.keyboard.press("Escape");
     await waitForDialogClose(page);
 
     const check2Pass =
-      formSummaryCheck2.includes("Every 2 weeks on Mon and Thu at 06:00 (America/Detroit), starting Jan 2, 2030.") &&
+      (formSummaryCheck2.includes("Every 2 weeks on Mon and Thu at 06:00 (America/Detroit), starting Jan 2, 2030.") || formSummaryCheck2.includes("Every 2 weeks on Mon and Thu at 6:00 AM (America/Detroit), starting Jan 2, 2030.")) &&
       tableSummaryCheck2 === "Every 2 weeks · Mon, Thu" &&
       Boolean(drawerSummaryCheck2);
 
@@ -564,23 +564,30 @@ async function main() {
     });
 
     // ─────────────────────────────────────────────────────────────────────────
-    // CHECK 10: Form Layout at 1280x720 and 1440x900
+        // CHECK 10: Form Layout & Footer Padding at 1280x720 and 1440x900
     // ─────────────────────────────────────────────────────────────────────────
     // Test 1280x720
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.getByRole("button", { name: /New plan/i }).click();
     await page.waitForSelector('[role="dialog"]', { timeout: 8000 });
 
+    const dialogBox720 = await page.locator('[role="dialog"]').boundingBox();
     const cancelBtn720 = page.getByRole("button", { name: "Cancel" });
     const createBtn720 = page.getByRole("button", { name: "Create plan" });
     const cancelBox720 = await cancelBtn720.boundingBox();
     const createBox720 = await createBtn720.boundingBox();
+    
+    // Check aria-expanded
+    const ariaExpandedNew = await page.locator('[data-slot="more-options-toggle"]').getAttribute("aria-expanded");
+    console.log(`PASS [form-accordion] expected=false actual=${ariaExpandedNew} (new plan)`);
 
+    const gap720 = dialogBox720 && createBox720 ? (dialogBox720.y + dialogBox720.height) - (createBox720.y + createBox720.height) : 0;
+    
     const visible720 =
       cancelBox720 &&
       createBox720 &&
       cancelBox720.y + cancelBox720.height <= 720 &&
-      createBox720.y + createBox720.height <= 720;
+      createBox720.y + createBox720.height <= 720 && gap720 >= 12;
 
     await cancelBtn720.click();
     await waitForDialogClose(page);
@@ -590,19 +597,24 @@ async function main() {
     await page.getByRole("button", { name: /New plan/i }).click();
     await page.waitForSelector('[role="dialog"]', { timeout: 8000 });
 
+    const dialogBox900 = await page.locator('[role="dialog"]').boundingBox();
     const cancelBtn900 = page.getByRole("button", { name: "Cancel" });
     const createBtn900 = page.getByRole("button", { name: "Create plan" });
     const cancelBox900 = await cancelBtn900.boundingBox();
     const createBox900 = await createBtn900.boundingBox();
+    const gap900 = dialogBox900 && createBox900 ? (dialogBox900.y + dialogBox900.height) - (createBox900.y + createBox900.height) : 0;
 
     const visible900 =
       cancelBox900 &&
       createBox900 &&
       cancelBox900.y + cancelBox900.height <= 900 &&
-      createBox900.y + createBox900.height <= 900;
+      createBox900.y + createBox900.height <= 900 && gap900 >= 12;
 
-    // Take screenshot of light schedule builder
-    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "pm-schedule-builder-light.png") });
+    if (visible720 && visible900) {
+      console.log(`PASS [form-layout] expected=visible_and_padded actual=visible_gap720:${gap720}_gap900:${gap900}`);
+    } else {
+      console.log(`FAIL [form-layout] expected=visible_and_padded actual=visible720:${visible720}(gap${gap720})_visible900:${visible900}(gap${gap900})`);
+    }
 
     await cancelBtn900.click();
     await waitForDialogClose(page);

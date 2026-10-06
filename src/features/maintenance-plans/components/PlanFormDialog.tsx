@@ -647,7 +647,7 @@ export function PlanFormDialog({
           </div>
         </div>
 
-        <DialogFooter className="shrink-0 border-t border-border px-6 py-3.5 bg-card/40 flex items-center justify-end gap-2">
+        <div className="m-0 shrink-0 border-t border-border px-6 py-4 bg-card/40 flex items-center justify-end gap-2">
             <Button
               type="button"
               variant="outline"
@@ -662,7 +662,7 @@ export function PlanFormDialog({
                 ? "Save changes"
                 : "Create plan"}
             </Button>
-          </DialogFooter>
+          </div>
         </form>
       </DialogContent>
     </Dialog>
