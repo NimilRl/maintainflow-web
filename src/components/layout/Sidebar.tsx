@@ -30,9 +30,16 @@ import { cn } from "@/lib/utils";
 
 const MAIN_SECTIONS: NavSectionKey[] = ["work", "equipment", "supply", "insights"];
 
-export function Sidebar() {
-  const { sidebarCollapsed, toggleSidebar, adminCollapsed, toggleAdminCollapsed } =
+export interface SidebarProps {
+  className?: string;
+  /** Rendered inside the mobile off-canvas drawer: always expanded, no collapse toggle. */
+  inDrawer?: boolean;
+}
+
+export function Sidebar({ className, inDrawer = false }: SidebarProps = {}) {
+  const { sidebarCollapsed: storedCollapsed, toggleSidebar, adminCollapsed, toggleAdminCollapsed } =
     useUiStore();
+  const sidebarCollapsed = inDrawer ? false : storedCollapsed;
   const { user } = useAuthStore();
   const pathname = usePathname();
 
@@ -50,7 +57,9 @@ export function Sidebar() {
     <aside
       className={cn(
         "relative flex flex-col h-screen border-r border-sidebar-border bg-sidebar text-sidebar-foreground select-none z-30 transition-[width] duration-200 ease-out",
-        sidebarCollapsed ? "w-16" : "w-64"
+        sidebarCollapsed ? "w-16" : "w-64",
+        inDrawer && "h-full w-full border-r-0",
+        className
       )}
     >
       {/* Brand Header */}
@@ -69,19 +78,21 @@ export function Sidebar() {
             M
           </div>
         )}
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={toggleSidebar}
-          className="h-7 w-7 text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-hover cursor-pointer"
-          aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-        >
-          {sidebarCollapsed ? (
-            <PanelLeft className="w-3.5 h-3.5" />
-          ) : (
-            <PanelLeftClose className="w-3.5 h-3.5" />
-          )}
-        </Button>
+        {!inDrawer && (
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={toggleSidebar}
+            className="h-7 w-7 text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-hover cursor-pointer"
+            aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+          >
+            {sidebarCollapsed ? (
+              <PanelLeft className="w-3.5 h-3.5" />
+            ) : (
+              <PanelLeftClose className="w-3.5 h-3.5" />
+            )}
+          </Button>
+        )}
       </div>
 
       {/* Main Navigation in ScrollArea (Work, Equipment, Supply, Insights) */}
