@@ -2353,3 +2353,45 @@ NEEDS HUMAN CONFIRMATION. STOP.
 - Moved legacy `files.zip` outside the repository to `~/Desktop/_scratch_org/`.
 
 ▶ RESUME HERE
+
+
+---
+
+## [2026-10-06] Session 39 — Today home page (CARD TODAY-1)
+
+### ✅ DONE
+- "/" is now the Today page (was a redirect to /work-orders): `src/features/today/` (hooks, rules, copy, 12 small components), page at `src/app/(app)/page.tsx`.
+- "Today" is the first Work nav item (href "/", live, roles owner/admin/manager/technician/viewer).
+- `scripts/verify-today.mjs` + `scripts/today/*.mjs` (T1-T12).
+
+### 🧩 DECISION: data source per tile (only documented endpoints)
+- Open / Overdue / Due today: ONE call `GET /work-orders?page=1&pageSize=100` (+ `assigneeId=<me>` for technicians), counted client-side.
+  The spec has no status or due-date filters; undocumented `status=`/`overdue=` and `analytics/wo-status` are deliberately NOT used
+  (analytics summed to 83 vs list total 67; `overdue=true` means "before now", not "before site start of day").
+- "Open" = open + in_progress + on_hold. Overdue = open and dueDate before start of today in SITE time. Due today = open and dueDate within today in site time. Null dueDate counts in neither.
+- New requests: `GET /work-requests` (bare array), count status=pending. Low stock: `GET /inventory/parts?lowStockOnly=true` (bare array), length.
+- Planned in the next 7 days: `GET /preventive-maintenance/upcoming?from=<now>&to=<now+7d>`, array length; list = first 5 runs.
+- Day boundaries via tzHelpers in the active site zone (`useSiteStore().getActiveSiteTimezone()`); never the browser zone.
+
+### 🧩 DECISION: cap rule (never an invented number)
+- Work orders: exact only when `meta.total <= rows returned` (i.e. total <= 100); otherwise Open/Overdue/Due today show "100+".
+- Bare arrays (requests, parts, upcoming): 100 or more rows shows "100+".
+- The header context line ("3 overdue, 2 due today") shows only when both counts are exact and not both zero.
+
+### 🧩 DECISION: role matrix (cosmetic, server enforces; role read from `user.role`)
+- owner, admin, manager, viewer (and missing role): everything. Technician: "My work" (assigneeId=<user id>), only Open/Overdue/Due today tiles and the two WO lists. Requester, operator: "/" redirects to /requests, no Today nav item.
+
+### ⚠️ WATCH OUT
+- `useLogin.ts` hard-codes `role: "admin"` for every login (server login response has no role), so role gating never triggers for real users yet. Out of scope for TODAY-1.
+- The API rejects non-UUID `assigneeId` (400 "assigneeId must be a UUID"). Seeded users (`demo-admin-001`, `demo-user-tech1..4`) are not UUIDs, so "My work" shows the error state for them.
+- Tile filters: /work-orders has no URL filter for open/overdue/due today and /parts keeps low stock in local state, so those tiles open the plain list. Requests opens `/requests?status=pending`, planned opens `/plans?view=upcoming&days=7`.
+- AppShell has no mobile layout: at 390px the sidebar stays 256px wide and the page content is about 86px wide (all pages).
+- Other verify scripts delete every plan titled `pw-pm-fe-*`; do not run verify scripts in parallel.
+
+### 🧪 STATE (evidence)
+- `node scripts/verify-today.mjs` -> SUMMARY: 12 PASS, 0 FAIL (T4/T5 simulate the role via the stored user in localStorage; real technician/requester login UNVERIFIED, no such logins in .env.local).
+- Gates exit 0: tsc, lint (0 errors, 2 pre-existing PlanFormDialog warnings), build, verify-copy, verify-theme, verify-computed, verify-contrast (58/58), verify-plans (8/8), verify-plan-builder-e2 (E2.1-E2.8), verify-plan-upcoming (12/12), verify-plan-run-now (10/10), verify-schedule-helpers (15/15), smoke, verify-today (12/12).
+- Run verify-today: dev server on http://localhost:3000 (or TEST_BASE_URL), then `node scripts/verify-today.mjs`. Test data: 3 WOs + 1 plan prefixed `pw-pm-fe-today`, deleted by exact id. Screenshots go to ~/Desktop/_scratch_today (TODAY_SHOT_DIR), never tests/screenshots.
+- Visuals: NEEDS HUMAN CONFIRMATION.
+
+▶ RESUME HERE
