@@ -13,6 +13,7 @@
     "error": "Une erreur est survenue"
   },
   "nav": {
+    "today": "Aujourd'hui",
     "workOrders": "Bons de travail",
     "requests": "Demandes",
     "messages": "Messages",

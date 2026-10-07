@@ -1,9 +1,10 @@
 /**
  * @file page.tsx
- * @description Root authenticated landing route. Redirects to the central Work Orders page.
+ * @description Root authenticated route "/": the Today home page (TODAY-1).
+ * Requesters and operators are sent on to /requests by TodayPage itself.
  */
-import { redirect } from "next/navigation";
+import { TodayPage } from "@/features/today/components/TodayPage";
 
 export default function AppPage() {
-  redirect("/work-orders");
+  return <TodayPage />;
 }

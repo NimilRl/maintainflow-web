@@ -27,7 +27,11 @@ export function addCalendarDays(dateStr: string, days: number): string {
 
 /** Start of today and start of tomorrow in the site zone, as UTC instants. */
 export function getSiteDayBounds(now: Date, siteZone: string): SiteDayBounds {
-  const siteToday = getZoneDateStr(now, siteZone);
+  return boundsForSiteDate(getZoneDateStr(now, siteZone), siteZone);
+}
+
+/** Day boundaries for a site calendar date ("yyyy-MM-dd") in the site zone. */
+export function boundsForSiteDate(siteToday: string, siteZone: string): SiteDayBounds {
   const startOfToday = new Date(toInstant(siteToday, "00:00", siteZone)).getTime();
   const startOfTomorrow = new Date(
     toInstant(addCalendarDays(siteToday, 1), "00:00", siteZone)
