@@ -44,7 +44,7 @@ function stateOf(source: TileSource) {
 export function TodayTiles({ view, open, overdue, dueToday, requests, planned, lowStock }: TodayTilesProps) {
   const t = TODAY_COPY.tiles;
   return (
-    <div data-testid="today-tiles" className="grid grid-cols-2 gap-3 md:grid-cols-3">
+    <div data-testid="today-tiles" className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(min(100%,11rem),1fr))] lg:grid-cols-3">
       <TodayTile testId="today-tile-open" href="/work-orders" label={t.open} tooltip={t.openTooltip}
         icon={ClipboardList} section="work" {...stateOf(open)} />
       <TodayTile testId="today-tile-overdue" href="/work-orders" label={t.overdue} tooltip={t.overdueTooltip}
