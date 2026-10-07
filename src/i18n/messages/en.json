@@ -87,5 +87,56 @@
     "assetsByStatus": "Assets by status",
     "costsByType": "Costs by type",
     "expenditureOverTime": "Expenditure over time"
+  },
+  "today": {
+    "title": "Today",
+    "myWorkTitle": "My work",
+    "noSite": "No site selected",
+    "retry": "Retry",
+    "retrying": "Retrying",
+    "errorMessage": "This part of the page did not load. Check your connection, then retry.",
+    "cappedHint": "More than 100 records, so the exact count is not shown.",
+    "hero": {
+      "overdueLabel": "overdue",
+      "myOverdueLabel": "My overdue work",
+      "oldestFact": "Oldest is {wo}, {late}",
+      "moreDueToday": "more due today",
+      "dueToday": "due today",
+      "nothingDueToday": "Nothing else due today",
+      "startWith": "Start with {wo}",
+      "clearTitle": "Nothing overdue",
+      "clearText": "Every open work order is on schedule.",
+      "clearNextFocus": "Next up is {wo}, due {time}."
+    },
+    "stats": {
+      "open": "Open work orders",
+      "openTooltip": "Open means open, in progress or on hold. Completed and cancelled work orders are not counted.",
+      "overdueTooltip": "Open work orders due before today in the site time zone.",
+      "dueTodayTooltip": "Open work orders due today in the site time zone.",
+      "requests": "New requests",
+      "requestsTooltip": "Requests waiting for review.",
+      "planned": "Planned in the next 7 days",
+      "plannedTooltip": "Planned maintenance runs from now through the next 7 days.",
+      "lowStock": "Low stock parts",
+      "lowStockTooltip": "Parts at or below their minimum quantity."
+    },
+    "attention": {
+      "title": "Needs attention",
+      "viewAll": "View all {count} overdue",
+      "late4": "Late 4+ days",
+      "late1to3": "Late 1 to 3 days",
+      "lateToday": "Late today",
+      "empty": "Nothing late. Every open work order is on schedule.",
+      "lateDays": "{count} days late",
+      "lateDay": "1 day late",
+      "dueAt": "Due {time}",
+      "noDueDate": "No due date"
+    },
+    "later": {
+      "title": "Later today",
+      "empty": "Nothing else today.",
+      "workOrder": "Work order",
+      "plannedRun": "Planned run"
+    }
   }
 }

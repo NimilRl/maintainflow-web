@@ -30,15 +30,15 @@ export async function checkT4(page, ctx) {
     const text = await page.locator('[data-testid="today-page"]').innerText();
     const costHit = /cost|\$\s?\d/i.test(text);
     const hidden = ["requests", "planned", "low-stock"].every((t) => tiles[t] === "n/a") &&
-      (await page.locator('[data-testid="today-list-upcoming"]').count()) === 0;
+      (await page.locator('[data-testid="today-run-row"]').count()) === 0;
     const overdueIds = (await listRowIds(page, "today-list-overdue")).map((r) => r.id);
-    const todayIds = (await listRowIds(page, "today-list-due-today")).map((r) => r.id);
+    const todayIds = (await listRowIds(page, "today-list-later")).map((r) => r.id);
     const nums = tiles.open === exp.open && tiles.overdue === exp.overdue && tiles["due-today"] === exp.dueToday;
     const lists = overdueIds.includes(ctx.wo.overdue.id) && todayIds.includes(ctx.wo.today.id);
     record("T4", `Technician sees My work only ${LABEL}`, view === "mine" && heading === "My work" && hidden && !costHit && nums && lists,
       `simulated user=${ctx.techId} (PW test technician); view=${view}; h1="${heading}"; tiles page open=${tiles.open} overdue=${tiles.overdue} due-today=${tiles["due-today"]}` +
       ` api(GET /work-orders?assigneeId=${ctx.techId} total=${exp.total}) open=${exp.open} overdue=${exp.overdue} due-today=${exp.dueToday}` +
-      `; requests/planned/low-stock tiles=${tiles.requests}/${tiles.planned}/${tiles["low-stock"]}; upcoming list hidden=${hidden}; cost text found=${costHit}` +
+      `; requests/planned/low-stock tiles=${tiles.requests}/${tiles.planned}/${tiles["low-stock"]}; planned runs hidden=${hidden}; cost text found=${costHit}` +
       `; overdue test WO in My work=${overdueIds.includes(ctx.wo.overdue.id)}; due-today test WO in My work=${todayIds.includes(ctx.wo.today.id)}` +
       `; FINDING non-UUID user id ${ctx.userId}: error blocks shown=${nonUuidErrors} (API 400 "assigneeId must be a UUID")`);
   } finally {

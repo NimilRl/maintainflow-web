@@ -8,9 +8,10 @@ import path from "path";
 import { SHOT_DIR, record } from "./env.mjs";
 import { openToday } from "./ui.mjs";
 
+// sel: the clickable element for each number (overdue is the "View all N overdue" link since TODAY-2).
 const TARGETS = [
   { tile: "open", url: "/work-orders", filter: "none (deviation: no URL filter for open)" },
-  { tile: "overdue", url: "/work-orders", filter: "none (deviation: no URL filter for overdue)" },
+  { tile: "overdue", sel: "today-overdue-all", url: "/work-orders", filter: "none (deviation: no URL filter for overdue)" },
   { tile: "due-today", url: "/work-orders", filter: "none (deviation: no URL filter for due today)" },
   { tile: "requests", url: "/requests?status=pending", filter: "status=pending" },
   { tile: "planned", url: "/plans?view=upcoming&days=7", filter: "upcoming, 7 days" },
@@ -39,8 +40,9 @@ export async function checkT10(page, exp) {
   const out = [];
   for (const t of TARGETS) {
     await openToday(page);
-    const href = await page.locator(`[data-testid="today-tile-${t.tile}"]`).getAttribute("href");
-    await page.locator(`[data-testid="today-tile-${t.tile}"]`).click();
+    const link = page.locator(`[data-testid="${t.sel ?? `today-tile-${t.tile}`}"]`);
+    const href = await link.getAttribute("href");
+    await link.click();
     await page.waitForURL((u) => `${u.pathname}${u.search}` === t.url, { timeout: 15000 }).catch(() => {});
     const landed = `${new URL(page.url()).pathname}${new URL(page.url()).search}`;
     const proof = await filterProof(page, t.tile, exp);

@@ -21,7 +21,9 @@ export async function openToday(page) {
   await page.waitForSelector('[data-testid="today-page"]', { timeout: 30000 });
   await page.waitForFunction(() => {
     const tiles = [...document.querySelectorAll('[data-testid^="today-tile-"]')];
-    return tiles.length > 0 && tiles.every((t) => t.getAttribute("data-state") !== "loading");
+    const hero = document.querySelector('[data-testid="today-hero"]');
+    return tiles.length > 0 && tiles.every((t) => t.getAttribute("data-state") !== "loading") &&
+      hero !== null && hero.getAttribute("data-state") !== "loading";
   }, null, { timeout: 30000 });
   await page.waitForTimeout(400);
 }
@@ -33,7 +35,8 @@ export async function readTiles(page) {
     const tile = page.locator(`[data-testid="today-tile-${id}"]`);
     if ((await tile.count()) === 0) { out[id] = "n/a"; continue; }
     const value = tile.locator('[data-testid="today-tile-value"]');
-    out[id] = (await value.count()) ? (await value.innerText()).trim() : `state=${await tile.getAttribute("data-state")}`;
+    // No number element (hero all-clear, "Nothing else due today", error): read the rendered text.
+    out[id] = (await value.count()) ? (await value.innerText()).trim() : (await tile.innerText()).trim();
   }
   return out;
 }

@@ -2,6 +2,8 @@
  * @file TodayPage.tsx
  * @description The Today home page at "/": what needs attention right now, per role.
  * Read-only. Composes independent blocks so one failing endpoint never blanks the page.
+ * Layout (TODAY-2): header, hero (the one focal point), quiet stat strip, then
+ * Needs attention (about 60%) beside Later today (about 40%); one column below lg.
  * Role matrix (cosmetic; the server enforces):
  *  - owner, admin, manager, viewer: everything
  *  - technician: "My work" only (assigned to me), no requests, plans or parts
@@ -13,6 +15,7 @@ import { useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { LoadingState } from "@/components/states/LoadingState";
 import { TODAY_COPY } from "../copy";
+import { splitDueToday } from "../lateGroups";
 import { useLowStockParts } from "../hooks/useLowStockParts";
 import { usePendingRequests } from "../hooks/usePendingRequests";
 import { useTodayContext } from "../hooks/useTodayContext";
@@ -21,9 +24,10 @@ import { useUpcomingRuns } from "../hooks/useUpcomingRuns";
 import { getZoneDateStr } from "@/features/maintenance-plans/tzHelpers";
 import { boundsForSiteDate } from "../todayRules";
 import { TodayHeader } from "./TodayHeader";
-import { TodayTiles } from "./TodayTiles";
-import { UpcomingRunsBlock } from "./UpcomingRunsBlock";
-import { WorkOrderListBlock } from "./WorkOrderListBlock";
+import { LaterToday } from "./LaterToday";
+import { NeedsAttention } from "./NeedsAttention";
+import { StatStrip } from "./StatStrip";
+import { TodayHero } from "./TodayHero";
 
 export function TodayPage() {
   const router = useRouter();
@@ -54,53 +58,59 @@ export function TodayPage() {
     return <LoadingState rows={3} className="mx-auto max-w-7xl" />;
   }
 
-  const woTile = (count: typeof wo.openCount) => ({
-    count: wo.hasData ? count : undefined,
-    isLoading: wo.isLoading,
-    isError: wo.isError,
-    isFetching: wo.isFetching,
-    refetch: wo.refetch,
-  });
-  const lists = TODAY_COPY.lists;
-  const woListState = {
-    bounds,
-    siteZone,
+  const woState = {
     isLoading: wo.isLoading,
     isError: wo.isError,
     isFetching: wo.isFetching,
     onRetry: () => void wo.refetch(),
   };
+  // Presentation split of rows the hook already returned; counts stay as computed by the hook.
+  const { lateToday, later } = splitDueToday(wo.dueToday, now);
 
   return (
     <div data-testid="today-page" data-view={view} className="mx-auto max-w-7xl space-y-5">
-      <TodayHeader
-        title={isMine ? TODAY_COPY.myWorkTitle : TODAY_COPY.title}
-        now={now}
+      <TodayHeader title={isMine ? TODAY_COPY.myWorkTitle : TODAY_COPY.title} now={now} siteZone={siteZone} siteName={siteName} />
+
+      <TodayHero
+        mine={isMine}
+        overdueCount={wo.hasData ? wo.overdueCount : undefined}
+        dueTodayCount={wo.hasData ? wo.dueTodayCount : undefined}
+        oldest={wo.overdue[0]}
+        firstDueToday={wo.dueToday[0]}
+        bounds={bounds}
         siteZone={siteZone}
-        siteName={siteName}
-        overdue={wo.hasData ? wo.overdueCount : undefined}
-        dueToday={wo.hasData ? wo.dueTodayCount : undefined}
+        isLoading={wo.isLoading}
+        isError={wo.isError}
+        isFetching={wo.isFetching}
+        onRetry={woState.onRetry}
       />
 
-      <TodayTiles
+      <StatStrip
         view={view}
-        open={woTile(wo.openCount)}
-        overdue={woTile(wo.overdueCount)}
-        dueToday={woTile(wo.dueTodayCount)}
+        open={{ count: wo.hasData ? wo.openCount : undefined, isLoading: wo.isLoading, isError: wo.isError, isFetching: wo.isFetching, refetch: wo.refetch }}
         requests={requests}
-        planned={upcoming}
         lowStock={parts}
+        planned={upcoming}
       />
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <WorkOrderListBlock testId="today-list-overdue" title={lists.attention} kind="overdue" rows={wo.overdue}
-          emptyTitle={lists.attentionEmptyTitle} emptyText={lists.attentionEmptyText} {...woListState} />
-        <WorkOrderListBlock testId="today-list-due-today" title={lists.dueToday} kind="today" rows={wo.dueToday}
-          emptyTitle={lists.dueTodayEmptyTitle} emptyText={lists.dueTodayEmptyText} {...woListState} />
-        {isFull && (
-          <UpcomingRunsBlock runs={upcoming.runs} siteZone={siteZone} isLoading={upcoming.isLoading}
-            isError={upcoming.isError} isFetching={upcoming.isFetching} onRetry={() => void upcoming.refetch()} />
-        )}
+      <div className="grid items-start gap-4 lg:grid-cols-[3fr_2fr]">
+        <NeedsAttention
+          overdue={wo.overdue}
+          lateToday={lateToday}
+          overdueCount={wo.hasData ? wo.overdueCount : undefined}
+          complete={wo.complete}
+          bounds={bounds}
+          siteZone={siteZone}
+          {...woState}
+        />
+        <LaterToday
+          later={later}
+          runs={isFull ? upcoming.runs : undefined}
+          siteZone={siteZone}
+          siteToday={siteToday}
+          wo={woState}
+          runState={isFull ? { isLoading: upcoming.isLoading, isError: upcoming.isError, isFetching: upcoming.isFetching, onRetry: () => void upcoming.refetch() } : undefined}
+        />
       </div>
     </div>
   );

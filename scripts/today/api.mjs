@@ -72,7 +72,9 @@ export async function expectedFromApi(zone, assigneeId) {
   const capped = !(typeof total === "number" && total <= rows.length);
   const fmt = (n) => (capped ? "100+" : String(n));
   const out = { total, rowCount: rows.length, open: fmt(open.length), overdue: fmt(overdue.length),
-    dueToday: fmt(dueToday.length), overdueIds: overdue.map((w) => w.id), dueTodayIds: dueToday.map((w) => w.id) };
+    dueToday: fmt(dueToday.length), overdueIds: overdue.map((w) => w.id), dueTodayIds: dueToday.map((w) => w.id),
+    // Due today but already past "now": shown in the "Late today" group (presentation only).
+    lateTodayIds: dueToday.filter((w) => due(w) < Date.now()).map((w) => w.id) };
   if (assigneeId) return out;
   const reqs = (await apiGet("/work-requests")).j.data;
   const parts = (await apiGet("/inventory/parts?lowStockOnly=true")).j.data;

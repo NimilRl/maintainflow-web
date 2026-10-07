@@ -87,5 +87,56 @@
     "assetsByStatus": "Activos por estado",
     "costsByType": "Costos por tipo",
     "expenditureOverTime": "Gastos a lo largo del tiempo"
+  },
+  "today": {
+    "title": "Hoy",
+    "myWorkTitle": "Mi trabajo",
+    "noSite": "Ningún sitio seleccionado",
+    "retry": "Reintentar",
+    "retrying": "Reintentando",
+    "errorMessage": "Esta parte de la página no se cargó. Revisa tu conexión y vuelve a intentarlo.",
+    "cappedHint": "Más de 100 registros, por eso no se muestra el número exacto.",
+    "hero": {
+      "overdueLabel": "vencidas",
+      "myOverdueLabel": "Mi trabajo vencido",
+      "oldestFact": "La más antigua es {wo}, {late}",
+      "moreDueToday": "más vencen hoy",
+      "dueToday": "vencen hoy",
+      "nothingDueToday": "Nada más vence hoy",
+      "startWith": "Empezar con {wo}",
+      "clearTitle": "Nada vencido",
+      "clearText": "Todas las órdenes abiertas van a tiempo.",
+      "clearNextFocus": "Lo siguiente es {wo}, vence a las {time}."
+    },
+    "stats": {
+      "open": "Órdenes de trabajo abiertas",
+      "openTooltip": "Abierta significa abierta, en curso o en espera. No se cuentan las completadas ni las canceladas.",
+      "overdueTooltip": "Órdenes abiertas con vencimiento antes de hoy en la zona horaria del sitio.",
+      "dueTodayTooltip": "Órdenes abiertas que vencen hoy en la zona horaria del sitio.",
+      "requests": "Solicitudes nuevas",
+      "requestsTooltip": "Solicitudes pendientes de revisión.",
+      "planned": "Planificadas en los próximos 7 días",
+      "plannedTooltip": "Mantenimientos planificados desde ahora hasta los próximos 7 días.",
+      "lowStock": "Repuestos con stock bajo",
+      "lowStockTooltip": "Repuestos en su cantidad mínima o por debajo."
+    },
+    "attention": {
+      "title": "Requiere atención",
+      "viewAll": "Ver las {count} vencidas",
+      "late4": "Con 4 días o más de retraso",
+      "late1to3": "Con 1 a 3 días de retraso",
+      "lateToday": "Con retraso hoy",
+      "empty": "Nada atrasado. Todas las órdenes abiertas van a tiempo.",
+      "lateDays": "{count} días de retraso",
+      "lateDay": "1 día de retraso",
+      "dueAt": "Vence a las {time}",
+      "noDueDate": "Sin vencimiento"
+    },
+    "later": {
+      "title": "Más tarde hoy",
+      "empty": "Nada más por hoy.",
+      "workOrder": "Orden de trabajo",
+      "plannedRun": "Mantenimiento planificado"
+    }
   }
 }
