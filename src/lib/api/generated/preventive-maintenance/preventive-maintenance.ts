@@ -864,12 +864,29 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   status: 200
 }
 
+export type preventiveMaintenanceControllerSkipNextResponse403 = {
+  data: void
+  status: 403
+}
+
+export type preventiveMaintenanceControllerSkipNextResponse404 = {
+  data: void
+  status: 404
+}
+
+export type preventiveMaintenanceControllerSkipNextResponse409 = {
+  data: void
+  status: 409
+}
+
 export type preventiveMaintenanceControllerSkipNextResponseSuccess = (preventiveMaintenanceControllerSkipNextResponse200) & {
   headers: Headers;
 };
-;
+export type preventiveMaintenanceControllerSkipNextResponseError = (preventiveMaintenanceControllerSkipNextResponse403 | preventiveMaintenanceControllerSkipNextResponse404 | preventiveMaintenanceControllerSkipNextResponse409) & {
+  headers: Headers;
+};
 
-export type preventiveMaintenanceControllerSkipNextResponse = (preventiveMaintenanceControllerSkipNextResponseSuccess)
+export type preventiveMaintenanceControllerSkipNextResponse = (preventiveMaintenanceControllerSkipNextResponseSuccess | preventiveMaintenanceControllerSkipNextResponseError)
 
 export const getPreventiveMaintenanceControllerSkipNextUrl = (id: string,) => {
 
@@ -899,7 +916,7 @@ export const preventiveMaintenanceControllerSkipNext = async (id: string, option
 
 export const getPreventiveMaintenanceControllerSkipNextMutationKey = () => ['preventiveMaintenanceControllerSkipNext'] as const;
 
-export const getPreventiveMaintenanceControllerSkipNextMutationOptions = <TError = unknown,
+export const getPreventiveMaintenanceControllerSkipNextMutationOptions = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof preventiveMaintenanceControllerSkipNext>>, TError,PreventiveMaintenanceControllerSkipNextMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof preventiveMaintenanceControllerSkipNext>>, TError,PreventiveMaintenanceControllerSkipNextMutationVariables, TContext> => {
 
@@ -928,13 +945,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type PreventiveMaintenanceControllerSkipNextMutationResult = NonNullable<Awaited<ReturnType<typeof preventiveMaintenanceControllerSkipNext>>>
 
-    export type PreventiveMaintenanceControllerSkipNextMutationError = unknown
+    export type PreventiveMaintenanceControllerSkipNextMutationError = void
     export type PreventiveMaintenanceControllerSkipNextMutationVariables = {id: string}
 
     /**
  * @summary Advance nextRunAt to following occurrence without creating a work order
  */
-export const usePreventiveMaintenanceControllerSkipNext = <TError = unknown,
+export const usePreventiveMaintenanceControllerSkipNext = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof preventiveMaintenanceControllerSkipNext>>, TError,PreventiveMaintenanceControllerSkipNextMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof preventiveMaintenanceControllerSkipNext>>,
@@ -1023,22 +1040,34 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getPreventiveMaintenanceControllerToggleActiveMutationOptions(options), queryClient);
     }
-    export type preventiveMaintenanceControllerRunNowResponse200 = {
+    export type preventiveMaintenanceControllerRunNowResponse201 = {
   data: RunNowResponseDto
-  status: 200
-}
-
-export type preventiveMaintenanceControllerRunNowResponse201 = {
-  data: void
   status: 201
 }
 
-export type preventiveMaintenanceControllerRunNowResponseSuccess = (preventiveMaintenanceControllerRunNowResponse200 | preventiveMaintenanceControllerRunNowResponse201) & {
+export type preventiveMaintenanceControllerRunNowResponse403 = {
+  data: void
+  status: 403
+}
+
+export type preventiveMaintenanceControllerRunNowResponse404 = {
+  data: void
+  status: 404
+}
+
+export type preventiveMaintenanceControllerRunNowResponse409 = {
+  data: void
+  status: 409
+}
+
+export type preventiveMaintenanceControllerRunNowResponseSuccess = (preventiveMaintenanceControllerRunNowResponse201) & {
   headers: Headers;
 };
-;
+export type preventiveMaintenanceControllerRunNowResponseError = (preventiveMaintenanceControllerRunNowResponse403 | preventiveMaintenanceControllerRunNowResponse404 | preventiveMaintenanceControllerRunNowResponse409) & {
+  headers: Headers;
+};
 
-export type preventiveMaintenanceControllerRunNowResponse = (preventiveMaintenanceControllerRunNowResponseSuccess)
+export type preventiveMaintenanceControllerRunNowResponse = (preventiveMaintenanceControllerRunNowResponseSuccess | preventiveMaintenanceControllerRunNowResponseError)
 
 export const getPreventiveMaintenanceControllerRunNowUrl = (id: string,) => {
 
@@ -1068,7 +1097,7 @@ export const preventiveMaintenanceControllerRunNow = async (id: string, options?
 
 export const getPreventiveMaintenanceControllerRunNowMutationKey = () => ['preventiveMaintenanceControllerRunNow'] as const;
 
-export const getPreventiveMaintenanceControllerRunNowMutationOptions = <TError = unknown,
+export const getPreventiveMaintenanceControllerRunNowMutationOptions = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof preventiveMaintenanceControllerRunNow>>, TError,PreventiveMaintenanceControllerRunNowMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof preventiveMaintenanceControllerRunNow>>, TError,PreventiveMaintenanceControllerRunNowMutationVariables, TContext> => {
 
@@ -1097,13 +1126,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type PreventiveMaintenanceControllerRunNowMutationResult = NonNullable<Awaited<ReturnType<typeof preventiveMaintenanceControllerRunNow>>>
 
-    export type PreventiveMaintenanceControllerRunNowMutationError = unknown
+    export type PreventiveMaintenanceControllerRunNowMutationError = void
     export type PreventiveMaintenanceControllerRunNowMutationVariables = {id: string}
 
     /**
  * @summary Generate a Work Order for this plan immediately without advancing its schedule
  */
-export const usePreventiveMaintenanceControllerRunNow = <TError = unknown,
+export const usePreventiveMaintenanceControllerRunNow = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof preventiveMaintenanceControllerRunNow>>, TError,PreventiveMaintenanceControllerRunNowMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof preventiveMaintenanceControllerRunNow>>,
