@@ -2395,3 +2395,38 @@ NEEDS HUMAN CONFIRMATION. STOP.
 - Visuals: NEEDS HUMAN CONFIRMATION.
 
 ▶ RESUME HERE
+
+
+---
+
+## [2026-10-06] Session 40 — Today redesign + mobile shell (CARD TODAY-2)
+
+### ✅ DONE (presentation only; hooks, counting rules, time zone logic and role gating unchanged)
+- Shell (`fix(shell)` commit): below md the sidebar is an off-canvas drawer (`MobileNavDrawer.tsx`, existing Sheet primitive) opened by a Topbar menu button. At 1280px the /work-orders screenshot is byte-identical before/after. Content width at 390px: 86px -> 342px.
+- Today page, what changed visually:
+  - Hero (the one focal point): overdue count in 32px mono, danger tone, "Oldest is WO-x, N days late", primary "Start with WO-x", calm "N more due today" link. Nothing overdue: success-tinted "Nothing overdue" state pointing at the first due-today work order. Technician hero says "My overdue work".
+  - Quiet stat strip replaces the six tiles: open work orders, new requests, low stock parts, planned in the next 7 days; hairline dividers, 2x2 below md; zero dimmed with no dot; a small section-token dot is the only colour (Work, Supply for parts). Same hrefs as TODAY-1.
+  - Needs attention: grouped by lateness with a coloured left bar, max 8 rows, footer "View all N overdue".
+  - Later today: due-today work orders still ahead plus the next planned run, one time-ordered list with a type marker; collapses to one muted line when empty.
+  - Header context line removed (its message is the hero now). Empty blocks are one line.
+- Strings moved to the i18n files: `src/i18n/messages/{en,fr,es}.json`, namespace `today`; `copy.ts` reads en.json (next-intl is not wired in the app).
+
+### 🧩 DECISION: lateness groups (`src/features/today/lateGroups.ts`, presentation only)
+- Late 4+ days: overdue and `daysLate >= 4` (site-calendar days, todayRules.daysLate). Colour `--danger`.
+- Late 1 to 3 days: overdue and `daysLate` 1-3. Colour `--warning`.
+- Late today: due today in site time AND due instant < now (rows from the hook's dueToday list). Colour `--neutral-status`.
+- Group counts show only when the work order data set is complete (cap rule); otherwise no count.
+- Later today = due-today rows with due >= now. The Overdue and Due today numbers themselves are unchanged (Due today still counts all of today).
+
+### ⚙️ CONFIG / tokens
+- No tokens added. Tints use `bg-danger/5`, `bg-success/5`, `border-*/25` (design.md: color-mix tints). Largest size used is 32px (design.md scale max).
+
+### ⚠️ WATCH OUT
+- verify-today selectors changed: Later today list is `today-list-later` (was `today-list-due-today`); the runs error slot is `today-list-upcoming` inside it; overdue link is `today-overdue-all`; `readTiles` reads rendered text when a stat has no number (hero all-clear).
+- Smoke failed once mid-edit because the Next dev error overlay blocked clicks while the Today page did not compile; it passed after.
+
+### 🧪 STATE (evidence)
+- verify-today 12/12; tsc 0; lint 0 errors (2 pre-existing warnings); build 0; verify-copy, verify-theme, verify-computed, verify-contrast 58/58, verify-plans 8/8, smoke 6/6.
+- Screenshots: ~/Desktop/_scratch_today2/ (before-*, after-*, after-allclear-*). Visuals: NEEDS HUMAN CONFIRMATION.
+
+▶ RESUME HERE
