@@ -2429,4 +2429,31 @@ NEEDS HUMAN CONFIRMATION. STOP.
 - verify-today 12/12; tsc 0; lint 0 errors (2 pre-existing warnings); build 0; verify-copy, verify-theme, verify-computed, verify-contrast 58/58, verify-plans 8/8, smoke 6/6.
 - Screenshots: ~/Desktop/_scratch_today2/ (before-*, after-*, after-allclear-*). Visuals: NEEDS HUMAN CONFIRMATION.
 
+---
+
+## [2026-10-07] Session 41 — Today consistency & display typography (CARD TODAY-3) [agent: TODAY-3 today-consistency]
+
+### ✅ DONE (presentation and copy only; hooks, counting rules, time zone logic and role gating unchanged)
+- Rule enforced: Every number on the Today page is findable on the page, or states plainly how many more there are and where to see them.
+- Per-group rows (F1): Each lateness group shows up to 4 rows (`MAX_GROUP_ROWS = 4`). Groups with more show a quiet in-group link (e.g., "3 more late 1 to 3 days") linking to `/work-orders`. Global 8-row cap removed. Group header count equals rows shown + "N more". Footer "View all N overdue" link retained.
+- Honest hero wording & anchor navigation (F2):
+  - When all due-today items are past: "2 were due earlier today" with in-page anchor `#today-group-lateToday`.
+  - When some due-today items are still ahead: "N more due today" (or "N due today") with in-page anchor `#today-list-later`.
+  - Clicking hero second line smoothly navigates to and focuses the corresponding group on the page.
+- Adaptive columns (F3): When Later today column has nothing to show, side box is omitted; Needs attention spans full content width; single muted note "Nothing else coming up today." rendered directly below StatStrip.
+- Display token added (F4): Added `.text-display` / `--text-display` token to `design.md` (§7 Typography: 56px desktop / 44px mobile `<=390px`, font-mono tabular-nums font-semibold) and `src/app/globals.css`. Applied strictly to the hero overdue number. Contrast verified in light and dark (58/58 passed).
+- Tablet & mobile verification (F5): Screenshots captured across 1280px, 1024px (sidebar open/closed), 768px (sidebar open/closed), 390px, and all-clear states without horizontal overflow.
+- i18n copy (F6): Sentence case maintained, strings added to `src/i18n/messages/{en,fr,es}.json` (`wereDueEarlier`, `wasDueEarlier`, `moreInGroup`, `moreLate4`, `moreLate1to3`, `moreLateToday`, `nothingComingUp`).
+
+### 🧩 DECISIONS & RULES
+- Rule: "Every number findable on the page, or say plainly how many more there are and where to see them."
+- Group row cap: 4 visible rows per lateness group; quiet inline link "N more {group}" navigating to `/work-orders`.
+- Display token: 56px desktop, 44px mobile `<=390px`, line-height 1, font-mono tabular-nums font-semibold.
+
+### 🧪 STATE (evidence)
+- `node scripts/verify-today.mjs` -> SUMMARY: 14 PASS, 0 FAIL (includes new checks T13 and T14).
+- Gates: `tsc --noEmit` exit 0; `lint` 0 errors (2 pre-existing React Compiler warnings); `build` exit 0; `verify-copy` 683 items checked (0 violations); `verify-theme` passed; `verify-computed` passed; `verify-contrast` 58/58 passed; `verify-smoke` 6/6 passed.
+- Screenshots saved to `~/Desktop/_scratch_today3/`.
+- Visuals: NEEDS HUMAN CONFIRMATION.
+
 ▶ RESUME HERE
