@@ -9,7 +9,6 @@
 
 import { TODAY_COPY } from "../copy";
 import type { TodayUpcomingRun, TodayWorkOrder } from "../types";
-import { BlockEmpty } from "./BlockEmpty";
 import { BlockError } from "./BlockError";
 import { BlockSkeleton } from "./BlockSkeleton";
 import { LaterTodayRow, type LaterItem } from "./LaterTodayRow";
@@ -46,11 +45,7 @@ export function LaterToday({ later, runs, siteZone, siteToday, wo, runState }: L
   const settledEmpty = !loading && !wo.isError && !runFailed && items.length === 0;
 
   if (settledEmpty) {
-    return (
-      <section data-testid="today-list-later" aria-label={l.title} className="rounded-lg border border-dashed border-border">
-        <BlockEmpty text={l.empty} />
-      </section>
-    );
+    return null;
   }
 
   return (

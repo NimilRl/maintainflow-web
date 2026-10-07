@@ -103,6 +103,8 @@
       "moreDueToday": "de plus pour aujourd'hui",
       "dueToday": "pour aujourd'hui",
       "nothingDueToday": "Rien d'autre pour aujourd'hui",
+      "wereDueEarlier": "{count} étaient prévus plus tôt aujourd'hui",
+      "wasDueEarlier": "1 était prévu plus tôt aujourd'hui",
       "startWith": "Commencer par {wo}",
       "clearTitle": "Rien en retard",
       "clearText": "Tous les bons de travail ouverts sont dans les temps.",
@@ -126,6 +128,10 @@
       "late4": "En retard de 4 jours ou plus",
       "late1to3": "En retard de 1 à 3 jours",
       "lateToday": "En retard aujourd'hui",
+      "moreInGroup": "{count} de plus {group}",
+      "moreLate4": "{count} de plus en retard de 4 jours ou plus",
+      "moreLate1to3": "{count} de plus en retard de 1 à 3 jours",
+      "moreLateToday": "{count} de plus en retard aujourd'hui",
       "empty": "Rien en retard. Tous les bons ouverts sont dans les temps.",
       "lateDays": "{count} jours de retard",
       "lateDay": "1 jour de retard",
@@ -135,6 +141,7 @@
     "later": {
       "title": "Plus tard aujourd'hui",
       "empty": "Rien d'autre aujourd'hui.",
+      "nothingComingUp": "Rien d'autre de prévu aujourd'hui.",
       "workOrder": "Bon de travail",
       "plannedRun": "Maintenance planifiée"
     }

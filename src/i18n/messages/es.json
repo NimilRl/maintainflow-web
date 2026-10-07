@@ -103,6 +103,8 @@
       "moreDueToday": "más vencen hoy",
       "dueToday": "vencen hoy",
       "nothingDueToday": "Nada más vence hoy",
+      "wereDueEarlier": "{count} vencían más temprano hoy",
+      "wasDueEarlier": "1 vencía más temprano hoy",
       "startWith": "Empezar con {wo}",
       "clearTitle": "Nada vencido",
       "clearText": "Todas las órdenes abiertas van a tiempo.",
@@ -126,6 +128,10 @@
       "late4": "Con 4 días o más de retraso",
       "late1to3": "Con 1 a 3 días de retraso",
       "lateToday": "Con retraso hoy",
+      "moreInGroup": "{count} más {group}",
+      "moreLate4": "{count} más con 4 días o más de retraso",
+      "moreLate1to3": "{count} más con 1 a 3 días de retraso",
+      "moreLateToday": "{count} más con retraso hoy",
       "empty": "Nada atrasado. Todas las órdenes abiertas van a tiempo.",
       "lateDays": "{count} días de retraso",
       "lateDay": "1 día de retraso",
@@ -135,6 +141,7 @@
     "later": {
       "title": "Más tarde hoy",
       "empty": "Nada más por hoy.",
+      "nothingComingUp": "Nada más programado para hoy.",
       "workOrder": "Orden de trabajo",
       "plannedRun": "Mantenimiento planificado"
     }

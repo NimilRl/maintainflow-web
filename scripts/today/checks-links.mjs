@@ -9,10 +9,11 @@ import { SHOT_DIR, record } from "./env.mjs";
 import { openToday } from "./ui.mjs";
 
 // sel: the clickable element for each number (overdue is the "View all N overdue" link since TODAY-2).
+// due-today is an in-page anchor link to matching group since TODAY-3 F2.
 const TARGETS = [
   { tile: "open", url: "/work-orders", filter: "none (deviation: no URL filter for open)" },
   { tile: "overdue", sel: "today-overdue-all", url: "/work-orders", filter: "none (deviation: no URL filter for overdue)" },
-  { tile: "due-today", url: "/work-orders", filter: "none (deviation: no URL filter for due today)" },
+  { tile: "due-today", isAnchor: true, filter: "in-page anchor to matching group (TODAY-3 F2)" },
   { tile: "requests", url: "/requests?status=pending", filter: "status=pending" },
   { tile: "planned", url: "/plans?view=upcoming&days=7", filter: "upcoming, 7 days" },
   { tile: "low-stock", url: "/parts", filter: "none (deviation: low stock filter is not in the URL)" },
@@ -43,6 +44,12 @@ export async function checkT10(page, exp) {
     const link = page.locator(`[data-testid="${t.sel ?? `today-tile-${t.tile}`}"]`);
     const href = await link.getAttribute("href");
     await link.click();
+    if (t.isAnchor) {
+      const landed = `${new URL(page.url()).pathname}`;
+      const ok = Boolean(href?.startsWith("#today-") && landed === "/");
+      out.push({ ...t, href, landed, ok, proof: `anchor=${href}` });
+      continue;
+    }
     await page.waitForURL((u) => `${u.pathname}${u.search}` === t.url, { timeout: 15000 }).catch(() => {});
     const landed = `${new URL(page.url()).pathname}${new URL(page.url()).search}`;
     const proof = await filterProof(page, t.tile, exp);

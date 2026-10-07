@@ -17,7 +17,7 @@ import {
 import { loginViaUI } from "./today/ui.mjs";
 import { checkT1, checkT2, checkT3, checkT8 } from "./today/checks-data.mjs";
 import { checkT4, checkT5 } from "./today/checks-roles.mjs";
-import { checkT6, checkT7, checkT9 } from "./today/checks-states.mjs";
+import { checkT6, checkT7, checkT9, checkT13, checkT14 } from "./today/checks-states.mjs";
 import { checkT10, checkT11 } from "./today/checks-links.mjs";
 
 const STAMP = Date.now();
@@ -72,6 +72,8 @@ async function main() {
       ["T9", () => checkT9(page)],
       ["T10", () => checkT10(page, ctx.exp)],
       ["T11", () => checkT11(page)],
+      ["T13", () => checkT13(page)],
+      ["T14", () => checkT14(page)],
     ];
     for (const [id, run] of steps) {
       console.log(`\n▶ ${id}`);

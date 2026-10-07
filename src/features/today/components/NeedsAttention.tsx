@@ -8,7 +8,7 @@
 
 import Link from "next/link";
 import { TODAY_COPY, fill } from "../copy";
-import { capGroups, groupLate } from "../lateGroups";
+import { groupLate } from "../lateGroups";
 import { formatCount } from "../todayRules";
 import type { SiteDayBounds, TodayCount, TodayWorkOrder } from "../types";
 import { BlockEmpty } from "./BlockEmpty";
@@ -16,8 +16,6 @@ import { BlockError } from "./BlockError";
 import { BlockSkeleton } from "./BlockSkeleton";
 import { LateGroup } from "./LateGroup";
 import { TodayBlock } from "./TodayBlock";
-
-const MAX_ROWS = 8;
 
 export interface NeedsAttentionProps {
   overdue: TodayWorkOrder[];
@@ -36,18 +34,23 @@ export function NeedsAttention(props: NeedsAttentionProps) {
   const { overdue, lateToday, overdueCount, complete, bounds, siteZone } = props;
   const a = TODAY_COPY.attention;
   const groups = groupLate(overdue, lateToday, bounds, siteZone);
-  const shown = capGroups(groups, MAX_ROWS);
 
   let body;
   if (props.isError) body = <BlockError onRetry={props.onRetry} isRetrying={props.isFetching} />;
   else if (props.isLoading) body = <BlockSkeleton rows={4} />;
-  else if (shown.length === 0) body = <BlockEmpty text={a.empty} />;
+  else if (groups.length === 0) body = <BlockEmpty text={a.empty} />;
   else {
     body = (
       <div className="space-y-1 pb-1">
-        {shown.map((g) => (
-          <LateGroup key={g.key} groupKey={g.key} rows={g.rows} bounds={bounds} siteZone={siteZone}
-            total={complete ? groups.find((x) => x.key === g.key)?.rows.length : undefined} />
+        {groups.map((g) => (
+          <LateGroup
+            key={g.key}
+            groupKey={g.key}
+            rows={g.rows}
+            bounds={bounds}
+            siteZone={siteZone}
+            total={complete ? g.rows.length : undefined}
+          />
         ))}
       </div>
     );

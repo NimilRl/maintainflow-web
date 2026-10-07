@@ -15,7 +15,7 @@ export interface TodayBlockProps {
 export function TodayBlock({ testId, title, footer, children }: TodayBlockProps) {
   const headingId = `${testId}-heading`;
   return (
-    <section data-testid={testId} aria-labelledby={headingId} className="overflow-hidden rounded-lg border border-border bg-card">
+    <section id={testId} tabIndex={-1} data-testid={testId} aria-labelledby={headingId} className="overflow-hidden rounded-lg border border-border bg-card outline-none">
       <h2 id={headingId} className="border-b border-border px-4 py-2.5 text-sm font-semibold text-foreground">
         {title}
       </h2>

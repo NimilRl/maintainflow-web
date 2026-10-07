@@ -23,6 +23,7 @@ export interface TodayHeroProps {
   dueTodayCount?: TodayCount;
   oldest?: TodayWorkOrder;
   firstDueToday?: TodayWorkOrder;
+  allDueTodayPast?: boolean;
   bounds: SiteDayBounds;
   siteZone: string;
   isLoading: boolean;
@@ -35,7 +36,7 @@ const startButton =
   "inline-flex min-h-11 items-center rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 export function TodayHero(props: TodayHeroProps) {
-  const { mine, overdueCount, dueTodayCount, oldest, firstDueToday, bounds, siteZone } = props;
+  const { mine, overdueCount, dueTodayCount, oldest, firstDueToday, allDueTodayPast, bounds, siteZone } = props;
   const h = TODAY_COPY.hero;
   const frame = "rounded-xl border p-5 md:p-6";
 
@@ -78,7 +79,7 @@ export function TodayHero(props: TodayHeroProps) {
           {firstDueToday && (
             <Link href={`/work-orders/${firstDueToday.id}`} className={startButton}>{fill(h.startWith, { wo: firstDueToday.woNumber })}</Link>
           )}
-          <HeroDueToday count={dueTodayCount} afterOverdue={false} />
+          <HeroDueToday count={dueTodayCount} afterOverdue={false} allPast={allDueTodayPast} />
         </div>
       </section>
     );
@@ -89,7 +90,7 @@ export function TodayHero(props: TodayHeroProps) {
       <div data-testid="today-tile-overdue" data-count={display} aria-label={tileAriaLabel(display, label, meaning)} title={meaning}
         className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         {mine && <span className="w-full text-sm font-medium text-danger">{label}</span>}
-        <span data-testid="today-tile-value" className="font-mono text-[2rem] font-semibold leading-none tabular-nums text-danger">{display}</span>
+        <span data-testid="today-tile-value" className="font-mono text-display font-semibold leading-none tabular-nums text-danger">{display}</span>
         {!mine && <span className="text-lg font-semibold text-foreground">{label}</span>}
       </div>
       {oldest?.dueDate && (
@@ -103,7 +104,7 @@ export function TodayHero(props: TodayHeroProps) {
             {fill(h.startWith, { wo: oldest.woNumber })}
           </Link>
         )}
-        <HeroDueToday count={dueTodayCount} afterOverdue />
+        <HeroDueToday count={dueTodayCount} afterOverdue allPast={allDueTodayPast} />
       </div>
     </section>
   );

@@ -66,6 +66,12 @@ export function TodayPage() {
   };
   // Presentation split of rows the hook already returned; counts stay as computed by the hook.
   const { lateToday, later } = splitDueToday(wo.dueToday, now);
+  const allDueTodayPast = wo.dueToday.length > 0 && later.length === 0;
+
+  const hasLaterItems = later.length > 0 || (isFull && (upcoming.runs?.length ?? 0) > 0);
+  const isLaterPending = wo.isLoading || (isFull && Boolean(upcoming.isLoading));
+  const hasLaterError = wo.isError || (isFull && Boolean(upcoming.isError));
+  const showLaterColumn = hasLaterItems || isLaterPending || hasLaterError;
 
   return (
     <div data-testid="today-page" data-view={view} className="mx-auto max-w-7xl space-y-5">
@@ -77,6 +83,7 @@ export function TodayPage() {
         dueTodayCount={wo.hasData ? wo.dueTodayCount : undefined}
         oldest={wo.overdue[0]}
         firstDueToday={wo.dueToday[0]}
+        allDueTodayPast={allDueTodayPast}
         bounds={bounds}
         siteZone={siteZone}
         isLoading={wo.isLoading}
@@ -93,7 +100,13 @@ export function TodayPage() {
         planned={upcoming}
       />
 
-      <div className="grid items-start gap-4 lg:grid-cols-[3fr_2fr]">
+      {!showLaterColumn && (
+        <p data-testid="today-empty-later" className="text-sm text-muted-foreground">
+          {TODAY_COPY.later.nothingComingUp}
+        </p>
+      )}
+
+      <div className={showLaterColumn ? "grid items-start gap-4 lg:grid-cols-[3fr_2fr]" : "w-full"}>
         <NeedsAttention
           overdue={wo.overdue}
           lateToday={lateToday}
@@ -103,14 +116,16 @@ export function TodayPage() {
           siteZone={siteZone}
           {...woState}
         />
-        <LaterToday
-          later={later}
-          runs={isFull ? upcoming.runs : undefined}
-          siteZone={siteZone}
-          siteToday={siteToday}
-          wo={woState}
-          runState={isFull ? { isLoading: upcoming.isLoading, isError: upcoming.isError, isFetching: upcoming.isFetching, onRetry: () => void upcoming.refetch() } : undefined}
-        />
+        {showLaterColumn && (
+          <LaterToday
+            later={later}
+            runs={isFull ? upcoming.runs : undefined}
+            siteZone={siteZone}
+            siteToday={siteToday}
+            wo={woState}
+            runState={isFull ? { isLoading: upcoming.isLoading, isError: upcoming.isError, isFetching: upcoming.isFetching, onRetry: () => void upcoming.refetch() } : undefined}
+          />
+        )}
       </div>
     </div>
   );

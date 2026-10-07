@@ -24,11 +24,15 @@ export async function checkT6(page) {
     const empties = await page.locator('[data-testid="today-empty"]').allInnerTexts();
     const hero = await page.locator('[data-testid="today-hero"]').getAttribute("data-state");
     const errors = await page.locator('[data-testid="today-error"]').count();
-    // Redesign: the hero shows the calm all-clear text instead of "0 overdue"; stats still read "0".
+    const emptyLater = await page.locator('[data-testid="today-empty-later"]').innerText().catch(() => "");
+    // Redesign: hero shows calm all-clear text; stats read "0".
+    // Under F3, empty Later today collapses to one-line note under stat strip (no side box).
     const numbersOk = ["open", "requests", "planned", "low-stock"].every((t) => tiles[t] === "0") &&
       tiles.overdue === "Nothing overdue" && tiles["due-today"] === "Nothing else due today";
-    record("T6", "Empty state", numbersOk && empties.length === 2 && hero === "clear" && errors === 0,
-      `tiles=${JSON.stringify(tiles)}; one-line empty blocks=${empties.length} [${empties.map((e) => e.split("\n")[0]).join(" | ")}]; hero state=${hero}; error blocks=${errors}`);
+    const ok = numbersOk && empties.length === 1 && hero === "clear" && errors === 0 &&
+      emptyLater.trim() === "Nothing else coming up today.";
+    record("T6", "Empty state", ok,
+      `tiles=${JSON.stringify(tiles)}; one-line empty blocks=${empties.length} [${empties.map((e) => e.split("\n")[0]).join(" | ")}]; empty-later="${emptyLater.trim()}"; hero state=${hero}; error blocks=${errors}`);
   } finally {
     for (const u of undo) await u();
   }
@@ -88,4 +92,117 @@ export async function checkT9(page) {
   }
   record("T9", 'Cap rule shows "100+"', runs.every((r) => r.ok),
     runs.map((r) => `${r.variant}: ${JSON.stringify(r.tiles)} lateness group counts shown=${r.groupCounts}`).join("; "));
+}
+
+export async function checkT13(page) {
+  await openToday(page);
+  const liveGroups = page.locator('[data-testid^="today-group-"]');
+  const count = await liveGroups.count();
+  let liveOk = true;
+  const liveResults = [];
+  for (let i = 0; i < count; i++) {
+    const group = liveGroups.nth(i);
+    const headerCountText = await group.locator('p span.font-mono').innerText().catch(() => "");
+    const headerCount = headerCountText ? parseInt(headerCountText.replace(/[()]/g, ""), 10) : null;
+    const visibleRows = await group.locator('[data-testid="today-wo-row"]').count();
+    const moreLink = group.locator('[data-testid^="today-more-"]');
+    const moreCountText = (await moreLink.count()) ? (await moreLink.innerText()).trim() : "";
+    const moreMatch = moreCountText.match(/^(\d+)\s+more/);
+    const moreCount = moreMatch ? parseInt(moreMatch[1], 10) : 0;
+    if (headerCount !== null && !isNaN(headerCount)) {
+      const match = visibleRows + moreCount === headerCount;
+      if (!match) liveOk = false;
+      liveResults.push(`header=${headerCount} visible=${visibleRows} more=${moreCount} match=${match}`);
+    } else {
+      liveResults.push(`visible=${visibleRows}`);
+    }
+  }
+
+  const fiveDaysAgo = new Date(Date.now() - 5 * 864e5).toISOString();
+  const fake12 = Array.from({ length: 12 }, (_, i) => ({
+    id: `fake-late4-${i}`,
+    woNumber: `WO-FAKE-${i}`,
+    title: `Fake late 4+ job ${i}`,
+    status: "open",
+    priority: "high",
+    dueDate: fiveDaysAgo,
+  }));
+  const undo = await intercept(page, WO, { body: { data: fake12, meta: { page: 1, pageSize: 100, total: 12 } } });
+  let interceptOk = false;
+  let interceptDetails = "";
+  try {
+    await openToday(page);
+    const g = page.locator('[data-testid="today-group-late4"]');
+    const headerText = await g.locator('p span.font-mono').innerText();
+    const headerTotal = parseInt(headerText.replace(/[()]/g, ""), 10);
+    const rowsShown = await g.locator('[data-testid="today-wo-row"]').count();
+    const moreText = await g.locator('[data-testid="today-more-late4"]').innerText();
+    const moreMatch = moreText.match(/^(\d+)\s+more/);
+    const moreNum = moreMatch ? parseInt(moreMatch[1], 10) : 0;
+    interceptOk = headerTotal === 12 && rowsShown === 4 && moreNum === 8 && (rowsShown + moreNum === 12) && moreText.includes("8 more late 4+ days");
+    interceptDetails = `header=${headerTotal} rowsShown=${rowsShown} more="${moreText}" match=${rowsShown + moreNum === 12}`;
+  } finally {
+    await undo();
+    await openToday(page);
+  }
+
+  const ok = liveOk && interceptOk;
+  record("T13", 'Lateness group header count equals visible rows + "N more"', ok,
+    `live: [${liveResults.join(", ")}]; intercepted 12 rows: ${interceptDetails}`);
+}
+
+export async function checkT14(page) {
+  const twoHoursAgo = new Date(Date.now() - 2 * 3600 * 1000).toISOString();
+  const twoHoursAhead = new Date(Date.now() + 2 * 3600 * 1000).toISOString();
+
+  // Case 1: All due-today past ("2 were due earlier today")
+  const allPastWos = [
+    { id: "past-1", woNumber: "WO-P1", title: "Past WO 1", status: "open", priority: "medium", dueDate: twoHoursAgo },
+    { id: "past-2", woNumber: "WO-P2", title: "Past WO 2", status: "open", priority: "medium", dueDate: twoHoursAgo },
+  ];
+  let undo = await intercept(page, WO, { body: { data: allPastWos, meta: { page: 1, pageSize: 100, total: 2 } } });
+  let case1Ok = false, case1Text = "", case1Href = "";
+  try {
+    await openToday(page);
+    const heroTile = page.locator('[data-testid="today-tile-due-today"]');
+    case1Text = (await heroTile.innerText()).replace(/\s+/g, " ").trim();
+    case1Href = await heroTile.getAttribute("href");
+    case1Ok = case1Text.includes("2 were due earlier today") && case1Href === "#today-group-lateToday";
+  } finally {
+    await undo();
+  }
+
+  // Case 2: Some ahead (1 past, 1 ahead -> total 2 due today)
+  const someAheadWos = [
+    { id: "past-1", woNumber: "WO-P1", title: "Past WO 1", status: "open", priority: "medium", dueDate: twoHoursAgo },
+    { id: "ahead-1", woNumber: "WO-A1", title: "Ahead WO 1", status: "open", priority: "medium", dueDate: twoHoursAhead },
+  ];
+  undo = await intercept(page, WO, { body: { data: someAheadWos, meta: { page: 1, pageSize: 100, total: 2 } } });
+  let case2Ok = false, case2Text = "", case2Href = "";
+  try {
+    await openToday(page);
+    const heroTile = page.locator('[data-testid="today-tile-due-today"]');
+    case2Text = (await heroTile.innerText()).replace(/\s+/g, " ").trim();
+    case2Href = await heroTile.getAttribute("href");
+    case2Ok = (case2Text.includes("2 due today") || case2Text.includes("2 more due today")) && case2Href === "#today-list-later";
+  } finally {
+    await undo();
+  }
+
+  // Case 3: None due today ("Nothing else due today")
+  undo = await intercept(page, WO, { body: { data: [], meta: { page: 1, pageSize: 100, total: 0 } } });
+  let case3Ok = false, case3Text = "";
+  try {
+    await openToday(page);
+    const heroTile = page.locator('[data-testid="today-tile-due-today"]');
+    case3Text = (await heroTile.innerText()).replace(/\s+/g, " ").trim();
+    case3Ok = case3Text === "Nothing else due today";
+  } finally {
+    await undo();
+    await openToday(page);
+  }
+
+  const ok = case1Ok && case2Ok && case3Ok;
+  record("T14", "Hero second line wording matches data state", ok,
+    `all-past: text="${case1Text}" href="${case1Href}" ok=${case1Ok}; some-ahead: text="${case2Text}" href="${case2Href}" ok=${case2Ok}; none: text="${case3Text}" ok=${case3Ok}`);
 }

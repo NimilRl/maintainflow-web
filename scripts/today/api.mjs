@@ -71,8 +71,17 @@ export async function expectedFromApi(zone, assigneeId) {
   const dueToday = open.filter((w) => due(w) !== null && due(w) >= start && due(w) < end).sort((a, b) => due(a) - due(b));
   const capped = !(typeof total === "number" && total <= rows.length);
   const fmt = (n) => (capped ? "100+" : String(n));
+  const late4 = [], late1to3 = [];
+  for (const w of overdue) {
+    const dueDay = siteDateStr(Date.parse(w.dueDate), zone);
+    const [y1, m1, d1] = today.split("-").map(Number);
+    const [y2, m2, d2] = dueDay.split("-").map(Number);
+    const days = Math.round((Date.UTC(y1, m1 - 1, d1) - Date.UTC(y2, m2 - 1, d2)) / 864e5);
+    (days >= 4 ? late4 : late1to3).push(w.id);
+  }
   const out = { total, rowCount: rows.length, open: fmt(open.length), overdue: fmt(overdue.length),
     dueToday: fmt(dueToday.length), overdueIds: overdue.map((w) => w.id), dueTodayIds: dueToday.map((w) => w.id),
+    late4Ids: late4, late1to3Ids: late1to3,
     // Due today but already past "now": shown in the "Late today" group (presentation only).
     lateTodayIds: dueToday.filter((w) => due(w) < Date.now()).map((w) => w.id) };
   if (assigneeId) return out;

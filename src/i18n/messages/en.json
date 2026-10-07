@@ -103,6 +103,8 @@
       "moreDueToday": "more due today",
       "dueToday": "due today",
       "nothingDueToday": "Nothing else due today",
+      "wereDueEarlier": "{count} were due earlier today",
+      "wasDueEarlier": "1 was due earlier today",
       "startWith": "Start with {wo}",
       "clearTitle": "Nothing overdue",
       "clearText": "Every open work order is on schedule.",
@@ -126,6 +128,10 @@
       "late4": "Late 4+ days",
       "late1to3": "Late 1 to 3 days",
       "lateToday": "Late today",
+      "moreInGroup": "{count} more {group}",
+      "moreLate4": "{count} more late 4+ days",
+      "moreLate1to3": "{count} more late 1 to 3 days",
+      "moreLateToday": "{count} more late today",
       "empty": "Nothing late. Every open work order is on schedule.",
       "lateDays": "{count} days late",
       "lateDay": "1 day late",
@@ -135,6 +141,7 @@
     "later": {
       "title": "Later today",
       "empty": "Nothing else today.",
+      "nothingComingUp": "Nothing else coming up today.",
       "workOrder": "Work order",
       "plannedRun": "Planned run"
     }

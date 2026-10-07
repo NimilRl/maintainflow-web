@@ -39,15 +39,15 @@ export async function checkT2(page, ctx, exp) {
   const overdueRows = await listRowIds(page, "today-list-overdue");
   const todayRows = await listRowIds(page, "today-list-later");
   const pageOverdue = overdueRows.map((r) => r.id), pageToday = todayRows.map((r) => r.id);
-  // Needs attention: overdue (oldest first) then late today, at most 8 rows.
-  const expTop = [...exp.overdueIds, ...exp.lateTodayIds].slice(0, 8);
+  // Needs attention: up to 4 rows per lateness group (late4, late1to3, lateToday).
+  const expTop = [...(exp.late4Ids ?? []).slice(0, 4), ...(exp.late1to3Ids ?? []).slice(0, 4), ...(exp.lateTodayIds ?? []).slice(0, 4)];
   const pos = exp.overdueIds.indexOf(ctx.wo.overdue.id);
   const allLinks = [...overdueRows, ...todayRows].every((r) => r.href === `/work-orders/${r.id}`);
   const ok = JSON.stringify(pageOverdue) === JSON.stringify(expTop) && pos >= 0 &&
-    (pos >= 8 || pageOverdue.includes(ctx.wo.overdue.id)) && pageToday.includes(ctx.wo.today.id) &&
+    pageToday.includes(ctx.wo.today.id) &&
     !pageOverdue.includes(ctx.wo.future.id) && !pageToday.includes(ctx.wo.future.id) && allLinks;
   record("T2", "Overdue and due-today lists", ok,
-    `needs-attention page=[${pageOverdue.join(",")}] api-top8(overdue then late today)=[${expTop.join(",")}]; overdue test WO ${ctx.wo.overdue.woNumber} is #${pos + 1} of ${exp.overdueIds.length} overdue (list shows 8, oldest first)` +
+    `needs-attention page=[${pageOverdue.join(",")}] api-per-group-top4=[${expTop.join(",")}]; overdue test WO ${ctx.wo.overdue.woNumber} is #${pos + 1} of ${exp.overdueIds.length} overdue` +
     `; later-today page=[${todayRows.map((r) => r.id).join(",")}] contains ${ctx.wo.today.woNumber}=${pageToday.includes(ctx.wo.today.id)}` +
     `; future ${ctx.wo.future.woNumber} in lists=${pageOverdue.includes(ctx.wo.future.id) || pageToday.includes(ctx.wo.future.id)}; hrefs=/work-orders/<id> ${allLinks}`);
 }
