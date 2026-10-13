@@ -2,13 +2,15 @@
  * @file QueryProvider.tsx
  * @description Application client providers wrapper for TanStack React Query,
  * TooltipProvider, and Sonner toast notifications.
+ * Sets a global mutation onError that maps ApiErrors to toast messages.
  */
 "use client";
 
 import React, { useState } from "react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, MutationCache } from "@tanstack/react-query";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
+import { handleApiError } from "@/lib/api/handleApiError";
 
 export interface ProvidersProps {
   children: React.ReactNode;
@@ -25,6 +27,12 @@ export function QueryProvider({ children }: ProvidersProps) {
             refetchOnWindowFocus: false,
           },
         },
+        mutationCache: new MutationCache({
+          // Global mutation error handler — individual onError overrides take priority
+          onError: (error) => {
+            handleApiError(error);
+          },
+        }),
       })
   );
 
