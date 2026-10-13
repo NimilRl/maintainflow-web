@@ -19,7 +19,7 @@
  * - main[data-section] matches expected section on each authenticated route
  * - no horizontal page scroll at 1280px and 1440px viewport widths
  * - no unexpected console errors
- * - screenshots saved to tests/screenshots/theme-<mode>-<page>.png
+ * - screenshots saved to .scratch/screenshots/theme-<mode>-<page>.png
  * - requester-role session sees only the requester nav items (Requests)
  */
 
@@ -54,7 +54,8 @@ if (!password) {
 
 const BASE_URL = process.env.BASE_URL || "http://localhost:3000";
 const POPULATED_WO_ID = "b053d03d-ece3-4d0e-a515-828e51421583";
-const SCREENSHOTS_DIR = path.join(__dirname, "../tests/screenshots");
+import { scratchPath } from "./_paths.mjs";
+const SCREENSHOTS_DIR = scratchPath("screenshots");
 fs.mkdirSync(SCREENSHOTS_DIR, { recursive: true });
 
 import { getNavConfig } from "./getNavConfig.mjs";

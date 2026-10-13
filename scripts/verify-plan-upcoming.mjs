@@ -14,7 +14,7 @@
  *  - Role-based cosmetic gating: technician cannot skip, requester restricted
  *  - Network failure error state with Retry action
  *  - Table row three-dots menu skip action
- *  - Light and dark screenshots saved to tests/screenshots/
+ *  - Light and dark screenshots saved to .scratch/screenshots/
  *  - Safe teardown: 0 leftover test plans, seed plan b21b53b6-113b-42af-b226-336b19d177a4 untouched
  */
 
@@ -50,7 +50,8 @@ if (!demoPassword) {
 
 const BASE_URL = process.env.TEST_BASE_URL || "http://localhost:3000";
 const API_BASE = "https://eliteserver.tail46b86c.ts.net:8443/api/v1";
-const SCREENSHOT_DIR = path.resolve(__dirname, "../tests/screenshots");
+import { scratchPath } from "./_paths.mjs";
+const SCREENSHOT_DIR = scratchPath("screenshots");
 const SEED_PLAN_ID = "b21b53b6-113b-42af-b226-336b19d177a4";
 const TIMESTAMP = Date.now();
 

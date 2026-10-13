@@ -40,6 +40,7 @@
 import { chromium } from "playwright";
 import fs from "fs";
 import path from "path";
+import { scratchPath } from "./_paths.mjs";
 import { fileURLToPath } from "url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -499,13 +500,13 @@ async function main() {
     await page.waitForLoadState("networkidle");
   } catch (e) {
     console.error("Login failed! Current URL:", page.url());
-    await page.screenshot({ path: path.join(__dirname, "../tests/screenshots/debug-login.png") });
+    await page.screenshot({ path: scratchPath("screenshots", "debug-login.png") });
     throw e;
   }
   await page.waitForTimeout(500);
   await page.waitForSelector("table tbody tr", { timeout: 15000 });
 
-  const screenshotsDir = path.join(__dirname, "../tests/screenshots");
+  const screenshotsDir = scratchPath("screenshots");
   fs.mkdirSync(screenshotsDir, { recursive: true });
 
   let allTestsPassed = true;

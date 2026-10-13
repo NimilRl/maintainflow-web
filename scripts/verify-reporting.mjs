@@ -10,7 +10,7 @@
  *   5. Asserts Layer C (Operational Breakdowns): WO Status Pipeline (comparative rows & links) & Asset Readiness
  *   6. Asserts Layer D (Spending Analysis): Primary Expenditure Over Time chart (with 6.0× ratio) & Costs by Type
  *   7. Asserts Recharts SVG surfaces rendered in DOM
- *   8. Captures full-page screenshot to tests/screenshots/smoke-reporting-insights.png
+ *   8. Captures full-page screenshot to .scratch/screenshots/smoke-reporting-insights.png
  */
 import { chromium } from "playwright";
 import fs from "fs";
@@ -40,7 +40,8 @@ if (!demoPassword) {
 }
 
 const BASE_URL = process.env.TEST_BASE_URL || "http://localhost:3000";
-const SCREENSHOT_DIR = path.resolve("tests/screenshots");
+import { scratchPath } from "./_paths.mjs";
+const SCREENSHOT_DIR = scratchPath("screenshots");
 fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
 
 async function verifyReporting() {

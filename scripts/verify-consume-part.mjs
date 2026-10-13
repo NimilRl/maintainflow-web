@@ -13,7 +13,7 @@
  * 8. Reverse the cost with "Return 2 × <part> to stock" checkbox checked.
  * 9. Reversal row appears, net total returns to original, stock returns to 5.
  * 10. Attempt to consume more than available stock -> assert client & server protection.
- * 11. Screenshot saved to tests/screenshots/consume-part-verified.png.
+ * 11. Screenshot saved to .scratch/screenshots/consume-part-verified.png.
  */
 
 import { chromium } from "playwright";
@@ -45,7 +45,8 @@ if (!demoPassword) {
 const BASE_URL = process.env.TEST_BASE_URL || "http://localhost:3000";
 const API_BASE = "https://eliteserver.tail46b86c.ts.net:8443";
 const POPULATED_WO_ID = "b053d03d-ece3-4d0e-a515-828e51421583";
-const SCREENSHOT_DIR = path.resolve("tests/screenshots");
+import { scratchPath } from "./_paths.mjs";
+const SCREENSHOT_DIR = scratchPath("screenshots");
 fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
 
 async function runConsumePartTest() {

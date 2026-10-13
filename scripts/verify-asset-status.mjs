@@ -45,7 +45,8 @@ if (!demoPassword) {
 }
 
 const BASE_URL = process.env.TEST_BASE_URL || "http://localhost:3000";
-const SCREENSHOT_DIR = path.resolve("tests/screenshots");
+import { scratchPath } from "./_paths.mjs";
+const SCREENSHOT_DIR = scratchPath("screenshots");
 fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
 
 // Test asset: "Air Compressor #1" — known online in demo data
@@ -263,7 +264,7 @@ async function runTests() {
     else failed++;
   }
   console.log(`\n  ${passed}/${results.length} passed`);
-  console.log(`  Screenshots: tests/screenshots/assets-*.png`);
+  console.log(`  Screenshots: .scratch/screenshots/assets-*.png`);
 
   if (failed > 0) {
     process.exit(1);

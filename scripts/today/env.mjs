@@ -6,6 +6,7 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
+import { scratchPath } from "../_paths.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -31,8 +32,8 @@ export const BASE_URL = process.env.TEST_BASE_URL || "http://localhost:3000";
 export const API_BASE = "https://eliteserver.tail46b86c.ts.net:8443/api/v1";
 export const PREFIX = "pw-pm-fe-today";
 export const OPEN = ["open", "in_progress", "on_hold"];
-// Screenshots go to scratch (tests/screenshots is tracked in git; never commit these).
-export const SHOT_DIR = process.env.TODAY_SHOT_DIR || path.join(process.env.HOME || ".", "Desktop/_scratch_today");
+// Screenshots go to <repo>/.scratch/today (git-ignored; never commit these).
+export const SHOT_DIR = scratchPath("today");
 
 process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";
 fs.mkdirSync(SHOT_DIR, { recursive: true });

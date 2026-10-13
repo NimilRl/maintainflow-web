@@ -1,6 +1,7 @@
 import { chromium } from "playwright";
 import fs from "fs";
 import path from "path";
+import { scratchPath } from "./_paths.mjs";
 
 async function run() {
   const envContent = fs.readFileSync(".env.local", "utf8");
@@ -71,7 +72,7 @@ async function run() {
   console.log("ASSERTION PASSED: Non-zero total cost is visible:", updatedTotal);
 
   // Ensure screenshot directory exists
-  const screenshotDir = path.resolve("./tests/screenshots");
+  const screenshotDir = scratchPath("screenshots");
   if (!fs.existsSync(screenshotDir)) {
     fs.mkdirSync(screenshotDir, { recursive: true });
   }
