@@ -199,7 +199,7 @@ function buildUrl(path: string, params?: Record<string, unknown>): string {
 
 // ─── Error parser ─────────────────────────────────────────────────────────────
 
-function parseErrorResponse(
+export function parseErrorResponse(
   status: number,
   raw: string
 ): ApiError {
