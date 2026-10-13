@@ -352,7 +352,7 @@ export async function customInstance<T>(
   }
 }
 
-export { unwrapData, unwrapArray, unwrapPaginated } from "./unwrap";
-export type { PaginationMeta, PaginatedResult } from "./unwrap";
+export { unwrapData, unwrapArray, unwrapPaginated, normaliseList } from "./unwrap";
+export type { PaginationMeta, PaginatedResult, ListResult } from "./unwrap";
 
 export default customInstance;
