@@ -7,9 +7,33 @@ import { z } from "zod";
 export const loginSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
   password: z.string().min(8, "Password must be at least 8 characters"),
+  companySlug: z.string().optional(),
 });
 
 export type LoginFormValues = z.infer<typeof loginSchema>;
+
+export const forgotPasswordSchema = z.object({
+  email: z.string().email("Please enter a valid email address"),
+});
+export type ForgotPasswordFormValues = z.infer<typeof forgotPasswordSchema>;
+
+export const resetPasswordSchema = z.object({
+  token: z.string().min(1, "Reset token is required"),
+  newPassword: z.string().min(8, "Password must be at least 8 characters"),
+});
+export type ResetPasswordFormValues = z.infer<typeof resetPasswordSchema>;
+
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1, "Current password is required"),
+  newPassword: z.string().min(8, "New password must be at least 8 characters"),
+});
+export type ChangePasswordFormValues = z.infer<typeof changePasswordSchema>;
+
+export const acceptInviteSchema = z.object({
+  inviteToken: z.string().min(1, "Invite token is required"),
+  password: z.string().min(8, "Password must be at least 8 characters"),
+});
+export type AcceptInviteFormValues = z.infer<typeof acceptInviteSchema>;
 
 export const signupSchema = z.object({
   email: z.string().email("Please enter a valid email address"),

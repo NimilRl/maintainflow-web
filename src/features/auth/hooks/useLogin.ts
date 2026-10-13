@@ -1,8 +1,7 @@
 /**
  * @file useLogin.ts
  * @description Authentication hook connecting LoginForm to the live backend authControllerLogin.
- * Stores tokens in authStore, synchronizes facilities in siteStore, and navigates to /work-orders.
- * Follows rules.md: strictly typed, zero 'any'.
+ * Stores tokens in authStore, synchronises facilities in siteStore, and navigates to /work-orders.
  */
 "use client";
 
@@ -13,6 +12,8 @@ import { unwrapData } from "@/lib/api/unwrap";
 import { useAuthStore, AuthUser } from "@/stores/authStore";
 import { useSiteStore, Site } from "@/stores/siteStore";
 import { LoginFormValues } from "../types";
+
+const COMPANY_SLUG_KEY = "maintainflow_last_company_slug";
 
 export interface LoginResponseData {
   user: {
@@ -27,12 +28,16 @@ export interface LoginResponseData {
     siteAccess?: Array<{
       siteId: string;
       roleId?: string;
-      site?: {
-        id: string;
-        name: string;
-      };
+      roleName?: string;
+      role?: { id: string; name: string; slug: string };
+      site?: { id: string; name: string };
     }>;
   };
+  company?: {
+    id: string;
+    name: string;
+    slug?: string;
+  } | null;
   sites?: Array<{
     id: string;
     name: string;
@@ -40,6 +45,28 @@ export interface LoginResponseData {
   }>;
   accessToken: string;
   refreshToken: string;
+}
+
+/** Derive the most permissive role from siteAccess for the active site. */
+function deriveRole(
+  siteAccess: LoginResponseData["user"]["siteAccess"]
+): AuthUser["role"] {
+  if (!siteAccess?.length) return "technician";
+  const roleOrder: AuthUser["role"][] = [
+    "owner",
+    "admin",
+    "manager",
+    "operator",
+    "technician",
+    "requester",
+  ];
+  const slugs = siteAccess
+    .map((sa) => (sa.role?.slug ?? sa.roleName ?? "").toLowerCase())
+    .filter(Boolean);
+  for (const r of roleOrder) {
+    if (slugs.some((s) => s.includes(r!))) return r;
+  }
+  return "technician";
 }
 
 export function useLogin() {
@@ -54,16 +81,34 @@ export function useLogin() {
     setError(null);
 
     try {
-      // Direct call using the Orval-generated customInstance client
-      const response = await authControllerLogin({
-        email: credentials.email,
-        password: credentials.password,
-      });
+      const slug =
+        credentials.companySlug?.trim() ||
+        (typeof window !== "undefined"
+          ? localStorage.getItem(COMPANY_SLUG_KEY) ?? undefined
+          : undefined);
 
+      const payload: { email: string; password: string; companySlug?: string } =
+        {
+          email: credentials.email,
+          password: credentials.password,
+        };
+      if (slug) payload.companySlug = slug;
+
+      const response = await authControllerLogin(payload);
       const data = unwrapData<LoginResponseData>(response);
 
       if (!data.accessToken || !data.refreshToken || !data.user) {
         throw new Error("Invalid response from authentication server");
+      }
+
+      // Remember slug for next login
+      const returnedSlug = data.company?.slug ?? slug;
+      if (returnedSlug && typeof window !== "undefined") {
+        try {
+          localStorage.setItem(COMPANY_SLUG_KEY, returnedSlug);
+        } catch {
+          // ignore storage errors
+        }
       }
 
       const authUser: AuthUser = {
@@ -75,7 +120,7 @@ export function useLogin() {
         phone: data.user.phone,
         avatarUrl: data.user.avatarUrl,
         status: data.user.status,
-        role: "admin",
+        role: deriveRole(data.user.siteAccess),
         accountType: "Full User",
       };
 
@@ -109,11 +154,7 @@ export function useLogin() {
     }
   };
 
-  return {
-    login,
-    isLoading,
-    error,
-  };
+  return { login, isLoading, error };
 }
 
 export default useLogin;

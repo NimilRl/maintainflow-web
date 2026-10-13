@@ -1,11 +1,12 @@
 /**
  * @file LoginForm.tsx
- * @description Authentication login form component with Calm Precision styling and micro-interactions.
- * Uses React Hook Form + Zod schema validation. Button includes press micro-interaction.
+ * @description Authentication login form. Collects email, password, and optional
+ * company slug (disambiguates when the same email exists in multiple tenants).
+ * The last-used slug is pre-filled from localStorage.
  */
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { motion, useReducedMotion } from "motion/react";
@@ -13,6 +14,8 @@ import { ArrowRight, Loader2 } from "lucide-react";
 import { loginSchema, LoginFormValues } from "../types";
 import { Input } from "@/components/ui/input";
 import { ErrorState } from "@/components/states/ErrorState";
+
+const COMPANY_SLUG_KEY = "maintainflow_last_company_slug";
 
 export interface LoginFormProps {
   onSubmit: (values: LoginFormValues) => Promise<void> | void;
@@ -26,14 +29,26 @@ export function LoginForm({ onSubmit, isLoading = false }: LoginFormProps) {
   const {
     register,
     handleSubmit,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
       email: "admin@demo.com",
       password: "",
+      companySlug: "",
     },
   });
+
+  // Pre-fill company slug from last successful login
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(COMPANY_SLUG_KEY);
+      if (saved) setValue("companySlug", saved);
+    } catch {
+      // ignore
+    }
+  }, [setValue]);
 
   const isBusy = isLoading || isSubmitting;
 
@@ -84,14 +99,12 @@ export function LoginForm({ onSubmit, isLoading = false }: LoginFormProps) {
       </div>
 
       <div className="space-y-1.5 text-left">
-        <div className="flex items-center justify-between">
-          <label
-            htmlFor="password"
-            className="text-xs font-medium text-foreground/90 select-none"
-          >
-            Password
-          </label>
-        </div>
+        <label
+          htmlFor="password"
+          className="text-xs font-medium text-foreground/90 select-none"
+        >
+          Password
+        </label>
         <Input
           id="password"
           type="password"
@@ -106,6 +119,27 @@ export function LoginForm({ onSubmit, isLoading = false }: LoginFormProps) {
         {errors.password && (
           <p className="text-[11px] text-destructive font-medium">{errors.password.message}</p>
         )}
+      </div>
+
+      <div className="space-y-1.5 text-left">
+        <label
+          htmlFor="companySlug"
+          className="text-xs font-medium text-foreground/90 select-none"
+        >
+          Company{" "}
+          <span className="text-muted-foreground font-normal">(optional)</span>
+        </label>
+        <Input
+          id="companySlug"
+          type="text"
+          autoComplete="organization"
+          placeholder="acme-industrial"
+          {...register("companySlug")}
+          className="h-9 px-3 text-sm bg-background border-border/80 transition-colors focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary"
+        />
+        <p className="text-[11px] text-muted-foreground">
+          Only required if multiple tenants share your email address.
+        </p>
       </div>
 
       <motion.button
