@@ -1,11 +1,11 @@
 /**
  * @file client.ts
  * @description Custom API client mutator for Orval-generated React Query hooks.
- * Handles base URL configuration, Bearer token injection from authStore,
- * and 401 refresh interception retry logic.
- * Per rules.md: strictly typed, zero 'any'.
+ * Handles base URL, Bearer token injection, X-Site-Id injection, and 401 refresh
+ * with a singleton promise that serialises concurrent refresh calls.
  */
 import { useAuthStore } from "@/stores/authStore";
+import { useSiteStore } from "@/stores/siteStore";
 
 export interface CustomClientConfig {
   url: string;
@@ -16,31 +16,108 @@ export interface CustomClientConfig {
   signal?: AbortSignal;
 }
 
-export interface ApiErrorResponse {
-  statusCode: number;
-  message: string | string[];
-  error?: string;
+// ─── Error types ────────────────────────────────────────────────────────────
+
+export type ApiErrorCode =
+  | "INTERNAL_ERROR"
+  | "VALIDATION_ERROR"
+  | "BAD_REQUEST"
+  | "UNAUTHORIZED"
+  | "FORBIDDEN"
+  | "NOT_FOUND"
+  | "CONFLICT"
+  | "UNPROCESSABLE"
+  | "TOO_MANY_REQUESTS"
+  | "SERVICE_UNAVAILABLE"
+  | "TENANT_REQUIRED"
+  | "INVITE_INVALID"
+  | "INVALID_STATE_TRANSITION"
+  | "PART_OUT_OF_STOCK"
+  | "TIMER_ALREADY_RUNNING"
+  | "PM_PLAN_PAUSED"
+  | "PM_NO_NEXT_RUN"
+  | "PM_RUN_NOW_OPEN_WORK_ORDER"
+  | "PM_RUN_NOW_TOO_SOON"
+  | "PROCEDURE_INCOMPLETE";
+
+export interface ApiErrorBody {
+  code: ApiErrorCode;
+  message: string;
+  details?: string[];
+}
+
+export interface ApiErrorEnvelope {
+  error: ApiErrorBody;
+  request_id: string;
 }
 
 export class ApiError extends Error {
   public status: number;
-  public data: unknown;
+  public code: ApiErrorCode | null;
+  public details: string[] | undefined;
+  public requestId: string | null;
+  public rawData: unknown;
 
-  constructor(status: number, message: string, data?: unknown) {
+  constructor(
+    status: number,
+    message: string,
+    code: ApiErrorCode | null = null,
+    details?: string[],
+    requestId: string | null = null,
+    rawData?: unknown
+  ) {
     super(message);
     this.name = "ApiError";
     this.status = status;
-    this.data = data;
+    this.code = code;
+    this.details = details;
+    this.requestId = requestId;
+    this.rawData = rawData;
   }
 }
 
-// Track ongoing refresh promise to prevent multiple concurrent refresh calls
+// ─── Error message dictionary ────────────────────────────────────────────────
+// One entry per spec ErrorCode. Unknown codes fall back to the server message.
+
+export const ERROR_MESSAGES: Record<ApiErrorCode, string> = {
+  INTERNAL_ERROR: "An unexpected server error occurred. Please try again.",
+  VALIDATION_ERROR: "Please check the form for errors and try again.",
+  BAD_REQUEST: "The request could not be processed. Please try again.",
+  UNAUTHORIZED: "Your session has expired. Please log in again.",
+  FORBIDDEN: "You do not have permission to perform this action.",
+  NOT_FOUND: "The requested item could not be found.",
+  CONFLICT: "This action conflicts with the current state. Please refresh and try again.",
+  UNPROCESSABLE: "The request could not be processed.",
+  TOO_MANY_REQUESTS: "Too many requests — please wait a moment and try again.",
+  SERVICE_UNAVAILABLE: "The service is temporarily unavailable. Please try again shortly.",
+  TENANT_REQUIRED: "No workspace selected. Please log in again.",
+  INVITE_INVALID: "This invite link has expired or has already been used.",
+  INVALID_STATE_TRANSITION: "This action cannot be performed in the current status.",
+  PART_OUT_OF_STOCK: "Insufficient part quantity available.",
+  TIMER_ALREADY_RUNNING: "A timer is already running on this work order.",
+  PM_PLAN_PAUSED: "This maintenance plan is paused.",
+  PM_NO_NEXT_RUN: "No upcoming run is scheduled for this plan.",
+  PM_RUN_NOW_OPEN_WORK_ORDER: "There is already an open work order for this plan.",
+  PM_RUN_NOW_TOO_SOON: "The next run is too soon to trigger manually.",
+  PROCEDURE_INCOMPLETE: "Complete all required procedure items before proceeding.",
+};
+
+export function getErrorMessage(error: ApiError): string {
+  if (error.code && error.code in ERROR_MESSAGES) {
+    return ERROR_MESSAGES[error.code];
+  }
+  return error.message;
+}
+
+// ─── Refresh logic ───────────────────────────────────────────────────────────
+
+// Singleton promise prevents multiple concurrent refresh calls.
 let activeRefreshPromise: Promise<string | null> | null = null;
 
 async function refreshAccessToken(): Promise<string | null> {
-  const { refreshToken, userId, setTokens, logout } = useAuthStore.getState();
+  const { refreshToken, setTokens, logout } = useAuthStore.getState();
 
-  if (!refreshToken || !userId) {
+  if (!refreshToken) {
     logout();
     return null;
   }
@@ -49,10 +126,9 @@ async function refreshAccessToken(): Promise<string | null> {
     const refreshUrl = buildUrl("/api/v1/auth/refresh");
     const response = await fetch(refreshUrl, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ userId, refreshToken }),
+      headers: { "Content-Type": "application/json" },
+      // spec: only refreshToken is required; userId is deprecated/ignored
+      body: JSON.stringify({ refreshToken }),
     });
 
     if (!response.ok) {
@@ -60,20 +136,21 @@ async function refreshAccessToken(): Promise<string | null> {
       return null;
     }
 
-    const resJson = await response.json();
+    const resJson = await response.json() as Record<string, unknown>;
     const data = (resJson?.data || resJson) as {
       accessToken?: string;
       refreshToken?: string;
     };
 
     const newAccessToken = data?.accessToken;
-    const newRefreshToken = data?.refreshToken || refreshToken;
+    const newRefreshToken = data?.refreshToken;
 
-    if (!newAccessToken) {
+    if (!newAccessToken || !newRefreshToken) {
       logout();
       return null;
     }
 
+    // Replace both tokens — refresh tokens rotate on every use
     setTokens(newAccessToken, newRefreshToken);
     return newAccessToken;
   } catch {
@@ -84,8 +161,9 @@ async function refreshAccessToken(): Promise<string | null> {
   }
 }
 
+// ─── URL builder ─────────────────────────────────────────────────────────────
+
 function getBaseUrl(): string {
-  // In the browser, prefer the local Next.js rewrite proxy to avoid CORS blocks
   if (typeof window !== "undefined") {
     return "";
   }
@@ -95,12 +173,8 @@ function getBaseUrl(): string {
   );
 }
 
-function buildUrl(
-  path: string,
-  params?: Record<string, unknown>
-): string {
+function buildUrl(path: string, params?: Record<string, unknown>): string {
   const base = getBaseUrl();
-  // If in browser and path starts with /api/, map to /api/backend/ for the Next.js rewrite proxy
   let normalizedPath = path;
   if (typeof window !== "undefined" && path.startsWith("/api/")) {
     normalizedPath = path.replace(/^\/api\//, "/api/backend/");
@@ -123,10 +197,68 @@ function buildUrl(
   return queryString ? `${fullUrl}?${queryString}` : fullUrl;
 }
 
-/**
- * Custom fetch instance invoked by Orval-generated hooks.
- * Supports both Orval's config object and standard (url, options) parameters.
- */
+// ─── Error parser ─────────────────────────────────────────────────────────────
+
+function parseErrorResponse(
+  status: number,
+  raw: string
+): ApiError {
+  let errorData: unknown = null;
+  try {
+    errorData = raw ? JSON.parse(raw) : null;
+  } catch {
+    errorData = raw;
+  }
+
+  let message = `Request failed with status ${status}`;
+  let code: ApiErrorCode | null = null;
+  let details: string[] | undefined;
+  let requestId: string | null = null;
+
+  if (typeof errorData === "string" && errorData.trim()) {
+    if (errorData.trim().startsWith("<")) {
+      message = `Server error (${status})`;
+    } else {
+      message = errorData;
+    }
+  } else if (typeof errorData === "object" && errorData !== null) {
+    const record = errorData as Record<string, unknown>;
+
+    // Shape 1: { error: ErrorBodyDto, request_id: string }  (spec-compliant)
+    if (typeof record.error === "object" && record.error !== null) {
+      const body = record.error as Record<string, unknown>;
+      if (body.code) code = body.code as ApiErrorCode;
+      if (body.message) {
+        message = Array.isArray(body.message)
+          ? (body.message as string[]).join(", ")
+          : String(body.message);
+      }
+      if (Array.isArray(body.details)) {
+        details = body.details as string[];
+        if (details.length && !code) message = details.join("; ");
+      }
+      if (record.request_id) requestId = String(record.request_id);
+    }
+    // Shape 2: NestJS default { message, error, statusCode }
+    else if (record.message) {
+      message = Array.isArray(record.message)
+        ? (record.message as string[]).join(", ")
+        : String(record.message);
+    } else if (typeof record.error === "string") {
+      message = record.error;
+    }
+  }
+
+  // Apply code-based message override
+  if (code && code in ERROR_MESSAGES) {
+    message = ERROR_MESSAGES[code];
+  }
+
+  return new ApiError(status, message, code, details, requestId, errorData);
+}
+
+// ─── Main customInstance ──────────────────────────────────────────────────────
+
 export async function customInstance<T>(
   configOrUrl: string | CustomClientConfig,
   requestOptions?: RequestInit
@@ -144,13 +276,21 @@ export async function customInstance<T>(
 
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
-    ...(isUrlString ? (requestOptions?.headers as Record<string, string>) : configOrUrl.headers),
+    ...(isUrlString
+      ? (requestOptions?.headers as Record<string, string>)
+      : configOrUrl.headers),
   };
 
-  // Inject Bearer token from auth store
+  // Inject Bearer token
   const { accessToken } = useAuthStore.getState();
   if (accessToken) {
     headers.Authorization = `Bearer ${accessToken}`;
+  }
+
+  // Inject X-Site-Id for site-scoped requests
+  const { activeSiteId } = useSiteStore.getState();
+  if (activeSiteId) {
+    headers["X-Site-Id"] = activeSiteId;
   }
 
   const body =
@@ -160,15 +300,14 @@ export async function customInstance<T>(
         : JSON.stringify(bodyData)
       : undefined;
 
-  let response = await fetch(url, {
-    method,
-    headers,
-    body,
-    signal,
-  });
+  let response = await fetch(url, { method, headers, body, signal });
 
-  // Handle 401 Unauthorized by attempting a token refresh
-  if (response.status === 401 && !rawUrl.includes("/auth/login") && !rawUrl.includes("/auth/refresh")) {
+  // Handle 401 — attempt a single token refresh, then retry
+  if (
+    response.status === 401 &&
+    !rawUrl.includes("/auth/login") &&
+    !rawUrl.includes("/auth/refresh")
+  ) {
     if (!activeRefreshPromise) {
       activeRefreshPromise = refreshAccessToken();
     }
@@ -176,12 +315,7 @@ export async function customInstance<T>(
 
     if (newAccessToken) {
       headers.Authorization = `Bearer ${newAccessToken}`;
-      response = await fetch(url, {
-        method,
-        headers,
-        body,
-        signal,
-      });
+      response = await fetch(url, { method, headers, body, signal });
     }
   }
 
@@ -192,67 +326,23 @@ export async function customInstance<T>(
     } catch {
       raw = "";
     }
-
-    let errorData: unknown = null;
-    try {
-      errorData = raw ? JSON.parse(raw) : null;
-    } catch {
-      errorData = raw;
-    }
-
-    // Extract a clear human-readable error message
-    let message = `Request failed with status ${response.status}`;
-
-    if (typeof errorData === "string" && errorData.trim()) {
-      if (errorData.trim().startsWith("<")) {
-        message = `Server error (${response.status}): ${response.statusText || "Internal Server Error"}`;
-      } else {
-        message = errorData;
-      }
-    } else if (typeof errorData === "object" && errorData !== null) {
-      const record = errorData as Record<string, unknown>;
-
-      // Shape 1: Backend { error: { message: string | string[], code?: string, details?: string[] } }
-      if (typeof record.error === "object" && record.error !== null) {
-        const nested = record.error as Record<string, unknown>;
-        if (Array.isArray(nested.details) && nested.details.length > 0) {
-          message = nested.details.join("; ");
-        } else if (nested.message) {
-          message = Array.isArray(nested.message)
-            ? nested.message.join(", ")
-            : String(nested.message);
-        } else if (nested.code) {
-          message = String(nested.code);
-        }
-      }
-      // Shape 2: Standard NestJS { message: string | string[], error?: string }
-      else if (record.message) {
-        message = Array.isArray(record.message)
-          ? record.message.join(", ")
-          : String(record.message);
-      }
-      // Shape 3: { error: string }
-      else if (typeof record.error === "string" && record.error.trim()) {
-        message = record.error;
-      }
-    }
-
-    throw new ApiError(response.status, message, errorData);
+    throw parseErrorResponse(response.status, raw);
   }
 
+  // 204 No Content — return empty object, never try to parse a body
   if (response.status === 204) {
-    return {} as T;
+    return undefined as unknown as T;
   }
 
   let rawText = "";
   try {
     rawText = await response.text();
   } catch {
-    return {} as T;
+    return undefined as unknown as T;
   }
 
   if (!rawText || !rawText.trim()) {
-    return {} as T;
+    return undefined as unknown as T;
   }
 
   try {
