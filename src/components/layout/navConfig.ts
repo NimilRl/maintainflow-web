@@ -155,7 +155,7 @@ export const NAV_ITEMS: NavItemConfig[] = [
     href: "/meters",
     section: "equipment",
     roles: ["owner", "admin", "manager", "technician", "viewer"],
-    status: "soon",
+    status: "live",
   },
 
   // ─── Supply ────────────────────────────────────────────────
