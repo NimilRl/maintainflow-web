@@ -2553,4 +2553,24 @@ NEEDS HUMAN CONFIRMATION. STOP.
 - `npx vitest run` -> 22 test files passed, 101 tests passed, exit 0.
 - `npx next build --webpack` -> exit 0.
 
+---
+
+## [2026-10-14] Session 43 — Restore Analytics-Based Reporting Dashboard (REPORTING-FIX-1) [agent: Antigravity]
+
+### ✅ DONE
+- Restored working analytics-based reporting page (`src/app/(app)/reporting/page.tsx`) from `origin/main` to eliminate 8 HTTP 500 errors caused by backend `/reports/*` endpoints.
+- Dashboard now queries working `/analytics/*` endpoints (`/analytics/mttr-mtbf`, `/analytics/asset-status`, `/analytics/costs-by-type`, `/analytics/costs-over-time`, `/analytics/pm-compliance`, `/analytics/wo-status`, `/analytics/asset-costs`, `/analytics/kpis`), all returning HTTP 200.
+- `useReports.ts` remains intact in `src/features/reports/hooks/` but unused until backend `/reports/*` endpoints are fixed.
+
+### ⚠️ KNOWN ISSUE
+- Backend `/reports/*` endpoints (`/reports/kpis`, `/reports/pm-compliance`, `/reports/technician-productivity`, `/reports/cost-summary`) return HTTP 500 (`INTERNAL_ERROR`). M-40 KPIs parked until backend fix.
+
+### 🧪 STATE (evidence)
+- `npx tsc --noEmit` -> exit 0.
+- `npm run lint` -> exit 0 (0 errors, warnings only).
+- `npx vitest run` -> 25 test files passed, 110 tests passed, exit 0.
+- `npx next build --webpack` -> exit 0.
+- Read-only Playwright verification (`.scratch/audit/verify-reporting-readonly.mjs`) -> 8/8 `/analytics/*` calls returned HTTP 200, 0 console errors, screenshot `.scratch/audit/reporting-restored.png`.
+
 ▶ RESUME HERE
+
