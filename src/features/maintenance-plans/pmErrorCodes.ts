@@ -31,9 +31,13 @@ export const PM_ERROR_COPY = {
   notFound: "This plan no longer exists",
 } as const;
 
-/** Reads error.code from the backend envelope held in ApiError.data. */
+/**
+ * Reads error.code from the backend envelope. The API client already parses it into
+ * ApiError.code; rawData is the fallback for the unparsed envelope.
+ */
 export function getPmErrorCode(err: ApiError): string | undefined {
-  const data = err.data;
+  if (typeof err.code === "string" && err.code) return err.code;
+  const data = err.rawData;
   if (typeof data !== "object" || data === null) return undefined;
   const inner = (data as Record<string, unknown>).error;
   if (typeof inner !== "object" || inner === null) return undefined;
