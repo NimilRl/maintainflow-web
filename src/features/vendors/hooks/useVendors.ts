@@ -12,14 +12,71 @@ import {
   useVendorsControllerFindAll,
   useVendorsControllerCreate,
   useVendorsControllerUpdate,
+  useVendorsControllerCreateContact,
+  useVendorsControllerGetContacts,
+  useVendorsControllerRemoveContact,
   getVendorsControllerFindAllQueryKey,
+  getVendorsControllerGetContactsQueryKey,
 } from "@/lib/api/generated/vendors/vendors";
 import type {
   CreateVendorDto,
   UpdateVendorDto,
+  CreateVendorContactDto,
 } from "@/lib/api/generated/model";
 import { unwrapArray } from "@/lib/api/unwrap";
 import type { Vendor } from "../types";
+
+export function useVendorContacts(vendorId: string) {
+  const queryClient = useQueryClient();
+  const contactsKey = getVendorsControllerGetContactsQueryKey(vendorId);
+
+  const contactsQuery = useVendorsControllerGetContacts(vendorId, {
+    query: { enabled: !!vendorId },
+  });
+
+  const contacts = unwrapArray(contactsQuery.data);
+
+  const invalidate = () => queryClient.invalidateQueries({ queryKey: contactsKey });
+
+  const createContactMutation = useVendorsControllerCreateContact({
+    mutation: {
+      onSuccess: async () => {
+        await invalidate();
+        toast.success("Contact added");
+      },
+      onError: (err: unknown) => {
+        const msg = err instanceof Error ? err.message : "Failed to add contact";
+        toast.error(msg);
+      },
+    },
+  });
+
+  const removeContactMutation = useVendorsControllerRemoveContact({
+    mutation: {
+      onSuccess: async () => {
+        await invalidate();
+        toast.success("Contact removed");
+      },
+      onError: (err: unknown) => {
+        const msg = err instanceof Error ? err.message : "Failed to remove contact";
+        toast.error(msg);
+      },
+    },
+  });
+
+  return {
+    contacts,
+    isLoading: contactsQuery.isLoading,
+    isError: contactsQuery.isError,
+    error: contactsQuery.error,
+    addContact: (dto: CreateVendorContactDto) =>
+      createContactMutation.mutateAsync({ id: vendorId, data: dto }),
+    isAdding: createContactMutation.isPending,
+    removeContact: (contactId: string) =>
+      removeContactMutation.mutate({ id: vendorId, contactId }),
+    isRemoving: removeContactMutation.isPending,
+  };
+}
 
 export function useVendors() {
   const queryClient = useQueryClient();
