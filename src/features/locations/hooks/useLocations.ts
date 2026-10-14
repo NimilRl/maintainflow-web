@@ -27,15 +27,13 @@ export function useLocations() {
   const queryClient = useQueryClient();
   const { activeSiteId, sites } = useSiteStore();
 
-  // Resolve active siteId with fallback to the first site or demo site
-  const siteId =
-    activeSiteId || (sites.length > 0 ? sites[0].id : "demo-site-001");
+  // Resolve active siteId if available
+  const siteId = activeSiteId || (sites.length > 0 ? sites[0].id : undefined);
 
   const query = useLocationsControllerFindAll(
-    { siteId },
+    siteId ? { siteId } : undefined,
     {
       query: {
-        enabled: Boolean(siteId),
         placeholderData: (previousData) => previousData,
       },
     }
@@ -51,8 +49,12 @@ export function useLocations() {
     input: Omit<CreateLocationDto, "siteId"> & { siteId?: string }
   ) => {
     try {
+      const resolvedSiteId = input.siteId || siteId;
+      if (!resolvedSiteId) {
+        throw new Error("Active site is required to create a location");
+      }
       const payload: CreateLocationDto = {
-        siteId: input.siteId || siteId,
+        siteId: resolvedSiteId,
         name: input.name,
         parentLocationId: input.parentLocationId || undefined,
         description: input.description || undefined,

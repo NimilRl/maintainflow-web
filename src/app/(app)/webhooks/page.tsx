@@ -127,8 +127,9 @@ function CreateWebhookDialog({ open, onOpenChange, onCreated }: CreateWebhookDia
         },
       });
       queryClient.invalidateQueries({ queryKey });
-      const rawResult = result as { data?: WebhookResponseDto; status?: number };
-      const secret = rawResult?.status === 201 ? (rawResult.data?.secret ?? "") : "";
+      const secret = (result as { data?: WebhookResponseDto })?.data?.secret
+        ?? (result as unknown as WebhookResponseDto)?.secret
+        ?? "";
       reset();
       onOpenChange(false);
       if (secret) onCreated(secret);

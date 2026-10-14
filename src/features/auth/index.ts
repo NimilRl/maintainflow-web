@@ -7,6 +7,8 @@ export * from "./hooks/useAuth";
 export * from "./hooks/useLogin";
 export * from "./hooks/usePasswordFlow";
 export * from "./hooks/useAcceptInvite";
+export * from "./hooks/useSignup";
 export * from "./components/LoginForm";
+export * from "./components/SignupForm";
 export * from "./components/LoginBackground";
 export * from "./components/AuthGuard";

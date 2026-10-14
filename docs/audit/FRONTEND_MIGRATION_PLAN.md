@@ -664,6 +664,23 @@ Endpoints in the new spec that no F-id maps to. Total: **87 operations**.
 | M-27 | **Meters module** | — (new endpoints) | New `src/features/meters/` module | Meters CRUD; reading submission; meter-triggered PM linkage | M-02 | ✅ DONE — useMeters(params?) + useMeter(id) hooks; createMeter, submitReading via generated hooks |
 | M-28 | **Audit logs** | — (new endpoint) | New `src/features/audit/hooks/`, audit log page | Tenant audit log with cursor pagination; compliance export | M-01 | **DONE** — useAuditLogs hook with AuditLogControllerFindAllParams passthrough; normaliseList for paginated display |
 | M-29 | **Tests and verification** | All | E2E tests update, unit tests for new hooks, Playwright flows for auth/WO/PM/attach | All changed F-ids have green Playwright tests; `npm run api:sync` script in CI | M-01–M-28 | pending |
+| M-30 | **WO procedures checklist + signature UI** | — | `src/features/work-orders/components/ProcedureChecklist.tsx`, `SignatureDialog.tsx`, `useWorkOrderDetail.ts` | Procedures checklist check/uncheck, notes, pass/fail and digital signature modal on WO detail | M-12 | **DONE** |
+| M-31 | **Teams management page + nav** | — | `src/app/(app)/teams/page.tsx`, `src/features/teams/`, `navConfig.ts` | Teams list, create, edit, delete, member selection; nav item in admin section | M-16 | **DONE** |
+| M-32 | **Notifications bell + panel in Topbar** | — | `src/features/notifications/components/NotificationBell.tsx`, `Topbar.tsx` | Unread badge, dropdown notification list, mark-as-read action | M-17 | **DONE** |
+| M-33 | **Asset downtime panel + hierarchy tree view** | — | `src/features/assets/components/AssetDowntimePanel.tsx`, `AssetHierarchyTree.tsx`, `assets/page.tsx` | Log downtime start/end, view history; hierarchy tree collapsible view | M-23 | **DONE** |
+| M-34 | **Meters page + reading submission** | — | `src/app/(app)/meters/page.tsx`, `src/features/meters/` | Meters list, create meter dialog, submit reading modal with unit validation | M-27 | **DONE** |
+| M-35 | **Work order templates management page** | — | `src/app/(app)/work-orders/templates/page.tsx`, `src/features/work-order-templates/` | Template CRUD with default priority, work type, checklist items, estimated duration | M-12 | **DONE** |
+| M-36 | **Inventory transactions tab + transfer dialog** | — | `src/features/inventory/components/TransactionsTable.tsx`, `TransferStockDialog.tsx`, `parts/page.tsx` | Stock ledger with reason/qty/cost; transfer between locations | M-20 | **DONE** |
+| M-37 | **Purchase orders page (full lifecycle)** | — | `src/app/(app)/purchase-orders/page.tsx`, `src/features/procurement/` | PO list, create, submit, approve, receive modal updating parts stock, cancel | M-26 | **DONE** |
+| M-38 | **Audit log viewer page** | — | `src/app/(app)/audit-log/page.tsx`, `src/features/audit/` | Audit log table with cursor pagination, actor, entity, action filters | M-28 | **DONE** |
+| M-39 | **Global search in Topbar** | — | `src/features/search/components/GlobalSearch.tsx`, `Topbar.tsx` | Cmd+K / search bar across WOs, assets, parts, vendors with debounced query | M-18 | **DONE** |
+| M-40 | **Reports/KPI dashboard enhancements** | — | `src/features/reports/`, `src/app/(app)/reporting/page.tsx` | KPI tiles (MTTR, MTBF, compliance), technician productivity, cost summary charts | M-22 | **DONE** |
+| M-41 | **User sessions/security settings page** | — | `src/app/(app)/security/page.tsx`, `src/features/auth/` | List active sessions, revoke session, logout all sessions, change password | M-04 | **DONE** |
+| M-42 | **Role management page (CRUD custom roles)** | — | `src/app/(app)/roles/page.tsx`, `src/features/roles/` | List roles, create custom role with permission keys, edit, delete; system roles read-only | M-15 | **DONE** |
+| M-43 | **Company settings + branding page** | — | `src/app/(app)/company-settings/page.tsx`, `src/features/company/` | Company profile form (name, slug, logoUrl, timezone, currency) | M-24 | **DONE** |
+| M-44 | **Asset collections page + hooks** | — | `src/app/(app)/asset-collections/page.tsx`, `src/features/asset-collections/` | Asset collection CRUD, add/remove assets within collection, equipment section nav | M-23 | **DONE** |
+| M-45 | **Webhooks management page + hooks** | — | `src/app/(app)/webhooks/page.tsx`, `src/features/webhooks/` | Register webhook, delivery log viewer, signing secret shown once with copy button | M-01 | **DONE** |
+| M-46 | **Escalation rules page + hooks** | — | `src/app/(app)/escalation-rules/page.tsx`, `src/features/escalation-rules/` | List/create/edit/toggle/delete escalation rules (WO/PO conditions, user/role notify) | M-01 | **DONE** |
 
 ---
 

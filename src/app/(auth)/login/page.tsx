@@ -6,6 +6,7 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import { LoginForm, LoginBackground, useLogin } from "@/features/auth";
 import { LoginFormValues } from "@/features/auth/types";
 
@@ -41,11 +42,29 @@ export default function LoginPage() {
         {/* Login form with live backend submission */}
         <LoginForm onSubmit={handleLogin} isLoading={isLoading} />
 
-        {/* Quick demo credentials indicator */}
-        <div className="mt-6 pt-4 border-t border-border/60 text-center">
-          <p className="text-[11px] text-muted-foreground font-mono">
-            Demo account: <span className="text-foreground">admin@demo.com</span>
+        {/* Sign up & demo credentials indicator */}
+        <div className="mt-6 pt-4 border-t border-border/60 text-center space-y-2.5">
+          <p className="text-xs text-muted-foreground">
+            Don&apos;t have an account?{" "}
+            <Link
+              href="/signup"
+              className="font-semibold text-primary hover:underline transition-colors"
+            >
+              Sign up
+            </Link>
           </p>
+          <div className="flex items-center justify-center gap-3 text-[11px] text-muted-foreground">
+            <Link
+              href="/forgot-password"
+              className="hover:text-foreground transition-colors hover:underline"
+            >
+              Forgot password?
+            </Link>
+            <span aria-hidden="true">•</span>
+            <span className="font-mono text-[10px]">
+              Demo: <span className="text-foreground">admin@demo.com</span>
+            </span>
+          </div>
         </div>
       </div>
     </div>

@@ -8,7 +8,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import type { InspectionResult } from "@/lib/api/generated/model";
-import { InspectionResult as InspectionResultEnum } from "@/lib/api/generated/model";
 
 export interface ProcedureItem {
   id: string;
@@ -107,7 +106,11 @@ export function ProcedureChecklist({
   function toggleNotesPanel(id: string) {
     setExpandedNotes((prev) => {
       const next = new Set(prev);
-      next.has(id) ? next.delete(id) : next.add(id);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
       return next;
     });
   }

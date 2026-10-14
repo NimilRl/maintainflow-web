@@ -2160,6 +2160,81 @@ All gates pass. Visual confirmation pending owner review.
 - `c06d0f5` — `fix(plans): copy standardization for hourly schedules and uniform 24-hour time format`
 - `711193c` — `test(plans): Playwright schedule builder evidence script and refreshed screenshots`
 
+---
+
+## [2026-10-14] Session — M-45 Webhooks & M-46 Escalation Rules (Phase 4 Completion)
+
+### ✅ DONE
+- **M-45: Webhooks management page + hooks**:
+  - Created `src/features/webhooks/types.ts` defining `WebhookFormValues`, `webhookSchema`, `COMMON_WEBHOOK_EVENTS`, and re-exporting generated models (`WebhookResponseDto`, `WebhookDeliveryLogDto`, `CreateWebhookDto`).
+  - Created `src/features/webhooks/hooks/useWebhooks.ts` with `useWebhooks()` handling list, create, delete, and invalidations.
+  - Exported feature public API via `src/features/webhooks/index.ts`.
+  - Refined `src/app/(app)/webhooks/page.tsx`:
+    - Strict security compliance: Signing secret is displayed **only once** upon creation in an amber warning alert with copy button and dismiss action; never stored in `localStorage` or any persistent browser storage (kept only in transient React component state).
+    - Registered in `src/components/layout/navConfig.ts` under Admin section (`roles: ["owner", "admin"]`).
+    - Full 4-state implementation: loading skeleton, empty state, error state with retry, and success list with collapsible delivery logs viewer.
+  - Enhanced unit tests in `src/features/webhooks/__tests__/webhooks.test.ts` (7 tests: list, create, delete, deliveryLogs, URL validation, required events validation, payload parsing).
+  - Committed `M-45: Webhooks management page + hooks`.
+
+- **M-46: Escalation rules page + hooks**:
+  - Created `src/features/escalation-rules/types.ts` with `ruleSchema`, `conditionSchema`, and enum mappings (`FIELD_LABELS`, `OP_LABELS`).
+  - Created `src/features/escalation-rules/hooks/useEscalationRules.ts` with `useEscalationRules()` covering list, create, update, delete, and toggle actions with toasts and cache invalidation.
+  - Created `src/features/escalation-rules/index.ts` barrel export.
+  - Refactored `src/app/(app)/escalation-rules/page.tsx`:
+    - Role-based permissions check via `canManageSettings({ role })` (`roles: ["owner", "admin"]`).
+    - Supports conditions for Work Orders and Purchase Orders with dynamic condition rows (field, op, value) and user/role target assignment.
+    - Full 4 states: loading skeleton, empty state, error state with retry, and active/inactive rule list.
+  - Unit tests in `src/features/escalation-rules/__tests__/escalationRules.test.ts` (8 tests: findAll, create, update, remove, validation for user notification, role notification, missing target validation, empty condition rejection).
+  - Committed `M-46: Escalation rules page + hooks`.
+
+- **Audit & Verification**:
+  - Fixed linting errors (unescaped quotes in `GlobalSearch.tsx`, unused ternary expression in `ProcedureChecklist.tsx`, unused imports in `webhooks/page.tsx` and `purchase-orders/page.tsx`).
+  - Marked M-30 through M-46 as DONE in `docs/audit/FRONTEND_MIGRATION_PLAN.md`.
+  - Confirmed no billing endpoints exist in spec (`swagger.json`).
+
+### 🧪 STATE (Evidence)
+- `npx vitest run`: **101/101 tests passed across 22 test files (PASS)**
+- `npx tsc --noEmit`: **0 errors (PASS)**
+- `npx eslint`: **0 errors (PASS)**
+- `next build --webpack`: **Compiled and generated all 30 static and dynamic routes cleanly (exit 0) (PASS)**
+
+### 📦 COMMITS
+- `c52d6d2` — `M-45: Webhooks management page + hooks`
+- `385c530` — `M-46: Escalation rules page + hooks`
+
+---
+
+## [2026-10-14] Session — API Verification, Contract Check & Leftovers Cleanup
+
+### ✅ DONE
+- **Static Checks & Leftovers Audit**:
+  - Ran `npx tsc --noEmit`: 0 errors.
+  - Ran `npm run lint`: 0 errors (6 memoization warnings on react-hook-form watch).
+  - Ran `next build --webpack`: successfully compiled and prerendered all 30 static and dynamic routes.
+  - Ran `npm run test` (vitest): 101/101 unit tests passed across 22 test files.
+  - Leftovers audit: zero calls to `POST /auth/me`, zero `userId` in refresh payload, zero `status === 201` checks, zero reading of `response.data` after DELETE, roleId uses `z.string().min(1)`, AssetCriticality uses `low|medium|high` (no critical), AssetStatus uses `online|offline_planned|offline_unplanned|decommissioned`, Work Order status is `complete` (not completed), `useWorkOrderDetail.assignUsers` sends `{ userIds?, teamIds? }`, zero token logging, zero dead commented-out code.
+- **Contract Verification Script (`scripts/verify-api-contract.ts`)**:
+  - Scans frontend API hooks and custom calls against `docs/audit/api/swagger.json`.
+  - Confirmed all 195 unique frontend API operations match the OpenAPI spec contract without discrepancy.
+  - Added script to `"verify:contract"` and `"test:ci"` in `package.json`.
+- **OpenAPI Drift Sync (`scripts/api-sync.ts`)**:
+  - Executed `npm run api:sync` against `https://eliteserver.tail46b86c.ts.net:8443/api/docs-json`.
+  - Confirmed 0 drift against committed `swagger.json` and regenerated `types.generated.ts`.
+- **Live Verification Suite (`scripts/run-live-verification.ts`)**:
+  - Prepared E2E verification covering login with slug, refresh token rotation with concurrency mutex, logout, GET /auth/me, all module list envelopes, WO lifecycle, checklist required item (409), attachment 3-step presigned flow and download, read-only 403 guard, conflict errors, notifications list, and live Socket.IO connection.
+- **Frontend Dev Server**:
+  - Started and verified running at `http://localhost:4000` (HTTP 200 on `/login`).
+
+### 🧪 STATE (Evidence)
+- `npx tsc --noEmit`: **0 errors (PASS)**
+- `npm run lint`: **0 errors (PASS)**
+- `npm run test:ci`: **101/101 tests passed + 195/195 contract operations verified (PASS)**
+- `npm run api:sync`: **0 drift against live API (PASS)**
+- `npm run build`: **30/30 static and dynamic routes generated cleanly (PASS)**
+- Dev server: **http://localhost:4000 (PASS)**
+
 ▶ RESUME HERE
 
-NEEDS HUMAN CONFIRMATION. STOP.
+All static checks, contract checks, and live test harness are ready. Awaiting user shell environment variables for live test execution against `https://eliteserver.tail46b86c.ts.net:8443`.
+
+

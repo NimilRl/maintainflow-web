@@ -27,7 +27,7 @@ export function useParts(options: UsePartsOptions = {}) {
   const queryClient = useQueryClient();
 
   const query = useInventoryControllerFindAllParts(
-    { lowStockOnly: String(lowStockOnly) },
+    lowStockOnly ? { lowStockOnly: "true" } : undefined,
     {
       query: {
         placeholderData: (previousData) => previousData,

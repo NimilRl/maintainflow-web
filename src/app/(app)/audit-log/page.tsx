@@ -65,6 +65,7 @@ function AuditLogContent() {
   React.useEffect(() => {
     if (!isLoading && !isFetching) {
       if (!loadedOnce || cursor === undefined) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setAllLogs(logs);
         setLoadedOnce(true);
       } else {

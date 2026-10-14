@@ -97,15 +97,12 @@ async function main() {
 
   try {
     execSync(
-      `node "node_modules/.bin/openapi-typescript.cmd" "${COMMITTED_SPEC}" -o "${GENERATED_TYPES}"`,
+      `node "node_modules/openapi-typescript/bin/cli.js" "${COMMITTED_SPEC}" -o "${GENERATED_TYPES}"`,
       { stdio: "inherit" }
     );
-  } catch {
-    // On non-Windows the .cmd won't exist; try the bare binary
-    execSync(
-      `node "node_modules/.bin/openapi-typescript" "${COMMITTED_SPEC}" -o "${GENERATED_TYPES}"`,
-      { stdio: "inherit" }
-    );
+  } catch (err) {
+    console.error("Failed to generate TypeScript types:", err);
+    process.exit(1);
   }
 
   console.log(`✅  Types written to ${GENERATED_TYPES}`);

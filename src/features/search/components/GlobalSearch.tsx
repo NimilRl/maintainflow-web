@@ -114,7 +114,7 @@ export function GlobalSearch() {
           ) : isLoading ? (
             <CommandEmpty>Searching…</CommandEmpty>
           ) : results.length === 0 ? (
-            <CommandEmpty>No results for "{debouncedQuery}".</CommandEmpty>
+            <CommandEmpty>No results for &quot;{debouncedQuery}&quot;.</CommandEmpty>
           ) : (
             Object.entries(grouped).map(([type, hits]) => (
               <CommandGroup key={type} heading={TYPE_LABELS[type] ?? type}>
