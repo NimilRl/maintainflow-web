@@ -22,6 +22,10 @@ import {
   useAnalyticsControllerGetCostsOverTime,
   useAnalyticsControllerGetWoStatus,
   useAnalyticsControllerGetAssetStatus,
+  useAnalyticsControllerGetKpis,
+  useAnalyticsControllerGetMttrMtbf,
+  useAnalyticsControllerGetPmCompliance,
+  useAnalyticsControllerGetAssetCostRollups,
 } from "@/lib/api/generated/analytics/analytics";
 import { unwrapArray } from "@/lib/api/unwrap";
 import type {
@@ -71,6 +75,10 @@ export function useAnalytics() {
   const costsOverTimeQuery = useAnalyticsControllerGetCostsOverTime();
   const woStatusQuery = useAnalyticsControllerGetWoStatus();
   const assetStatusQuery = useAnalyticsControllerGetAssetStatus();
+  const kpisQuery = useAnalyticsControllerGetKpis();
+  const mttrMtbfQuery = useAnalyticsControllerGetMttrMtbf();
+  const pmComplianceQuery = useAnalyticsControllerGetPmCompliance();
+  const assetCostRollupsQuery = useAnalyticsControllerGetAssetCostRollups();
 
   // Safely unwrap all response envelopes ({ data: [...], request_id })
   const costsByType = useMemo<CostByTypeItem[]>(() => {
@@ -302,5 +310,15 @@ export function useAnalytics() {
     error,
     isEmpty,
     refetch,
+
+    // Advanced KPI endpoints (M-21)
+    kpis: kpisQuery.data,
+    isLoadingKpis: kpisQuery.isLoading,
+    mttrMtbf: mttrMtbfQuery.data,
+    isLoadingMttrMtbf: mttrMtbfQuery.isLoading,
+    pmCompliance: pmComplianceQuery.data,
+    isLoadingPmCompliance: pmComplianceQuery.isLoading,
+    assetCostRollups: assetCostRollupsQuery.data,
+    isLoadingAssetCostRollups: assetCostRollupsQuery.isLoading,
   };
 }
