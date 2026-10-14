@@ -7,17 +7,23 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import { Plus, Package, FilterX, AlertTriangle } from "lucide-react";
+import { Plus, Package, FilterX, AlertTriangle, ArrowRightLeft, List, Receipt } from "lucide-react";
+import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { FilterBar } from "@/components/shared/FilterBar";
 import { PartsTable } from "@/features/parts/components/PartsTable";
 import { PartDialog } from "@/features/parts/components/PartDialog";
+import { TransferDialog } from "@/features/inventory/components/TransferDialog";
 import { useParts } from "@/features/parts/hooks/useParts";
+import { useInventory } from "@/features/inventory/hooks/useInventory";
+import { useLocations } from "@/features/locations/hooks/useLocations";
 import { isLowStock } from "@/features/parts/types";
 import { EmptyState } from "@/components/states/EmptyState";
 import { ErrorState } from "@/components/states/ErrorState";
 import { cn } from "@/lib/utils";
 import type { Part, PartFormValues } from "@/features/parts/types";
+import type { TransferInventoryDto } from "@/lib/api/generated/model";
 
 export default function PartsPage() {
   // Low stock query filter state
@@ -29,6 +35,14 @@ export default function PartsPage() {
   // Dialog state for create / edit
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingPart, setEditingPart] = useState<Part | null>(null);
+
+  // View tab
+  const [activeTab, setActiveTab] = useState<"parts" | "transactions">("parts");
+  const [transferOpen, setTransferOpen] = useState(false);
+
+  // Inventory hook for transactions + transfer
+  const { transactions, isLoadingTransactions, transferInventory, isTransferring } = useInventory();
+  const { locations } = useLocations();
 
   // Live query from backend
   const {
@@ -104,19 +118,50 @@ export default function PartsPage() {
           </p>
         </div>
 
-        <Button
-          variant="default"
-          size="sm"
-          onClick={handleOpenCreate}
-          className="gap-1.5 cursor-pointer font-semibold shadow-xs"
-        >
-          <Plus className="w-3.5 h-3.5" />
-          <span>New part</span>
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setTransferOpen(true)}
+            className="gap-1.5 h-8 text-xs"
+          >
+            <ArrowRightLeft className="w-3.5 h-3.5" />
+            Transfer
+          </Button>
+          <Button
+            variant="default"
+            size="sm"
+            onClick={handleOpenCreate}
+            className="gap-1.5 cursor-pointer font-semibold shadow-xs"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>New part</span>
+          </Button>
+        </div>
       </div>
 
-      {/* Filter Toolbar: Search Bar + Low Stock Chip */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+      {/* Tab selector */}
+      <div className="flex items-center gap-1 border-b border-border pb-0">
+        {(["parts", "transactions"] as const).map((tab) => (
+          <button
+            key={tab}
+            type="button"
+            onClick={() => setActiveTab(tab)}
+            className={cn(
+              "flex items-center gap-1.5 px-3 pb-2 text-xs font-medium border-b-2 transition-colors capitalize",
+              activeTab === tab
+                ? "border-primary text-primary"
+                : "border-transparent text-muted-foreground hover:text-foreground"
+            )}
+          >
+            {tab === "parts" ? <List className="h-3.5 w-3.5" /> : <Receipt className="h-3.5 w-3.5" />}
+            {tab === "parts" ? "Parts" : "Transactions"}
+          </button>
+        ))}
+      </div>
+
+      {/* Filter Toolbar: Search Bar + Low Stock Chip — parts tab only */}
+      {activeTab === "parts" && <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
         <div className="flex-1">
           <FilterBar
             searchValue={searchQuery}
@@ -156,10 +201,10 @@ export default function PartsPage() {
             </span>
           )}
         </Button>
-      </div>
+      </div>}
 
-      {/* Main Content Area: 4 States */}
-      {isError ? (
+      {/* Main Content Area: 4 States — parts tab only */}
+      {activeTab === "parts" && (isError ? (
         <ErrorState
           title="Failed to load parts inventory"
           message={
@@ -205,7 +250,7 @@ export default function PartsPage() {
           isLoading={isLoading}
           onEdit={handleOpenEdit}
         />
-      )}
+      ))}
 
       {/* Create / Edit Dialog */}
       <PartDialog
@@ -216,13 +261,58 @@ export default function PartsPage() {
         isSubmitting={isCreating || isUpdating}
       />
 
-      {/* Future Phase Card Placeholder: Stock Transactions & History */}
-      <div className="rounded-lg border border-dashed border-border/80 p-3 text-center bg-muted/10 mt-6">
-        <p className="text-xs text-muted-foreground">
-          <span className="font-semibold text-foreground">Stock Transactions & History:</span>{" "}
-          Available stock restock transactions, consumption logs, and Parts Insights/History tabs are scheduled for Phase 2.2 & 2.3.
-        </p>
-      </div>
+      {/* Transfer dialog */}
+      <TransferDialog
+        open={transferOpen}
+        onOpenChange={setTransferOpen}
+        parts={parts.map((p) => ({ id: p.id, name: p.name }))}
+        locations={locations.map((l) => ({ id: l.id, name: l.name }))}
+        onSubmit={async (dto: TransferInventoryDto) => {
+          await transferInventory(dto);
+          setTransferOpen(false);
+        }}
+        isSubmitting={isTransferring}
+      />
+
+      {/* Transactions tab */}
+      {activeTab === "transactions" && (
+        <div className="space-y-3">
+          {isLoadingTransactions ? (
+            <div className="space-y-2">
+              {[1, 2, 3].map((n) => <Skeleton key={n} className="h-12 w-full rounded-md" />)}
+            </div>
+          ) : (transactions as unknown[]).length === 0 ? (
+            <EmptyState
+              icon={Receipt}
+              title="No transactions yet"
+              description="Inventory adjustments, transfers, and consumption will appear here."
+            />
+          ) : (
+            <div className="divide-y divide-border/60 rounded-lg border border-border bg-card overflow-hidden">
+              {(transactions as Record<string, unknown>[]).map((tx, i) => (
+                <div key={(tx.id as string) ?? i} className="flex items-center justify-between px-4 py-2.5 text-xs">
+                  <div className="space-y-0.5 min-w-0">
+                    <p className="font-medium truncate capitalize">
+                      {String(tx.type ?? "transaction").replace(/_/g, " ")}
+                    </p>
+                    {tx.notes != null && <p className="text-muted-foreground truncate">{String(tx.notes)}</p>}
+                  </div>
+                  <div className="text-right shrink-0 ml-4 space-y-0.5">
+                    <p className={cn("font-mono font-semibold tabular-nums", Number(tx.quantity) >= 0 ? "text-success" : "text-danger")}>
+                      {Number(tx.quantity) >= 0 ? "+" : ""}{String(tx.quantity)}
+                    </p>
+                    {tx.createdAt != null && (
+                      <p className="text-muted-foreground font-mono text-[10px]">
+                        {format(new Date(tx.createdAt as string), "MMM d, h:mm a")}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
