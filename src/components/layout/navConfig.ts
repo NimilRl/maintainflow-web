@@ -32,6 +32,7 @@ import {
   Tag,
   Settings,
   LayoutTemplate,
+  ScrollText,
   type LucideIcon,
 } from "lucide-react";
 
@@ -246,6 +247,16 @@ export const NAV_ITEMS: NavItemConfig[] = [
     status: "live",
   },
   {
+    id: "audit-log",
+    labelKey: "auditLog",
+    label: "Audit log",
+    icon: ScrollText,
+    href: "/audit-log",
+    section: "admin",
+    roles: ["owner", "admin"],
+    status: "live",
+  },
+  {
     id: "settings",
     labelKey: "settings",
     label: "Settings",
@@ -298,7 +309,8 @@ export function getSectionForPath(pathname: string): NavSectionKey {
     pathname.startsWith("/users") ||
     pathname.startsWith("/teams") ||
     pathname.startsWith("/categories") ||
-    pathname.startsWith("/settings")
+    pathname.startsWith("/settings") ||
+    pathname.startsWith("/audit-log")
   ) {
     return "admin";
   }
