@@ -25,6 +25,7 @@ import {
   Gauge,
   Package,
   Building2,
+  ShoppingCart,
   BarChart3,
   Users,
   UsersRound,
@@ -190,6 +191,16 @@ export const NAV_ITEMS: NavItemConfig[] = [
     roles: ["owner", "admin", "manager", "viewer"],
     status: "live",
   },
+  {
+    id: "purchase-orders",
+    labelKey: "purchaseOrders",
+    label: "Purchase orders",
+    icon: ShoppingCart,
+    href: "/purchase-orders",
+    section: "supply",
+    roles: ["owner", "admin", "manager"],
+    status: "live",
+  },
 
   // ─── Insights ──────────────────────────────────────────────
   {
@@ -277,7 +288,7 @@ export function getSectionForPath(pathname: string): NavSectionKey {
   ) {
     return "equipment";
   }
-  if (pathname.startsWith("/parts") || pathname.startsWith("/vendors")) {
+  if (pathname.startsWith("/parts") || pathname.startsWith("/vendors") || pathname.startsWith("/purchase-orders")) {
     return "supply";
   }
   if (pathname.startsWith("/reporting")) {
