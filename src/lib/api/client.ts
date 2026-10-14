@@ -76,6 +76,7 @@ export class ApiError extends Error {
   }
 }
 
+// PM_* wording must equal PM_ERROR_COPY (features/maintenance-plans/pmErrorCodes.ts); a unit test enforces it.
 // ─── Error message dictionary ────────────────────────────────────────────────
 // One entry per spec ErrorCode. Unknown codes fall back to the server message.
 
@@ -95,10 +96,10 @@ export const ERROR_MESSAGES: Record<ApiErrorCode, string> = {
   INVALID_STATE_TRANSITION: "This action cannot be performed in the current status.",
   PART_OUT_OF_STOCK: "Insufficient part quantity available.",
   TIMER_ALREADY_RUNNING: "A timer is already running on this work order.",
-  PM_PLAN_PAUSED: "This maintenance plan is paused.",
-  PM_NO_NEXT_RUN: "No upcoming run is scheduled for this plan.",
-  PM_RUN_NOW_OPEN_WORK_ORDER: "There is already an open work order for this plan.",
-  PM_RUN_NOW_TOO_SOON: "The next run is too soon to trigger manually.",
+  PM_PLAN_PAUSED: "Plan is paused",
+  PM_NO_NEXT_RUN: "This plan has no upcoming run to skip.",
+  PM_RUN_NOW_OPEN_WORK_ORDER: "Not created: this plan already has an open work order",
+  PM_RUN_NOW_TOO_SOON: "This plan was just run. Please wait before running it again.",
   PROCEDURE_INCOMPLETE: "Complete all required procedure items before proceeding.",
 };
 

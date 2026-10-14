@@ -23,7 +23,10 @@ import { PM_ERROR_COPY, classifyPmConflict } from "../pmErrorCodes";
 
 export function useSkipNextPlan() {
   const queryClient = useQueryClient();
-  const mutation = usePreventiveMaintenanceControllerSkipNext();
+  // Every error path below toasts; suppress the global handler to avoid duplicates.
+  const mutation = usePreventiveMaintenanceControllerSkipNext({
+    mutation: { meta: { handledStatuses: "all" } },
+  });
 
   const skipNext = async (plan: MaintenancePlan) => {
     try {

@@ -10,7 +10,7 @@ import React, { useState } from "react";
 import { QueryClient, QueryClientProvider, MutationCache } from "@tanstack/react-query";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
-import { handleApiError } from "@/lib/api/handleApiError";
+import { handleApiError, isHandledByCaller } from "@/lib/api/handleApiError";
 
 export interface ProvidersProps {
   children: React.ReactNode;
@@ -28,8 +28,10 @@ export function QueryProvider({ children }: ProvidersProps) {
           },
         },
         mutationCache: new MutationCache({
-          // Global mutation error handler — individual onError overrides take priority
-          onError: (error) => {
+          // Global mutation error handler. Hooks that toast their own errors opt out per
+          // status via mutation meta { handledStatuses } so the user sees ONE toast.
+          onError: (error, _variables, _context, mutation) => {
+            if (isHandledByCaller(error, mutation.meta)) return;
             handleApiError(error);
           },
         }),

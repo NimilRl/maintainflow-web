@@ -153,3 +153,22 @@ export function handleApiError(
       }
   }
 }
+
+/**
+ * Mutation meta flag: a hook that shows its own toast for some errors sets
+ * `meta: { handledStatuses: [409] }` (or "all") so the global MutationCache handler
+ * does not show a second, different toast for the same error.
+ */
+export interface HandledErrorMeta {
+  handledStatuses?: number[] | "all";
+}
+
+export function isHandledByCaller(
+  err: unknown,
+  meta: Record<string, unknown> | undefined
+): boolean {
+  const handled = (meta as HandledErrorMeta | undefined)?.handledStatuses;
+  if (!handled) return false;
+  if (handled === "all") return true;
+  return err instanceof ApiError && handled.includes(err.status);
+}

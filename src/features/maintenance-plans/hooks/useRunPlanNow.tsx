@@ -31,7 +31,10 @@ export interface RunPlanNowResult {
 
 export function useRunPlanNow() {
   const queryClient = useQueryClient();
-  const mutation = usePreventiveMaintenanceControllerRunNow();
+  // This hook toasts 403/404/409 itself; keep the global handler from adding a second toast.
+  const mutation = usePreventiveMaintenanceControllerRunNow({
+    mutation: { meta: { handledStatuses: "all" } },
+  });
 
   const runNow = async (
     plan: MaintenancePlan | MaintenancePlanDetail
