@@ -1,79 +1,120 @@
-/**
- * @file useUsers.ts
- * @description Custom hook for Teams & Users operations.
- * Integrates generated query hooks with custom invite mutation, automatic cache invalidation,
- * and user-facing notifications. Follows rules.md: strictly typed, zero 'any'.
- */
 "use client";
 
-import { useQueryClient, useMutation } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   useUsersControllerFindAll,
-  useUsersControllerGetRoles,
+  useUsersControllerInvite,
+  useUsersControllerSuspend,
+  useUsersControllerReactivate,
+  useUsersControllerDeleteUser,
+  useUsersControllerResendInvite,
+  useUsersControllerDeleteInvite,
   getUsersControllerFindAllQueryKey,
-  getUsersControllerInviteUrl,
 } from "@/lib/api/generated/users/users";
+import { useRolesControllerGetRoles } from "@/lib/api/generated/roles/roles";
 import { useSitesControllerFindAll } from "@/lib/api/generated/sites/sites";
-import { customInstance } from "@/lib/api/client";
-import { unwrapArray } from "@/lib/api/unwrap";
-import type { User, Role, InviteUserPayload } from "../types";
+import { normaliseList, unwrapArray } from "@/lib/api/unwrap";
+import { handleApiError } from "@/lib/api/handleApiError";
+import type { InviteUserDto } from "@/lib/api/generated/model";
+import type { User, Role } from "../types";
 
 export interface UserSiteOption {
   id: string;
   name: string;
 }
 
-export function useUsers() {
+export function useUsers(params?: {
+  search?: string;
+  status?: string;
+  page?: number;
+  pageSize?: number;
+}) {
   const queryClient = useQueryClient();
 
-  // List users query
-  const usersQuery = useUsersControllerFindAll();
-
-  // Available system/custom roles query
-  const rolesQuery = useUsersControllerGetRoles();
-
-  // Available sites query
+  const usersQuery = useUsersControllerFindAll(params ?? {});
+  const rolesQuery = useRolesControllerGetRoles();
   const sitesQuery = useSitesControllerFindAll();
 
-  // Extract typed arrays using centralized unwrapArray helper
-  const users = unwrapArray<User>(usersQuery.data);
+  const userList = normaliseList<User>(usersQuery.data, {
+    page: params?.page,
+    pageSize: params?.pageSize,
+  });
   const roles = unwrapArray<Role>(rolesQuery.data);
   const sites = unwrapArray<UserSiteOption>(sitesQuery.data);
 
-  // Invite user mutation
-  const inviteMutation = useMutation({
-    mutationFn: async (payload: InviteUserPayload) => {
-      return customInstance<{ user: User; inviteToken?: string }>(
-        getUsersControllerInviteUrl(),
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(payload),
-        }
-      );
-    },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: getUsersControllerFindAllQueryKey(),
-      });
-      toast.success("Invitation sent successfully");
-    },
-    onError: (err: unknown) => {
-      const message =
-        err instanceof Error ? err.message : "Failed to send invitation";
-      toast.error(message);
+  const invalidateUsers = () =>
+    queryClient.invalidateQueries({ queryKey: getUsersControllerFindAllQueryKey() });
+
+  // ─── Invite ────────────────────────────────────────────────
+  const inviteMutation = useUsersControllerInvite({
+    mutation: {
+      onSuccess: async () => {
+        await invalidateUsers();
+        toast.success("Invitation sent");
+      },
+      onError: (err: unknown) => handleApiError(err),
     },
   });
 
-  const inviteUser = async (payload: InviteUserPayload) => {
-    return inviteMutation.mutateAsync(payload);
-  };
+  // ─── Suspend ───────────────────────────────────────────────
+  const suspendMutation = useUsersControllerSuspend({
+    mutation: {
+      onSuccess: async () => {
+        await invalidateUsers();
+        toast.success("User suspended");
+      },
+      onError: (err: unknown) => handleApiError(err),
+    },
+  });
+
+  // ─── Reactivate ────────────────────────────────────────────
+  const reactivateMutation = useUsersControllerReactivate({
+    mutation: {
+      onSuccess: async () => {
+        await invalidateUsers();
+        toast.success("User reactivated");
+      },
+      onError: (err: unknown) => handleApiError(err),
+    },
+  });
+
+  // ─── Delete (soft) ─────────────────────────────────────────
+  const deleteMutation = useUsersControllerDeleteUser({
+    mutation: {
+      onSuccess: async () => {
+        await invalidateUsers();
+        toast.success("User removed");
+      },
+      onError: (err: unknown) => handleApiError(err),
+    },
+  });
+
+  // ─── Resend invite ─────────────────────────────────────────
+  const resendInviteMutation = useUsersControllerResendInvite({
+    mutation: {
+      onSuccess: () => toast.success("Invitation resent"),
+      onError: (err: unknown) => handleApiError(err),
+    },
+  });
+
+  // ─── Cancel (delete) invite ────────────────────────────────
+  const cancelInviteMutation = useUsersControllerDeleteInvite({
+    mutation: {
+      onSuccess: async () => {
+        await invalidateUsers();
+        toast.success("Invitation cancelled");
+      },
+      onError: (err: unknown) => handleApiError(err),
+    },
+  });
 
   return {
-    users,
+    users: userList.items,
+    total: userList.total,
+    page: userList.page,
+    pageSize: userList.pageSize,
+    hasNextPage: userList.hasNextPage,
     roles,
     sites,
     isLoading: usersQuery.isLoading,
@@ -81,10 +122,26 @@ export function useUsers() {
     isError: usersQuery.isError,
     error: usersQuery.error,
     refetch: usersQuery.refetch,
-    inviteUser,
-    isInviting: inviteMutation.isPending,
     isLoadingRoles: rolesQuery.isLoading,
     isLoadingSites: sitesQuery.isLoading,
+
+    inviteUser: (dto: InviteUserDto) => inviteMutation.mutateAsync({ data: dto }),
+    isInviting: inviteMutation.isPending,
+
+    suspendUser: (id: string) => suspendMutation.mutateAsync({ id }),
+    isSuspending: suspendMutation.isPending,
+
+    reactivateUser: (id: string) => reactivateMutation.mutateAsync({ id }),
+    isReactivating: reactivateMutation.isPending,
+
+    deleteUser: (id: string) => deleteMutation.mutateAsync({ id }),
+    isDeleting: deleteMutation.isPending,
+
+    resendInvite: (id: string) => resendInviteMutation.mutateAsync({ id }),
+    isResending: resendInviteMutation.isPending,
+
+    cancelInvite: (id: string) => cancelInviteMutation.mutateAsync({ id }),
+    isCancellingInvite: cancelInviteMutation.isPending,
   };
 }
 

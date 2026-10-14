@@ -64,10 +64,12 @@ export interface Role {
   description?: string;
 }
 
+/** Re-exports spec DTO shape for UI consumers */
 export interface InviteUserPayload {
   email: string;
   firstName: string;
   lastName: string;
+  phone?: string;
   roleId: string;
   siteId: string;
 }
