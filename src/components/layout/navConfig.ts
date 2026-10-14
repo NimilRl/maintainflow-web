@@ -35,6 +35,7 @@ import {
   ScrollText,
   Shield,
   ShieldCheck,
+  FolderOpen,
   type LucideIcon,
 } from "lucide-react";
 
@@ -142,6 +143,16 @@ export const NAV_ITEMS: NavItemConfig[] = [
   },
 
   // ─── Equipment ─────────────────────────────────────────────
+  {
+    id: "asset-collections",
+    labelKey: "assetCollections",
+    label: "Asset collections",
+    icon: FolderOpen,
+    href: "/asset-collections",
+    section: "equipment",
+    roles: ["owner", "admin", "manager", "technician", "viewer"],
+    status: "live",
+  },
   {
     id: "assets",
     labelKey: "assets",
@@ -327,7 +338,8 @@ export function getSectionForPath(pathname: string): NavSectionKey {
   if (
     pathname.startsWith("/assets") ||
     pathname.startsWith("/locations") ||
-    pathname.startsWith("/meters")
+    pathname.startsWith("/meters") ||
+    pathname.startsWith("/asset-collections")
   ) {
     return "equipment";
   }
