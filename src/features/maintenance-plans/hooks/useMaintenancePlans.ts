@@ -15,6 +15,9 @@ import {
   usePreventiveMaintenanceControllerUpdate,
   usePreventiveMaintenanceControllerToggleActive,
   usePreventiveMaintenanceControllerRemove,
+  usePreventiveMaintenanceControllerSkipNext,
+  usePreventiveMaintenanceControllerRunNow,
+  usePreventiveMaintenanceControllerUpcoming,
   getPreventiveMaintenanceControllerFindAllQueryKey,
 } from "@/lib/api/generated/preventive-maintenance/preventive-maintenance";
 import type {
@@ -33,17 +36,47 @@ import type {
   UpdatePlanInput,
 } from "../types";
 
-export function useMaintenancePlans() {
+export function useMaintenancePlans(params?: { siteId?: string; page?: string; pageSize?: string }) {
   const queryClient = useQueryClient();
 
-  const query = usePreventiveMaintenanceControllerFindAll();
+  const query = usePreventiveMaintenanceControllerFindAll(params ?? {});
+  const upcomingQuery = usePreventiveMaintenanceControllerUpcoming();
 
   const plans = unwrapArray<MaintenancePlan>(query.data);
+  const upcomingPlans = unwrapArray<MaintenancePlan>(upcomingQuery.data);
 
   const createMutation = usePreventiveMaintenanceControllerCreate();
   const updateMutation = usePreventiveMaintenanceControllerUpdate();
   const toggleMutation = usePreventiveMaintenanceControllerToggleActive();
   const removeMutation = usePreventiveMaintenanceControllerRemove();
+  const skipNextMutation = usePreventiveMaintenanceControllerSkipNext({
+    mutation: {
+      onSuccess: async () => {
+        await queryClient.invalidateQueries({
+          queryKey: getPreventiveMaintenanceControllerFindAllQueryKey(),
+        });
+        toast.success("Next run skipped");
+      },
+      onError: (err: unknown) => {
+        const msg = err instanceof Error ? err.message : "Failed to skip next run";
+        toast.error(msg);
+      },
+    },
+  });
+  const runNowMutation = usePreventiveMaintenanceControllerRunNow({
+    mutation: {
+      onSuccess: async () => {
+        await queryClient.invalidateQueries({
+          queryKey: getPreventiveMaintenanceControllerFindAllQueryKey(),
+        });
+        toast.success("Work order generated from plan");
+      },
+      onError: (err: unknown) => {
+        const msg = err instanceof Error ? err.message : "Failed to run now";
+        toast.error(msg);
+      },
+    },
+  });
 
   const createPlan = async (input: CreatePlanInput) => {
     try {
@@ -181,6 +214,7 @@ export function useMaintenancePlans() {
 
   return {
     plans,
+    upcomingPlans,
     isLoading: query.isLoading,
     isFetching: query.isFetching,
     isError: query.isError,
@@ -190,6 +224,10 @@ export function useMaintenancePlans() {
     updatePlan,
     togglePlan,
     deletePlan,
+    skipNext: (id: string) => skipNextMutation.mutate({ id }),
+    isSkipping: skipNextMutation.isPending,
+    runNow: (id: string) => runNowMutation.mutate({ id }),
+    isRunningNow: runNowMutation.isPending,
     isCreating: createMutation.isPending,
     isUpdating: updateMutation.isPending,
     isToggling: toggleMutation.isPending,
