@@ -30,6 +30,7 @@ import {
   UsersRound,
   Tag,
   Settings,
+  LayoutTemplate,
   type LucideIcon,
 } from "lucide-react";
 
@@ -103,6 +104,16 @@ export const NAV_ITEMS: NavItemConfig[] = [
     href: "/plans",
     section: "work",
     roles: ["owner", "admin", "manager", "technician", "viewer"],
+    status: "live",
+  },
+  {
+    id: "wo-templates",
+    labelKey: "woTemplates",
+    label: "WO Templates",
+    icon: LayoutTemplate,
+    href: "/work-orders/templates",
+    section: "work",
+    roles: ["owner", "admin", "manager"],
     status: "live",
   },
   {
