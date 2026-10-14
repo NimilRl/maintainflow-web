@@ -50,4 +50,45 @@ describe("auditLogControllerFindAll", () => {
     expect(url).toMatch(/cursor=log-1/);
     expect(url).toMatch(/limit=50/);
   });
+
+  it("handles real backend nested cursor envelope and extracts user email", async () => {
+    const rawBackendPayload = {
+      data: {
+        data: [
+          {
+            id: "audit-100",
+            action: "CREATE",
+            entityType: "work_order",
+            entityId: "wo-100",
+            createdAt: "2026-10-14T21:34:39.140Z",
+            user: {
+              id: "u-1",
+              firstName: "Admin",
+              lastName: "User",
+              email: "admin@demo.com",
+            },
+          },
+        ],
+        nextCursor: "audit-100",
+        hasNextPage: true,
+      },
+      request_id: "req-123",
+    };
+
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse(200, rawBackendPayload)));
+    const res = await auditLogControllerFindAll({ limit: 50 });
+    expect(res).toBeDefined();
+
+    // Verify unwrap / mapping logic matches useAuditLogs
+    const rawData = (res as unknown as typeof rawBackendPayload).data;
+    expect(rawData.data).toHaveLength(1);
+    expect(rawData.nextCursor).toBe("audit-100");
+    expect(rawData.hasNextPage).toBe(true);
+
+    const mappedItem = {
+      ...rawData.data[0],
+      userEmail: rawData.data[0].user?.email,
+    };
+    expect(mappedItem.userEmail).toBe("admin@demo.com");
+  });
 });

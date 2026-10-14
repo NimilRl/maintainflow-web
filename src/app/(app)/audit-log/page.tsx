@@ -6,6 +6,14 @@ import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from "@/components/ui/table";
 import { EmptyState } from "@/components/states/EmptyState";
 import { ErrorState } from "@/components/states/ErrorState";
 import { useAuditLogs } from "@/features/audit/hooks/useAuditLogs";
@@ -17,6 +25,7 @@ import { cn } from "@/lib/utils";
 
 const ACTION_COLORS: Record<string, string> = {
   create: "bg-success/10 text-success border-success/30",
+  create_pm: "bg-success/10 text-success border-success/30",
   update: "bg-info/10 text-info border-info/30",
   delete: "bg-danger/10 text-danger border-danger/30",
   login: "bg-primary/10 text-primary border-primary/30",
@@ -42,7 +51,7 @@ function ActionBadge({ action }: { action: string }) {
 /* ─── Main content ─────────────────────────────────────────── */
 
 function AuditLogContent() {
-  const { user } = useAuthStore();
+  const { user, isLoading: authLoading } = useAuthStore();
   const canView = canManageSettings({ role: user?.role ?? ("viewer" as never) });
 
   const [entityType, setEntityType] = useState("");
@@ -58,7 +67,7 @@ function AuditLogContent() {
     limit: 50,
   };
 
-  const { logs, hasNextPage, isLoading, isFetching, isError, error, refetch } =
+  const { logs, nextCursor, hasNextPage, isLoading, isFetching, isError, error, refetch } =
     useAuditLogs(params);
 
   // Accumulate pages
@@ -81,16 +90,30 @@ function AuditLogContent() {
   }, []);
 
   const handleLoadMore = useCallback(() => {
-    if (allLogs.length > 0) {
+    if (nextCursor) {
+      setCursor(nextCursor);
+    } else if (allLogs.length > 0) {
       setCursor(allLogs[allLogs.length - 1].id);
     }
-  }, [allLogs]);
+  }, [nextCursor, allLogs]);
 
   const handleRefresh = useCallback(() => {
     setCursor(undefined);
     setLoadedOnce(false);
     refetch();
   }, [refetch]);
+
+  if (authLoading) {
+    return (
+      <div className="space-y-4 max-w-5xl mx-auto">
+        <div className="space-y-2">
+          {[1, 2, 3, 4, 5].map((n) => (
+            <Skeleton key={n} className="h-12 w-full rounded-lg" />
+          ))}
+        </div>
+      </div>
+    );
+  }
 
   if (!canView) {
     return (
@@ -180,31 +203,39 @@ function AuditLogContent() {
         />
       ) : (
         <>
-          <div className="divide-y divide-border/60 rounded-lg border border-border bg-card overflow-hidden">
-            {allLogs.map((entry) => (
-              <div
-                key={entry.id}
-                className="flex flex-col sm:flex-row sm:items-center gap-2 px-4 py-2.5"
-              >
-                <div className="flex items-center gap-2 shrink-0">
-                  <ActionBadge action={entry.action} />
-                  <span className="text-xs font-medium text-muted-foreground font-mono">
-                    {entry.entityType}
-                  </span>
-                </div>
-                <div className="flex-1 min-w-0 text-xs text-foreground truncate">
-                  {entry.userEmail && (
-                    <span className="text-muted-foreground">{entry.userEmail} · </span>
-                  )}
-                  <span className="font-mono text-[11px] text-muted-foreground">
-                    {entry.entityId}
-                  </span>
-                </div>
-                <div className="shrink-0 text-[10px] font-mono text-muted-foreground">
-                  {format(new Date(entry.createdAt), "MMM d, yyyy HH:mm")}
-                </div>
-              </div>
-            ))}
+          <div className="rounded-lg border border-border bg-card overflow-hidden">
+            <Table>
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead className="w-[120px]">Action</TableHead>
+                  <TableHead className="w-[160px]">Entity</TableHead>
+                  <TableHead>Target ID</TableHead>
+                  <TableHead className="w-[200px]">User</TableHead>
+                  <TableHead className="w-[160px] text-right">Timestamp</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {allLogs.map((entry) => (
+                  <TableRow key={entry.id} className="hover:bg-muted/40 transition-colors">
+                    <TableCell className="py-2.5">
+                      <ActionBadge action={entry.action} />
+                    </TableCell>
+                    <TableCell className="py-2.5 font-mono text-xs text-muted-foreground">
+                      {entry.entityType}
+                    </TableCell>
+                    <TableCell className="py-2.5 font-mono text-xs text-foreground truncate max-w-[260px]" title={entry.entityId}>
+                      {entry.entityId}
+                    </TableCell>
+                    <TableCell className="py-2.5 text-xs text-muted-foreground truncate max-w-[200px]">
+                      {entry.userEmail ?? entry.userId ?? "—"}
+                    </TableCell>
+                    <TableCell className="py-2.5 text-right text-[11px] font-mono text-muted-foreground">
+                      {format(new Date(entry.createdAt), "MMM d, yyyy HH:mm")}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
           </div>
 
           {hasNextPage && (
