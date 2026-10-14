@@ -48,7 +48,7 @@ export interface LoginResponseData {
 }
 
 /** Derive the most permissive role from siteAccess for the active site. */
-function deriveRole(
+export function deriveRole(
   siteAccess: LoginResponseData["user"]["siteAccess"]
 ): AuthUser["role"] {
   if (!siteAccess?.length) return "technician";
@@ -61,7 +61,11 @@ function deriveRole(
     "requester",
   ];
   const slugs = siteAccess
-    .map((sa) => (sa.role?.slug ?? sa.roleName ?? "").toLowerCase())
+    // Login returns only roleId for system roles (e.g. "system-role-admin"); the role
+    // object/name appear on GET /auth/me. Fall back to roleId so admins are not demoted.
+    .map((sa) =>
+      (sa.role?.slug ?? sa.roleName ?? sa.roleId ?? "").toLowerCase()
+    )
     .filter(Boolean);
   for (const r of roleOrder) {
     if (slugs.some((s) => s.includes(r!))) return r;
