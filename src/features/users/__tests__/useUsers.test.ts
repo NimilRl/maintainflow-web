@@ -78,7 +78,7 @@ describe("usersControllerInvite", () => {
       email: "alice@example.com",
       siteId: "site-abc",
     });
-    expect((result as typeof INVITE_RESPONSE).email).toBe("alice@example.com");
+    expect((result as unknown as typeof INVITE_RESPONSE).email).toBe("alice@example.com");
   });
 
   it("sends siteId as a single string (not an array)", async () => {

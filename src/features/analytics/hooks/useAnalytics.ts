@@ -178,10 +178,10 @@ export function useAnalytics() {
       .filter((item) => item.status === "online")
       .reduce((acc, curr) => acc + curr.count, 0);
     const offlineAssets = assetStatus
-      .filter((item) => item.status === "offline")
+      .filter((item) => item.status === "offline_planned" || item.status === "offline_unplanned")
       .reduce((acc, curr) => acc + curr.count, 0);
-    const doNotTrackAssets = assetStatus
-      .filter((item) => item.status === "do_not_track")
+    const decommissionedAssets = assetStatus
+      .filter((item) => item.status === "decommissioned")
       .reduce((acc, curr) => acc + curr.count, 0);
 
     const assetOnlineRate = totalAssets > 0 ? Math.round((onlineAssets / totalAssets) * 100) : 100;
@@ -207,7 +207,7 @@ export function useAnalytics() {
       totalAssets,
       onlineAssets,
       offlineAssets,
-      doNotTrackAssets,
+      decommissionedAssets,
       assetOnlineRate,
     };
   }, [woStatus, costsByType, costsOverTime, assetStatus]);

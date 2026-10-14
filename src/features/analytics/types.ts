@@ -34,7 +34,12 @@ export interface WoStatusItem {
   count: number;
 }
 
-export type AssetStatusType = "online" | "offline" | "do_not_track" | string;
+export type AssetStatusType =
+  | "online"
+  | "offline_planned"
+  | "offline_unplanned"
+  | "decommissioned"
+  | string;
 
 export interface AssetStatusItem {
   status: AssetStatusType;
@@ -78,7 +83,7 @@ export interface AnalyticsSummary {
   totalAssets: number;
   onlineAssets: number;
   offlineAssets: number;
-  doNotTrackAssets: number;
+  decommissionedAssets: number;
   assetOnlineRate: number;
 }
 

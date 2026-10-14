@@ -7,8 +7,8 @@
  * - Segmented status visualization for multi-status fleets
  * Strictly adheres to design.md §59 asset status tokens:
  * - online: emerald (var(--success))
- * - offline: muted (var(--muted-foreground))
- * - do_not_track: amber (var(--warning))
+ * - offline_planned / offline_unplanned: muted (var(--muted-foreground))
+ * - decommissioned: amber (var(--warning))
  */
 "use client";
 
@@ -30,17 +30,20 @@ export function AssetReadinessCard({ data }: AssetReadinessCardProps) {
     [data]
   );
   const offlineCount = useMemo(
-    () => data.find((d) => d.status === "offline")?.count ?? 0,
+    () =>
+      data
+        .filter((d) => d.status === "offline_planned" || d.status === "offline_unplanned")
+        .reduce((acc, curr) => acc + curr.count, 0),
     [data]
   );
-  const doNotTrackCount = useMemo(
-    () => data.find((d) => d.status === "do_not_track")?.count ?? 0,
+  const decommissionedCount = useMemo(
+    () => data.find((d) => d.status === "decommissioned")?.count ?? 0,
     [data]
   );
 
   const availabilityRate = total > 0 ? Math.round((onlineCount / total) * 100) : 100;
   const offlineRate = total > 0 ? Math.round((offlineCount / total) * 100) : 0;
-  const doNotTrackRate = total > 0 ? Math.round((doNotTrackCount / total) * 100) : 0;
+  const decommissionedRate = total > 0 ? Math.round((decommissionedCount / total) * 100) : 0;
 
   const statusSegments = [
     {
@@ -60,12 +63,12 @@ export function AssetReadinessCard({ data }: AssetReadinessCardProps) {
       description: "Undergoing repairs or awaiting return to service",
     },
     {
-      id: "do_not_track",
-      label: "Do not track",
-      count: doNotTrackCount,
-      percentage: doNotTrackRate,
+      id: "decommissioned",
+      label: "Decommissioned",
+      count: decommissionedCount,
+      percentage: decommissionedRate,
       colorVar: "var(--warning)",
-      description: "Passive, standby, or unmonitored equipment",
+      description: "Retired or permanently removed from service",
     },
   ];
 
