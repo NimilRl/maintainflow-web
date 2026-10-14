@@ -12,6 +12,7 @@ import { useSiteStore, type Site } from "@/stores/siteStore";
 import { unwrapArray } from "@/lib/api/unwrap";
 import { useAuthStore } from "@/stores/authStore";
 import { ThemeToggle } from "./ThemeToggle";
+import { NotificationBell } from "@/features/notifications/components/NotificationBell";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -72,9 +73,10 @@ export function Topbar() {
         </DropdownMenu>
       </div>
 
-      {/* Right Actions: Theme Toggle & User Menu */}
+      {/* Right Actions: Theme Toggle, Notifications & User Menu */}
       <div className="flex items-center gap-2">
         <ThemeToggle />
+        <NotificationBell />
 
         <div className="h-4 w-px bg-border/80 mx-1" aria-hidden="true" />
 
