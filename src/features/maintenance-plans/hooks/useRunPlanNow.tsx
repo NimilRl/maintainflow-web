@@ -21,6 +21,7 @@ import { unwrapData } from "@/lib/api/unwrap";
 import { ApiError } from "@/lib/api/client";
 import type { RunNowResponseDto } from "@/lib/api/generated/model";
 import type { MaintenancePlan, MaintenancePlanDetail } from "../types";
+import { PM_ERROR_COPY, classifyPmConflict } from "../pmErrorCodes";
 
 export interface RunPlanNowResult {
   workOrderId?: string;
@@ -98,23 +99,23 @@ export function useRunPlanNow() {
       if (err instanceof ApiError) {
         // 403: Forbidden
         if (err.status === 403) {
-          toast.error("You do not have permission to run plans");
+          toast.error(PM_ERROR_COPY.forbidden);
           throw err;
         }
 
         // 404: Plan not found
         if (err.status === 404) {
-          toast.error("This plan no longer exists");
+          toast.error(PM_ERROR_COPY.notFound);
           queryClient.invalidateQueries({
             queryKey: getPreventiveMaintenanceControllerFindAllQueryKey(),
           });
           throw err;
         }
 
-        // 409: Conflict (skipIfOpen blocked, was just run, or plan inactive)
+        // 409: switch on error.code (text matching lives in classifyPmConflict as fallback)
         if (err.status === 409) {
-          const msg = String(err.message || "");
-          if (msg.includes("unfinished work order") || msg.includes("skipIfOpen")) {
+          const kind = classifyPmConflict(err);
+          if (kind === "open_work_order") {
             const lastWo = "lastWorkOrder" in plan ? plan.lastWorkOrder : undefined;
             if (lastWo?.id && lastWo?.woNumber) {
               toast.info(
@@ -130,18 +131,18 @@ export function useRunPlanNow() {
                 </span>
               );
             } else {
-              toast.info("Not created: this plan already has an open work order");
+              toast.info(PM_ERROR_COPY.openWorkOrder);
             }
             return { blocked: true };
           }
 
-          if (msg.includes("just run")) {
-            toast.warning("This plan was just run. Please wait before running it again.");
+          if (kind === "too_soon") {
+            toast.warning(PM_ERROR_COPY.tooSoon);
             return { blocked: true };
           }
 
-          if (msg.includes("inactive")) {
-            toast.error("Plan is paused");
+          if (kind === "paused") {
+            toast.error(PM_ERROR_COPY.paused);
             return { blocked: true };
           }
         }

@@ -17,7 +17,7 @@
  *  9. Drawer projection & work orders: Drawer shows 5 projected dates, no error, work orders resolves within 5s.
  * 10. Form layout: Cancel and Create plan buttons visible without scrolling at 1280x720 and 1440x900.
  * 11. Weekday chips: Selected has aria-pressed="true" and section color; unselected removes class.
- * 12. Dark mode: Verified in dark mode with screenshots captured to tests/screenshots/.
+ * 12. Dark mode: Verified in dark mode with screenshots captured to .scratch/screenshots/.
  */
 
 import { chromium } from "playwright";
@@ -53,7 +53,8 @@ if (!demoPassword) {
 
 const BASE_URL = process.env.TEST_BASE_URL || "http://localhost:3000";
 const API_BASE = "https://eliteserver.tail46b86c.ts.net:8443/api/v1";
-const SCREENSHOT_DIR = path.resolve(__dirname, "../tests/screenshots");
+import { scratchPath } from "./_paths.mjs";
+const SCREENSHOT_DIR = scratchPath("screenshots");
 const SEED_PLAN_TITLE = "Montly oil change";
 const SEED_PLAN_ID = "b21b53b6-113b-42af-b226-336b19d177a4";
 const TIMESTAMP = Date.now();

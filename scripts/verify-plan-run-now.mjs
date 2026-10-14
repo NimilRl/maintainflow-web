@@ -12,7 +12,7 @@
  *  R6 Paused plan: Run now disabled with title "Plan is paused", 0 requests.
  *  R7 Technician and requester: no Run now anywhere (menu and drawer), 0 requests.
  *  R8 Error state: force a 500 through route interception; message shown, Retry works.
- *  R9 Dark and light screenshots of the dialog saved to tests/screenshots (do not commit them).
+ *  R9 Dark and light screenshots of the dialog saved to .scratch/screenshots (do not commit them).
  *  R10 Cleanup: delete the test plans, and the test work orders you created by exact id;
  *      verify 0 leftovers with prefix and real plans untouched.
  *  End with: SUMMARY: N PASS, M FAIL.
@@ -50,7 +50,8 @@ if (!demoPassword) {
 
 const BASE_URL = process.env.TEST_BASE_URL || "http://localhost:3000";
 const API_BASE = "https://eliteserver.tail46b86c.ts.net:8443/api/v1";
-const SCREENSHOT_DIR = path.resolve(__dirname, "../tests/screenshots");
+import { scratchPath } from "./_paths.mjs";
+const SCREENSHOT_DIR = scratchPath("screenshots");
 const TIMESTAMP = Date.now();
 const PLAN_PREFIX = `pw-pm-fe-${TIMESTAMP}-runnow`;
 
@@ -670,7 +671,7 @@ async function main() {
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // CHECK R9: Dark and light screenshots of the dialog saved to tests/screenshots
+    // CHECK R9: Dark and light screenshots of the dialog saved to .scratch/screenshots
     // ─────────────────────────────────────────────────────────────────────────
     console.log("\n▶ CHECK R9: Light and dark screenshots of Run now dialog");
     const r9PlanTitle = `${PLAN_PREFIX}-r9`;

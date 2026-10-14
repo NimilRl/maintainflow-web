@@ -2535,4 +2535,22 @@ NEEDS HUMAN CONFIRMATION. STOP.
 - Screenshots saved to `~/Desktop/_scratch_today3/`.
 - Visuals: NEEDS HUMAN CONFIRMATION.
 
+---
+
+## [2026-10-14] Session 42 — Repository hygiene & stable PM error codes (CARD HYGIENE-1) [agent: HYGIENE-1 scratch-rule-and-error-codes]
+
+### ✅ DONE
+- Scratch folder rule (7ef17d9): All scratch, probes, logs and screenshots are strictly contained inside `<repo>/.scratch/` (git-ignored). Created `scripts/_paths.mjs` exporting `SCRATCH_DIR` and `scratchPath()`. Untracked `tests/screenshots/` from git; updated `AGENTS.md`, `rules.md`, `cards/README.md`, `tsconfig.json`, `eslint.config.mjs`, and all verify scripts to write only into `.scratch/`.
+- Stable PM error codes (b5e9098): Created `src/features/maintenance-plans/pmErrorCodes.ts` defining constants (`PM_RUN_NOW_OPEN_WORK_ORDER`, `PM_PLAN_PAUSED`, `PM_RUN_NOW_TOO_SOON`, `PM_NO_NEXT_RUN`) and localized user messages. Updated `useRunPlanNow.tsx` and `useSkipNextPlan.ts` to switch on `error.code` first, falling back to message text matching when `error.code` is absent. Added `scripts/verify-pm-errors.mjs` with route interception covering all codes and fallback (5/5 PASS).
+
+### ⚠️ KNOWN ISSUE
+- verify-copy flags 'Back to Work Orders' on WO detail (open).
+
+### 🧪 STATE (evidence)
+- `node scripts/verify-pm-errors.mjs` -> SUMMARY: 5 PASS, 0 FAIL.
+- `npx tsc --noEmit` -> exit 0.
+- `npm run lint` -> exit 0 (0 errors, warnings only).
+- `npx vitest run` -> 22 test files passed, 101 tests passed, exit 0.
+- `npx next build --webpack` -> exit 0.
+
 ▶ RESUME HERE

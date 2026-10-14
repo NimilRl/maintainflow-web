@@ -60,6 +60,9 @@ For interactive features, run the Playwright check and paste its output. Looks s
 End every session with a dated entry: ✅ DONE · 📦 INSTALLED · ⚙️ CONFIG · 🧩 DECISION · ⚠️ WATCH OUT ·
 🧪 STATE (evidence) · ▶ RESUME HERE · 📋 NEXT PROMPT. The latest ▶ RESUME HERE is the current position.
 
+## 7b. Scratch rule (binding)
+Agents never write outside the repo folder. Scratch, probes, logs and screenshots go to `.scratch/<card-or-topic>/` (git-ignored). Never commit anything from `.scratch/`.
+
 ## 8. Workflow & mindset
 MaintainX is a REFERENCE, not a cage. Build in the smartest order and make it BETTER than MaintainX
 (see docs/product/differentiation.md). On any design tie, serve the owner's highest-ranked priority (generous free
@@ -79,4 +82,4 @@ Finish your reply with these sections, as plain text the owner can paste, no sum
  E7 ENVIRONMENT: active site id, name and timezone; API base URL; which server processes are running.
  E8 RISKY CODE: for anything touching permissions, money, scheduling, authentication or work-order creation, paste the final function bodies (not whole files).
  E9 UNVERIFIED: anything you believe works but did not test.
- E10 VISUALS: filenames of the screenshots saved to tests/screenshots/.
+ E10 VISUALS: filenames of the screenshots saved to .scratch/screenshots/.

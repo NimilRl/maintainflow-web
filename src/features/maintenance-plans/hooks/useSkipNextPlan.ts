@@ -18,6 +18,8 @@ import {
 import { unwrapData } from "@/lib/api/unwrap";
 import type { MaintenancePlan } from "../types";
 import { formatInZoneWithAbbr } from "../tzHelpers";
+import { ApiError } from "@/lib/api/client";
+import { PM_ERROR_COPY, classifyPmConflict } from "../pmErrorCodes";
 
 export function useSkipNextPlan() {
   const queryClient = useQueryClient();
@@ -60,6 +62,17 @@ export function useSkipNextPlan() {
 
       return updated;
     } catch (err: unknown) {
+      if (err instanceof ApiError && err.status === 409) {
+        const kind = classifyPmConflict(err);
+        if (kind === "no_next_run") {
+          toast.info(PM_ERROR_COPY.noNextRun);
+          throw err;
+        }
+        if (kind === "paused") {
+          toast.error(PM_ERROR_COPY.paused);
+          throw err;
+        }
+      }
       const message =
         err instanceof Error
           ? err.message

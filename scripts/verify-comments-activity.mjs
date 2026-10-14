@@ -18,7 +18,7 @@
  *    - "All" tab shows BOTH comments and status change.
  * 8. Submit a 1,000-character continuous comment without whitespace:
  *    - Verify text wraps without triggering horizontal scrolling (scrollWidth <= clientWidth).
- * 9. Capture screenshot to tests/screenshots/comments-activity-verified.png.
+ * 9. Capture screenshot to .scratch/screenshots/comments-activity-verified.png.
  */
 
 import { chromium } from "playwright";
@@ -50,7 +50,8 @@ if (!demoPassword) {
 
 const BASE_URL = process.env.TEST_BASE_URL || "http://localhost:3000";
 const API_BASE = "https://eliteserver.tail46b86c.ts.net:8443";
-const SCREENSHOT_DIR = path.resolve("tests/screenshots");
+import { scratchPath } from "./_paths.mjs";
+const SCREENSHOT_DIR = scratchPath("screenshots");
 fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
 
 async function runCommentsActivityTest() {

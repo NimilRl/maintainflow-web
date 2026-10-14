@@ -48,7 +48,8 @@ if (!demoPassword) {
 
 const BASE_URL = process.env.TEST_BASE_URL || "http://localhost:3000";
 const API_BASE = "https://eliteserver.tail46b86c.ts.net:8443/api/v1";
-const SCREENSHOT_DIR = path.resolve(__dirname, "../tests/screenshots");
+import { scratchPath } from "./_paths.mjs";
+const SCREENSHOT_DIR = scratchPath("screenshots");
 const DEMO_PLAN_TITLE = "Montly oil change";
 const TIMESTAMP = Date.now();
 

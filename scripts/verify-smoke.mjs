@@ -8,7 +8,7 @@
  *   4. Parts List
  *   5. Requests List
  * Captures all browser console errors, unhandled page errors, and 401 responses to isolate root causes.
- * Saves full screenshots to tests/screenshots/ for human inspection.
+ * Saves full screenshots to .scratch/screenshots/ for human inspection.
  */
 import { chromium } from "playwright";
 import fs from "fs";
@@ -39,7 +39,8 @@ if (!demoPassword) {
 
 const BASE_URL = process.env.TEST_BASE_URL || "http://localhost:3000";
 const POPULATED_WO_ID = "b053d03d-ece3-4d0e-a515-828e51421583";
-const SCREENSHOT_DIR = path.resolve("tests/screenshots");
+import { scratchPath } from "./_paths.mjs";
+const SCREENSHOT_DIR = scratchPath("screenshots");
 
 fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
 

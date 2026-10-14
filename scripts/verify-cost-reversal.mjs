@@ -14,7 +14,7 @@
  * 9. Original row updates: "Reversed" badge, strikethrough amount
  * 10. No Reverse button is offered on reversed rows or reversal rows (cannot reverse twice)
  * 11. Net Total returns to its earlier value
- * 12. Captures screenshot to tests/screenshots/costs-reversal-verified.png
+ * 12. Captures screenshot to .scratch/screenshots/costs-reversal-verified.png
  * 13. Zero unhandled page errors
  */
 
@@ -46,7 +46,8 @@ if (!demoPassword) {
 
 const BASE_URL = process.env.TEST_BASE_URL || "http://localhost:3000";
 const POPULATED_WO_ID = "b053d03d-ece3-4d0e-a515-828e51421583";
-const SCREENSHOT_DIR = path.resolve("tests/screenshots");
+import { scratchPath } from "./_paths.mjs";
+const SCREENSHOT_DIR = scratchPath("screenshots");
 fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
 
 async function runCostReversalTest() {
@@ -295,7 +296,7 @@ async function runCostReversalTest() {
       path: path.join(SCREENSHOT_DIR, "costs-reversal-verified.png"),
       fullPage: false,
     });
-    console.log("   📸 Screenshot saved: tests/screenshots/costs-reversal-verified.png\n");
+    console.log("   📸 Screenshot saved: .scratch/screenshots/costs-reversal-verified.png\n");
 
   } finally {
     await browser.close();
