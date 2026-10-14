@@ -16,17 +16,28 @@ import {
   workOrdersControllerComplete,
   workOrdersControllerCancel,
   workOrdersControllerHold,
+  workOrdersControllerReopen,
+  workOrdersControllerDuplicate,
   workOrdersControllerAssign,
+  workOrdersControllerSign,
+  workOrdersControllerPrint,
+  workOrdersControllerGetProcedures,
+  workOrdersControllerPatchProcedureItem,
+  getWorkOrdersControllerGetProceduresQueryKey,
   workOrdersControllerStartTimer,
   workOrdersControllerStopTimer,
   getWorkOrdersControllerGetCostsQueryKey,
 } from "@/lib/api/generated/work-orders/work-orders";
 import { customInstance, unwrapData } from "@/lib/api/client";
+import { unwrapArray } from "@/lib/api/unwrap";
 import type {
   CompleteWorkOrderDto,
   HoldWorkOrderDto,
   CancelWorkOrderDto,
+  ReopenWorkOrderDto,
   AssignWorkOrderDto,
+  SignWorkOrderDto,
+  PatchProcedureItemDto,
 } from "@/lib/api/generated/model";
 import type {
   WorkOrderDetail,
@@ -62,6 +73,17 @@ export function useWorkOrderDetail(id: string) {
   });
 
   const workOrder = detailQuery.data;
+
+  const proceduresQueryKey = getWorkOrdersControllerGetProceduresQueryKey(id);
+
+  const proceduresQuery = useQuery({
+    queryKey: proceduresQueryKey,
+    queryFn: async () => {
+      const res = await workOrdersControllerGetProcedures(id);
+      return unwrapArray(res);
+    },
+    enabled: !!id,
+  });
 
   function invalidateAll() {
     queryClient.invalidateQueries({ queryKey: detailQueryKey });
@@ -178,6 +200,70 @@ export function useWorkOrderDetail(id: string) {
     },
   });
 
+  // ─── Reopen ─────────────────────────────────────────────────
+  const reopenMutation = useMutation({
+    mutationFn: (dto: ReopenWorkOrderDto) => workOrdersControllerReopen(id, dto),
+    onSuccess: () => {
+      toast.success("Work order reopened");
+      invalidateAll();
+    },
+    onError: (error: unknown) => {
+      const msg = error instanceof Error ? error.message : "Failed to reopen";
+      toast.error(msg);
+    },
+  });
+
+  // ─── Duplicate ───────────────────────────────────────────────
+  const duplicateMutation = useMutation({
+    mutationFn: () => workOrdersControllerDuplicate(id),
+    onSuccess: () => {
+      toast.success("Work order duplicated");
+      queryClient.invalidateQueries({ queryKey: listQueryKey });
+    },
+    onError: (error: unknown) => {
+      const msg = error instanceof Error ? error.message : "Failed to duplicate";
+      toast.error(msg);
+    },
+  });
+
+  // ─── Sign ────────────────────────────────────────────────────
+  const signMutation = useMutation({
+    mutationFn: (dto: SignWorkOrderDto) => workOrdersControllerSign(id, dto),
+    onSuccess: () => {
+      toast.success("Work order signed");
+      invalidateAll();
+    },
+    onError: (error: unknown) => {
+      const msg = error instanceof Error ? error.message : "Failed to sign";
+      toast.error(msg);
+    },
+  });
+
+  // ─── Print (returns PDF blob URL) ────────────────────────────
+  const getPrintUrl = async (): Promise<string> => {
+    const res = await workOrdersControllerPrint(id);
+    const data = unwrapData<{ url?: string; pdfUrl?: string }>(res);
+    return data?.url ?? data?.pdfUrl ?? "";
+  };
+
+  // ─── Procedure item patch ────────────────────────────────────
+  const patchProcedureItemMutation = useMutation({
+    mutationFn: ({
+      itemId,
+      dto,
+    }: {
+      itemId: string;
+      dto: PatchProcedureItemDto;
+    }) => workOrdersControllerPatchProcedureItem(id, itemId, dto),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: proceduresQueryKey });
+    },
+    onError: (error: unknown) => {
+      const msg = error instanceof Error ? error.message : "Failed to update procedure item";
+      toast.error(msg);
+    },
+  });
+
   // ─── Add cost mutation (POST /api/v1/work-orders/{id}/costs) ──
   const addCostMutation = useMutation({
     mutationFn: async (payload: AddCostFormValues) => {
@@ -239,6 +325,28 @@ export function useWorkOrderDetail(id: string) {
     // Assign — dto uses { userIds?, teamIds? } per AssignWorkOrderDto spec
     assignUsers: (dto: AssignWorkOrderDto) => assignMutation.mutate(dto),
     isAssigning: assignMutation.isPending,
+
+    // Reopen
+    reopenWorkOrder: (reason: string) => reopenMutation.mutate({ reason }),
+    isReopening: reopenMutation.isPending,
+
+    // Duplicate
+    duplicateWorkOrder: () => duplicateMutation.mutateAsync(),
+    isDuplicating: duplicateMutation.isPending,
+
+    // Sign
+    signWorkOrder: (dto: SignWorkOrderDto) => signMutation.mutate(dto),
+    isSigning: signMutation.isPending,
+
+    // Print
+    getPrintUrl,
+
+    // Procedures
+    procedures: proceduresQuery.data ?? [],
+    isLoadingProcedures: proceduresQuery.isLoading,
+    patchProcedureItem: (itemId: string, dto: PatchProcedureItemDto) =>
+      patchProcedureItemMutation.mutate({ itemId, dto }),
+    isPatchingProcedure: patchProcedureItemMutation.isPending,
 
     // Costs
     addCost: addCostMutation.mutate,
