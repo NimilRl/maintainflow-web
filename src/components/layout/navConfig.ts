@@ -279,6 +279,16 @@ export const NAV_ITEMS: NavItemConfig[] = [
     status: "live",
   },
   {
+    id: "company-settings",
+    labelKey: "companySettings",
+    label: "Company",
+    icon: Building2,
+    href: "/company-settings",
+    section: "admin",
+    roles: ["owner", "admin"],
+    status: "live",
+  },
+  {
     id: "settings",
     labelKey: "settings",
     label: "Settings",
@@ -334,7 +344,8 @@ export function getSectionForPath(pathname: string): NavSectionKey {
     pathname.startsWith("/settings") ||
     pathname.startsWith("/audit-log") ||
     pathname.startsWith("/security") ||
-    pathname.startsWith("/roles")
+    pathname.startsWith("/roles") ||
+    pathname.startsWith("/company-settings")
   ) {
     return "admin";
   }
