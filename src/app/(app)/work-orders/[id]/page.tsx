@@ -21,6 +21,8 @@ import {
   Layers,
   Paperclip,
   Package,
+  PenLine,
+  ClipboardList,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -34,6 +36,9 @@ import { TimeLogSection } from "@/features/work-orders/components/TimeLogSection
 import { CostSection } from "@/features/work-orders/components/CostSection";
 import { CommentsSection } from "@/features/work-orders/components/CommentsSection";
 import { useWorkOrderDetail } from "@/features/work-orders/hooks/useWorkOrderDetail";
+import { ProcedureChecklist } from "@/features/work-orders/components/ProcedureChecklist";
+import { SignWorkOrderDialog } from "@/features/work-orders/components/SignWorkOrderDialog";
+import type { InspectionResult } from "@/lib/api/generated/model";
 import { cn } from "@/lib/utils";
 
 /** Format a date string with overdue detection for active WOs. */
@@ -138,6 +143,7 @@ export default function WorkOrderDetailPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const id = params.id;
+  const [signOpen, setSignOpen] = React.useState(false);
 
   const {
     workOrder,
@@ -154,6 +160,12 @@ export default function WorkOrderDetailPage() {
     isAddingTime,
     addCost,
     isAddingCost,
+    procedures,
+    isLoadingProcedures,
+    patchProcedureItem,
+    isPatchingProcedure,
+    signWorkOrder,
+    isSigning,
   } = useWorkOrderDetail(id);
 
   // ─── Loading state ─────────────────────────────────────────
@@ -297,6 +309,53 @@ export default function WorkOrderDetailPage() {
           {/* Activity & Comments feed */}
           <CommentsSection workOrderId={wo.id} />
 
+          {/* Procedure Checklist */}
+          <Card>
+            <CardHeader className="pb-3">
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-sm font-semibold flex items-center gap-2">
+                  <ClipboardList className="h-4 w-4" />
+                  Procedures
+                </CardTitle>
+                {!isTerminal && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-7 gap-1.5 text-xs"
+                    onClick={() => setSignOpen(true)}
+                  >
+                    <PenLine className="h-3 w-3" />
+                    Sign off
+                  </Button>
+                )}
+              </div>
+            </CardHeader>
+            <CardContent>
+              {isLoadingProcedures ? (
+                <div className="space-y-2">
+                  {[1, 2, 3].map((n) => (
+                    <div key={n} className="h-12 rounded-lg bg-muted animate-pulse" />
+                  ))}
+                </div>
+              ) : (
+                <ProcedureChecklist
+                  items={Array.isArray(procedures) ? (procedures as Parameters<typeof ProcedureChecklist>[0]["items"]) : []}
+                  readOnly={isTerminal}
+                  isPending={isPatchingProcedure}
+                  onToggle={(itemId, checked) =>
+                    patchProcedureItem(itemId, { isChecked: checked })
+                  }
+                  onSetResult={(itemId, result) =>
+                    patchProcedureItem(itemId, { result: result as InspectionResult })
+                  }
+                  onSetNotes={(itemId, notes) =>
+                    patchProcedureItem(itemId, { notes })
+                  }
+                />
+              )}
+            </CardContent>
+          </Card>
+
           {/* Deferred placeholders */}
           <Separator />
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -311,6 +370,17 @@ export default function WorkOrderDetailPage() {
               description="Deferred to next phase"
             />
           </div>
+
+          {/* Sign work order dialog */}
+          <SignWorkOrderDialog
+            open={signOpen}
+            onOpenChange={setSignOpen}
+            onSign={(dto) => {
+              signWorkOrder(dto);
+              setSignOpen(false);
+            }}
+            isSigning={isSigning}
+          />
         </div>
 
         {/* Right column — details sidebar */}
