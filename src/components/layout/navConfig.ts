@@ -34,6 +34,7 @@ import {
   LayoutTemplate,
   ScrollText,
   Shield,
+  ShieldCheck,
   type LucideIcon,
 } from "lucide-react";
 
@@ -248,6 +249,16 @@ export const NAV_ITEMS: NavItemConfig[] = [
     status: "live",
   },
   {
+    id: "roles",
+    labelKey: "roles",
+    label: "Roles",
+    icon: ShieldCheck,
+    href: "/roles",
+    section: "admin",
+    roles: ["owner", "admin"],
+    status: "live",
+  },
+  {
     id: "security",
     labelKey: "security",
     label: "Security",
@@ -322,7 +333,8 @@ export function getSectionForPath(pathname: string): NavSectionKey {
     pathname.startsWith("/categories") ||
     pathname.startsWith("/settings") ||
     pathname.startsWith("/audit-log") ||
-    pathname.startsWith("/security")
+    pathname.startsWith("/security") ||
+    pathname.startsWith("/roles")
   ) {
     return "admin";
   }
