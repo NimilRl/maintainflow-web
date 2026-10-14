@@ -27,6 +27,7 @@ import {
   Building2,
   BarChart3,
   Users,
+  UsersRound,
   Tag,
   Settings,
   type LucideIcon,
@@ -203,6 +204,16 @@ export const NAV_ITEMS: NavItemConfig[] = [
     status: "live",
   },
   {
+    id: "teams",
+    labelKey: "teams",
+    label: "Teams",
+    icon: UsersRound,
+    href: "/teams",
+    section: "admin",
+    roles: ["owner", "admin", "manager"],
+    status: "live",
+  },
+  {
     id: "categories",
     labelKey: "categories",
     label: "Categories",
@@ -263,6 +274,7 @@ export function getSectionForPath(pathname: string): NavSectionKey {
   }
   if (
     pathname.startsWith("/users") ||
+    pathname.startsWith("/teams") ||
     pathname.startsWith("/categories") ||
     pathname.startsWith("/settings")
   ) {
