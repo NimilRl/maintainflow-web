@@ -1,10 +1,3 @@
-/**
- * @file useAssets.ts
- * @description Feature hook wrapping generated assets API endpoints.
- * Provides typed asset list query, create mutation, and update mutation
- * with automatic query cache invalidation and user feedback toasts.
- * Follows rules.md: strictly typed, zero 'any'.
- */
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
@@ -13,14 +6,24 @@ import {
   useAssetsControllerFindAll,
   useAssetsControllerCreate,
   useAssetsControllerUpdate,
+  useAssetsControllerImportAssets,
+  useAssetsControllerGetHierarchy,
+  useAssetsControllerLookupByQr,
+  useAssetsControllerLogDowntime,
+  useAssetsControllerEndDowntime,
   getAssetsControllerFindAllQueryKey,
 } from "@/lib/api/generated/assets/assets";
 import type {
   CreateAssetDto,
   UpdateAssetDto,
+  ImportAssetsDto,
+  CreateAssetDowntimeDto,
+  UpdateAssetDowntimeDto,
+  AssetsControllerGetHierarchyParams,
+  AssetsControllerLookupByQrParams,
 } from "@/lib/api/generated/model";
 import type { AssetCriticality as GeneratedAssetCriticality } from "@/lib/api/generated/model";
-import { unwrapPaginated } from "@/lib/api/unwrap";
+import { unwrapData, unwrapPaginated } from "@/lib/api/unwrap";
 import type { Asset, AssetCriticality } from "../types";
 
 export interface CreateAssetInput {
@@ -58,8 +61,8 @@ export function useAssets() {
 
   const createMutation = useAssetsControllerCreate();
   const updateMutation = useAssetsControllerUpdate();
+  const importMutation = useAssetsControllerImportAssets();
 
-  // Normalize response using centralized unwrapPaginated helper
   const { data: assets, meta } = unwrapPaginated<Asset>(query.data);
 
   const createAsset = async (input: CreateAssetInput) => {
@@ -114,6 +117,24 @@ export function useAssets() {
     }
   };
 
+  const importAssets = async (dto: ImportAssetsDto) => {
+    try {
+      const result = await importMutation.mutateAsync({ data: dto });
+      if (!dto.dryRun) {
+        await queryClient.invalidateQueries({
+          queryKey: getAssetsControllerFindAllQueryKey(),
+        });
+        toast.success("Assets imported successfully");
+      }
+      return result;
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error ? err.message : "Failed to import assets";
+      toast.error(message);
+      throw err;
+    }
+  };
+
   return {
     assets,
     meta,
@@ -126,6 +147,79 @@ export function useAssets() {
     isCreating: createMutation.isPending,
     updateAsset,
     isUpdating: updateMutation.isPending,
+    importAssets,
+    isImporting: importMutation.isPending,
+  };
+}
+
+export function useAssetHierarchy(params?: AssetsControllerGetHierarchyParams) {
+  const query = useAssetsControllerGetHierarchy(params);
+  return {
+    hierarchy: unwrapData(query.data),
+    isLoading: query.isLoading,
+    isError: query.isError,
+    error: query.error,
+    refetch: query.refetch,
+  };
+}
+
+export function useAssetQrLookup(params: AssetsControllerLookupByQrParams) {
+  const query = useAssetsControllerLookupByQr(params);
+  return {
+    asset: unwrapData(query.data),
+    isLoading: query.isLoading,
+    isError: query.isError,
+    error: query.error,
+  };
+}
+
+export function useAssetDowntime(assetId: string) {
+  const queryClient = useQueryClient();
+
+  const logMutation = useAssetsControllerLogDowntime();
+  const endMutation = useAssetsControllerEndDowntime();
+
+  const logDowntime = async (dto: CreateAssetDowntimeDto) => {
+    try {
+      const result = await logMutation.mutateAsync({ id: assetId, data: dto });
+      await queryClient.invalidateQueries({
+        queryKey: getAssetsControllerFindAllQueryKey(),
+      });
+      toast.success("Downtime logged");
+      return result;
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error ? err.message : "Failed to log downtime";
+      toast.error(message);
+      throw err;
+    }
+  };
+
+  const endDowntime = async (downtimeId: string, dto: UpdateAssetDowntimeDto) => {
+    try {
+      const result = await endMutation.mutateAsync({
+        id: assetId,
+        downtimeId,
+        data: dto,
+      });
+      await queryClient.invalidateQueries({
+        queryKey: getAssetsControllerFindAllQueryKey(),
+      });
+      toast.success("Downtime ended");
+      return result;
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error ? err.message : "Failed to end downtime";
+      toast.error(message);
+      throw err;
+    }
+  };
+
+  return {
+    logDowntime,
+    isLogging: logMutation.isPending,
+    endDowntime,
+    isEnding: endMutation.isPending,
   };
 }
 
