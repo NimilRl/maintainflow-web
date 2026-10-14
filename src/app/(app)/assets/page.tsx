@@ -10,12 +10,13 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import { Plus, Boxes, FilterX } from "lucide-react";
+import { Plus, Boxes, FilterX, List, GitBranch } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FilterBar, FilterConfig } from "@/components/shared/FilterBar";
 import { AssetsTable } from "@/features/assets/components/AssetsTable";
 import { AssetDialog } from "@/features/assets/components/AssetDialog";
 import { AssetDetailDrawer } from "@/features/assets/components/AssetDetailDrawer";
+import { AssetHierarchyView } from "@/features/assets/components/AssetHierarchyView";
 import { useAssets } from "@/features/assets/hooks/useAssets";
 import { useCategories } from "@/features/categories/hooks/useCategories";
 import { useLocations } from "@/features/locations/hooks/useLocations";
@@ -159,6 +160,8 @@ export default function AssetsPage() {
     setSelectedAsset(updatedAsset);
   };
 
+  const [viewMode, setViewMode] = useState<"list" | "hierarchy">("list");
+
   const hasActiveFilters = Boolean(
     searchQuery.trim() || statusFilter !== "all" || criticalityFilter !== "all"
   );
@@ -211,15 +214,46 @@ export default function AssetsPage() {
           </p>
         </div>
 
-        <Button
-          variant="default"
-          size="sm"
-          onClick={handleOpenCreate}
-          className="gap-1.5 cursor-pointer font-semibold shadow-xs"
-        >
-          <Plus className="w-3.5 h-3.5" />
-          <span>New asset</span>
-        </Button>
+        <div className="flex items-center gap-2">
+          {/* View toggle */}
+          <div className="flex items-center rounded-md border border-border overflow-hidden">
+            <button
+              type="button"
+              onClick={() => setViewMode("list")}
+              className={`flex items-center gap-1 px-2.5 h-8 text-xs transition-colors ${
+                viewMode === "list"
+                  ? "bg-primary text-primary-foreground font-medium"
+                  : "bg-card text-muted-foreground hover:bg-muted"
+              }`}
+              aria-pressed={viewMode === "list"}
+            >
+              <List className="h-3.5 w-3.5" />
+              List
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("hierarchy")}
+              className={`flex items-center gap-1 px-2.5 h-8 text-xs transition-colors border-l border-border ${
+                viewMode === "hierarchy"
+                  ? "bg-primary text-primary-foreground font-medium"
+                  : "bg-card text-muted-foreground hover:bg-muted"
+              }`}
+              aria-pressed={viewMode === "hierarchy"}
+            >
+              <GitBranch className="h-3.5 w-3.5" />
+              Tree
+            </button>
+          </div>
+          <Button
+            variant="default"
+            size="sm"
+            onClick={handleOpenCreate}
+            className="gap-1.5 cursor-pointer font-semibold shadow-xs"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>New asset</span>
+          </Button>
+        </div>
       </div>
 
       {/* Filter Bar */}
@@ -232,43 +266,45 @@ export default function AssetsPage() {
         onResetAll={handleResetFilters}
       />
 
-      {/* Main Content Area: 4 States */}
-      {isError ? (
-        <ErrorState
-          title="Failed to load assets"
-          message={
-            error instanceof Error
-              ? error.message
-              : "Unable to retrieve equipment assets from the server. Please check your connection."
-          }
-          onRetry={() => refetch()}
-        />
-      ) : !isAssetsLoading && assets.length === 0 ? (
-        // Completely Empty State
-        <EmptyState
-          icon={Boxes}
-          title="No assets registered"
-          description="Register machines, HVAC units, and equipment to track preventive maintenance schedules and downtime."
-          actionLabel="New asset"
-          onAction={handleOpenCreate}
-        />
-      ) : !isAssetsLoading && filteredAssets.length === 0 ? (
-        // Filtered Empty State
-        <EmptyState
-          icon={FilterX}
-          title="No matching assets"
-          description="No equipment matches your current search and filter criteria. Try adjusting or resetting your filters."
-          actionLabel="Reset filters"
-          onAction={handleResetFilters}
-        />
-      ) : (
-        // Table View — row click opens detail drawer
-        <AssetsTable
-          assets={filteredAssets}
-          isLoading={isAssetsLoading}
-          onEdit={handleOpenEdit}
-          onRowClick={handleRowClick}
-        />
+      {/* Hierarchy tree view */}
+      {viewMode === "hierarchy" && <AssetHierarchyView />}
+
+      {/* List view — Main Content Area: 4 States */}
+      {viewMode === "list" && (
+        isError ? (
+          <ErrorState
+            title="Failed to load assets"
+            message={
+              error instanceof Error
+                ? error.message
+                : "Unable to retrieve equipment assets from the server. Please check your connection."
+            }
+            onRetry={() => refetch()}
+          />
+        ) : !isAssetsLoading && assets.length === 0 ? (
+          <EmptyState
+            icon={Boxes}
+            title="No assets registered"
+            description="Register machines, HVAC units, and equipment to track preventive maintenance schedules and downtime."
+            actionLabel="New asset"
+            onAction={handleOpenCreate}
+          />
+        ) : !isAssetsLoading && filteredAssets.length === 0 ? (
+          <EmptyState
+            icon={FilterX}
+            title="No matching assets"
+            description="No equipment matches your current search and filter criteria. Try adjusting or resetting your filters."
+            actionLabel="Reset filters"
+            onAction={handleResetFilters}
+          />
+        ) : (
+          <AssetsTable
+            assets={filteredAssets}
+            isLoading={isAssetsLoading}
+            onEdit={handleOpenEdit}
+            onRowClick={handleRowClick}
+          />
+        )
       )}
 
       {/* Asset detail drawer with status change + history */}

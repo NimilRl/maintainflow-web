@@ -28,6 +28,7 @@ import { AssetStatusBadge } from "./AssetStatusBadge";
 import { CriticalityBadge } from "./CriticalityBadge";
 import { AssetStatusDialog } from "./AssetStatusDialog";
 import { AssetHistoryPanel } from "./AssetHistoryPanel";
+import { AssetDowntimePanel } from "./AssetDowntimePanel";
 import type { Asset } from "../types";
 
 export interface AssetDetailDrawerProps {
@@ -171,6 +172,11 @@ export function AssetDetailDrawer({
 
           {/* Status History Section */}
           <AssetHistoryPanel assetId={asset.id} />
+
+          <Separator />
+
+          {/* Downtime logging */}
+          <AssetDowntimePanel assetId={asset.id} />
         </SheetContent>
       </Sheet>
 
