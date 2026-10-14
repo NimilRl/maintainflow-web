@@ -16,6 +16,7 @@ import {
   workOrdersControllerComplete,
   workOrdersControllerCancel,
   workOrdersControllerHold,
+  workOrdersControllerAssign,
   workOrdersControllerStartTimer,
   workOrdersControllerStopTimer,
   getWorkOrdersControllerGetCostsQueryKey,
@@ -25,6 +26,7 @@ import type {
   CompleteWorkOrderDto,
   HoldWorkOrderDto,
   CancelWorkOrderDto,
+  AssignWorkOrderDto,
 } from "@/lib/api/generated/model";
 import type {
   WorkOrderDetail,
@@ -162,6 +164,20 @@ export function useWorkOrderDetail(id: string) {
     },
   });
 
+  // ─── Assign mutation (POST /api/v1/work-orders/{id}/assign) ───
+  const assignMutation = useMutation({
+    mutationFn: async (dto: AssignWorkOrderDto) =>
+      workOrdersControllerAssign(id, dto),
+    onSuccess: () => {
+      toast.success("Assignees updated");
+      invalidateAll();
+    },
+    onError: (error: unknown) => {
+      const msg = error instanceof Error ? error.message : "Failed to update assignees";
+      toast.error(msg);
+    },
+  });
+
   // ─── Add cost mutation (POST /api/v1/work-orders/{id}/costs) ──
   const addCostMutation = useMutation({
     mutationFn: async (payload: AddCostFormValues) => {
@@ -219,6 +235,10 @@ export function useWorkOrderDetail(id: string) {
     // Manual time
     addManualTime: addManualTimeMutation.mutate,
     isAddingTime: addManualTimeMutation.isPending,
+
+    // Assign — dto uses { userIds?, teamIds? } per AssignWorkOrderDto spec
+    assignUsers: (dto: AssignWorkOrderDto) => assignMutation.mutate(dto),
+    isAssigning: assignMutation.isPending,
 
     // Costs
     addCost: addCostMutation.mutate,
