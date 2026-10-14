@@ -13,6 +13,7 @@ import { unwrapArray } from "@/lib/api/unwrap";
 import { useAuthStore } from "@/stores/authStore";
 import { ThemeToggle } from "./ThemeToggle";
 import { NotificationBell } from "@/features/notifications/components/NotificationBell";
+import { GlobalSearch } from "@/features/search/components/GlobalSearch";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -75,6 +76,7 @@ export function Topbar() {
 
       {/* Right Actions: Theme Toggle, Notifications & User Menu */}
       <div className="flex items-center gap-2">
+        <GlobalSearch />
         <ThemeToggle />
         <NotificationBell />
 
