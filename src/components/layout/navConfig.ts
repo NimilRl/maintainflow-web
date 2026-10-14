@@ -36,6 +36,8 @@ import {
   Shield,
   ShieldCheck,
   FolderOpen,
+  Webhook,
+  Bell,
   type LucideIcon,
 } from "lucide-react";
 
@@ -300,6 +302,26 @@ export const NAV_ITEMS: NavItemConfig[] = [
     status: "live",
   },
   {
+    id: "webhooks",
+    labelKey: "webhooks",
+    label: "Webhooks",
+    icon: Webhook,
+    href: "/webhooks",
+    section: "admin",
+    roles: ["owner", "admin"],
+    status: "live",
+  },
+  {
+    id: "escalation-rules",
+    labelKey: "escalationRules",
+    label: "Escalations",
+    icon: Bell,
+    href: "/escalation-rules",
+    section: "admin",
+    roles: ["owner", "admin"],
+    status: "live",
+  },
+  {
     id: "settings",
     labelKey: "settings",
     label: "Settings",
@@ -357,7 +379,9 @@ export function getSectionForPath(pathname: string): NavSectionKey {
     pathname.startsWith("/audit-log") ||
     pathname.startsWith("/security") ||
     pathname.startsWith("/roles") ||
-    pathname.startsWith("/company-settings")
+    pathname.startsWith("/company-settings") ||
+    pathname.startsWith("/webhooks") ||
+    pathname.startsWith("/escalation-rules")
   ) {
     return "admin";
   }
