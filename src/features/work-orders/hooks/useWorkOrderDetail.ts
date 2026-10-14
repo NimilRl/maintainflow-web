@@ -22,6 +22,11 @@ import {
 } from "@/lib/api/generated/work-orders/work-orders";
 import { customInstance, unwrapData } from "@/lib/api/client";
 import type {
+  CompleteWorkOrderDto,
+  HoldWorkOrderDto,
+  CancelWorkOrderDto,
+} from "@/lib/api/generated/model";
+import type {
   WorkOrderDetail,
   WorkOrderStatus,
   TimeLog,
@@ -63,31 +68,44 @@ export function useWorkOrderDetail(id: string) {
   }
 
   // ─── Status action mutations ────────────────────────────────
-  const statusActionMap: Record<string, (id: string) => Promise<unknown>> = {
-    in_progress: workOrdersControllerStart,
-    complete: workOrdersControllerComplete,
-    on_hold: workOrdersControllerHold,
-    cancelled: workOrdersControllerCancel,
-  };
-
   const statusMutation = useMutation({
-    mutationFn: async (targetStatus: WorkOrderStatus) => {
-      const actionFn = statusActionMap[targetStatus];
-      if (!actionFn) {
-        throw new Error(`No action endpoint for status: ${targetStatus}`);
+    mutationFn: async ({
+      targetStatus,
+      reason,
+      notes,
+    }: {
+      targetStatus: WorkOrderStatus;
+      reason?: string;
+      notes?: string;
+    }) => {
+      switch (targetStatus) {
+        case "in_progress":
+          return workOrdersControllerStart(id);
+        case "complete": {
+          const dto: CompleteWorkOrderDto = notes ? { notes } : {};
+          return workOrdersControllerComplete(id, dto);
+        }
+        case "on_hold": {
+          const dto: HoldWorkOrderDto = { reason: reason ?? "" };
+          return workOrdersControllerHold(id, dto);
+        }
+        case "cancelled": {
+          const dto: CancelWorkOrderDto = { reason: reason ?? "" };
+          return workOrdersControllerCancel(id, dto);
+        }
+        default:
+          throw new Error(`No action endpoint for status: ${targetStatus}`);
       }
-      return actionFn(id);
     },
-    onSuccess: (_data, targetStatus) => {
-      toast.success(`Work order moved to ${STATUS_LABELS[targetStatus]}`);
+    onSuccess: (_data, variables) => {
+      toast.success(`Work order moved to ${STATUS_LABELS[variables.targetStatus]}`);
       invalidateAll();
     },
-    onError: (error: unknown, targetStatus) => {
-      // Extract backend "allowed transitions" message from 409 responses
+    onError: (error: unknown, variables) => {
       const errMsg =
         error instanceof Error ? error.message : "Status change failed";
       toast.error(
-        `Cannot transition to ${STATUS_LABELS[targetStatus]}: ${errMsg}`
+        `Cannot transition to ${STATUS_LABELS[variables.targetStatus]}: ${errMsg}`
       );
     },
   });
@@ -184,8 +202,12 @@ export function useWorkOrderDetail(id: string) {
     error: detailQuery.error,
     refetch: detailQuery.refetch,
 
-    // Status actions
-    changeStatus: statusMutation.mutate,
+    // Status actions — accepts (targetStatus, reason?, notes?) for UI convenience
+    changeStatus: (
+      targetStatus: WorkOrderStatus,
+      reason?: string,
+      notes?: string
+    ) => statusMutation.mutate({ targetStatus, reason, notes }),
     isChangingStatus: statusMutation.isPending,
 
     // Timer

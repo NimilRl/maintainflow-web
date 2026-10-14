@@ -24,11 +24,7 @@ import type { Vendor } from "../types";
 export function useVendors() {
   const queryClient = useQueryClient();
 
-  const query = useVendorsControllerFindAll({
-    query: {
-      placeholderData: (previousData) => previousData,
-    },
-  });
+  const query = useVendorsControllerFindAll();
 
   const createMutation = useVendorsControllerCreate();
   const updateMutation = useVendorsControllerUpdate();

@@ -10,6 +10,8 @@ import { defineConfig } from "orval";
 export default defineConfig({
   maintainflowApi: {
     input: {
+      // To regenerate: run pnpm gen:api (live) or patch the spec first if the live URL is unreachable.
+      // Patched local spec at docs/audit/api/swagger-patched.json fixes 3 spec validation bugs.
       target: "https://eliteserver.tail46b86c.ts.net:8443/api/docs-json",
     },
     output: {

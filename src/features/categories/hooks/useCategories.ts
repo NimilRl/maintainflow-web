@@ -24,11 +24,7 @@ import type { Category } from "../types";
 export function useCategories() {
   const queryClient = useQueryClient();
 
-  const query = useCategoriesControllerFindAll({
-    query: {
-      placeholderData: (previousData) => previousData,
-    },
-  });
+  const query = useCategoriesControllerFindAll();
 
   const createMutation = useCategoriesControllerCreate();
   const updateMutation = useCategoriesControllerUpdate();

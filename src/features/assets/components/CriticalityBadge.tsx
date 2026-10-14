@@ -9,7 +9,7 @@
  *   "critical" is treated as an alias for "high".
  */
 import React from "react";
-import { ArrowDown, Equal, ArrowUp, AlertOctagon } from "lucide-react";
+import { ArrowDown, Equal, ArrowUp } from "lucide-react";
 import type { AssetCriticality } from "../types";
 import { cn } from "@/lib/utils";
 
@@ -45,12 +45,6 @@ const CRITICALITY_CONFIG: Record<
   high: {
     label: "High",
     icon: ArrowUp,
-    pillStyle: "bg-danger/10 text-danger border-danger/20 font-semibold",
-    wordColor: "text-danger font-semibold",
-  },
-  critical: {
-    label: "Critical",
-    icon: AlertOctagon,
     pillStyle: "bg-danger/10 text-danger border-danger/20 font-semibold",
     wordColor: "text-danger font-semibold",
   },

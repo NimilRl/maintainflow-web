@@ -17,9 +17,9 @@ import {
 } from "@/lib/api/generated/assets/assets";
 import type {
   CreateAssetDto,
-  CreateAssetDtoCriticality,
   UpdateAssetDto,
 } from "@/lib/api/generated/model";
+import type { AssetCriticality as GeneratedAssetCriticality } from "@/lib/api/generated/model";
 import { unwrapPaginated } from "@/lib/api/unwrap";
 import type { Asset, AssetCriticality } from "../types";
 
@@ -54,11 +54,7 @@ export interface UpdateAssetInput {
 export function useAssets() {
   const queryClient = useQueryClient();
 
-  const query = useAssetsControllerFindAll({
-    query: {
-      placeholderData: (previousData) => previousData,
-    },
-  });
+  const query = useAssetsControllerFindAll();
 
   const createMutation = useAssetsControllerCreate();
   const updateMutation = useAssetsControllerUpdate();
@@ -74,7 +70,7 @@ export function useAssets() {
         category: input.category || undefined,
         locationId: input.locationId || undefined,
         parentAssetId: input.parentAssetId || undefined,
-        criticality: input.criticality as unknown as CreateAssetDtoCriticality,
+        criticality: input.criticality as GeneratedAssetCriticality,
         model: input.model || undefined,
         serialNumber: input.serialNumber || undefined,
         manufacturer: input.manufacturer || undefined,
@@ -101,6 +97,7 @@ export function useAssets() {
       const payload: UpdateAssetDto = {
         ...input,
         parentAssetId: input.parentAssetId || undefined,
+        criticality: input.criticality as GeneratedAssetCriticality,
       };
 
       const result = await updateMutation.mutateAsync({ id, data: payload });

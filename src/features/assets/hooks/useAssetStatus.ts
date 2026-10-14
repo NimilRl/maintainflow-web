@@ -35,9 +35,7 @@ export function useAssetStatus(assetId: string) {
     const result = await mutation.mutateAsync({
       id: assetId,
       data: {
-        // Cast required — generated type is wide { [key: string]: unknown }
-        // because OpenAPI spec marks costType as "object". Live API enforces the enum.
-        status: input.status as unknown as { [key: string]: unknown },
+        status: input.status,
         reason: input.reason,
         linkedWorkOrderId: input.linkedWorkOrderId,
       },

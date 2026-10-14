@@ -36,11 +36,7 @@ import type {
 export function useMaintenancePlans() {
   const queryClient = useQueryClient();
 
-  const query = usePreventiveMaintenanceControllerFindAll({
-    query: {
-      placeholderData: (previousData) => previousData,
-    },
-  });
+  const query = usePreventiveMaintenanceControllerFindAll();
 
   const plans = unwrapArray<MaintenancePlan>(query.data);
 
@@ -137,7 +133,7 @@ export function useMaintenancePlans() {
       });
 
       // Extract updated entity from envelope or inspect new status
-      const updatedEntity = (res as { data?: MaintenancePlan })?.data;
+      const updatedEntity = (res as unknown as { data?: MaintenancePlan })?.data;
       const isNowActive =
         updatedEntity?.isActive !== undefined
           ? updatedEntity.isActive

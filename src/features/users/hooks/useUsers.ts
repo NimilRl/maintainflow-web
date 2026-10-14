@@ -28,11 +28,7 @@ export function useUsers() {
   const queryClient = useQueryClient();
 
   // List users query
-  const usersQuery = useUsersControllerFindAll({
-    query: {
-      placeholderData: (previousData) => previousData,
-    },
-  });
+  const usersQuery = useUsersControllerFindAll();
 
   // Available system/custom roles query
   const rolesQuery = useUsersControllerGetRoles();

@@ -23,7 +23,6 @@ export const assetCriticalityEnum = z.enum([
   "low",
   "medium",
   "high",
-  "critical",
 ]);
 export type AssetCriticality = z.infer<typeof assetCriticalityEnum>;
 
