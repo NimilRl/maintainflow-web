@@ -6,41 +6,59 @@ import {
   useReportsControllerGetTechnicianProductivity,
   useReportsControllerGetCostSummary,
 } from "@/lib/api/generated/reports/reports";
-import { unwrapArray, unwrapData } from "@/lib/api/unwrap";
+import type {
+  ReportsControllerGetPmComplianceParams,
+  ReportsControllerGetTechnicianProductivityParams,
+  ReportsControllerGetCostSummaryParams,
+  ReportsControllerGetKpisParams,
+  PmComplianceReportResponseDto,
+  TechnicianProductivityResponseDto,
+  CostSummaryReportResponseDto,
+} from "@/lib/api/generated/model";
+
+function extractData<T>(raw: unknown): T | null {
+  if (!raw) return null;
+  const r = raw as { data?: T; status?: number };
+  if (r.status === 200 && r.data !== undefined) return r.data;
+  return null;
+}
 
 export function useReports(params?: {
-  siteId?: string;
-  startDate?: string;
-  endDate?: string;
+  kpis?: ReportsControllerGetKpisParams;
+  pmCompliance?: ReportsControllerGetPmComplianceParams;
+  technicianProductivity?: ReportsControllerGetTechnicianProductivityParams;
+  costSummary?: ReportsControllerGetCostSummaryParams;
 }) {
-  const kpisQuery = useReportsControllerGetKpis(params ?? {});
-  const pmComplianceQuery = useReportsControllerGetPmCompliance(params ?? {});
-  const productivityQuery = useReportsControllerGetTechnicianProductivity(params ?? {});
-  const costSummaryQuery = useReportsControllerGetCostSummary(params ?? {});
+  const kpisQuery = useReportsControllerGetKpis(params?.kpis);
+  const pmComplianceQuery = useReportsControllerGetPmCompliance(params?.pmCompliance);
+  const techProductivityQuery = useReportsControllerGetTechnicianProductivity(
+    params?.technicianProductivity
+  );
+  const costSummaryQuery = useReportsControllerGetCostSummary(params?.costSummary);
 
   return {
-    kpis: unwrapData(kpisQuery.data),
+    kpis: extractData(kpisQuery.data),
     isLoadingKpis: kpisQuery.isLoading,
+    isErrorKpis: kpisQuery.isError,
 
-    pmCompliance: unwrapData(pmComplianceQuery.data),
+    pmCompliance: extractData<PmComplianceReportResponseDto>(pmComplianceQuery.data),
     isLoadingPmCompliance: pmComplianceQuery.isLoading,
+    isErrorPmCompliance: pmComplianceQuery.isError,
 
-    technicianProductivity: unwrapArray(productivityQuery.data),
-    isLoadingProductivity: productivityQuery.isLoading,
+    techProductivity: extractData<TechnicianProductivityResponseDto>(techProductivityQuery.data),
+    isLoadingTechProductivity: techProductivityQuery.isLoading,
+    isErrorTechProductivity: techProductivityQuery.isError,
 
-    costSummary: unwrapData(costSummaryQuery.data),
+    costSummary: extractData<CostSummaryReportResponseDto>(costSummaryQuery.data),
     isLoadingCostSummary: costSummaryQuery.isLoading,
+    isErrorCostSummary: costSummaryQuery.isError,
 
-    isLoading:
-      kpisQuery.isLoading ||
-      pmComplianceQuery.isLoading ||
-      productivityQuery.isLoading ||
-      costSummaryQuery.isLoading,
-    isError:
-      kpisQuery.isError ||
-      pmComplianceQuery.isError ||
-      productivityQuery.isError ||
-      costSummaryQuery.isError,
+    refetch: () => {
+      kpisQuery.refetch();
+      pmComplianceQuery.refetch();
+      techProductivityQuery.refetch();
+      costSummaryQuery.refetch();
+    },
   };
 }
 
