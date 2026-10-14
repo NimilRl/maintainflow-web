@@ -15,6 +15,7 @@
  */
 
 import {
+  Sunrise,
   ClipboardList,
   Inbox,
   CalendarCheck,
@@ -83,6 +84,17 @@ export const SECTION_LABELS: Record<NavSectionKey, string> = {
 
 export const NAV_ITEMS: NavItemConfig[] = [
   // ─── Work ──────────────────────────────────────────────────
+  // Today home ("/"): requesters and operators are redirected to /requests, so no nav item for them.
+  {
+    id: "today",
+    labelKey: "today",
+    label: "Today",
+    icon: Sunrise,
+    href: "/",
+    section: "work",
+    roles: ["owner", "admin", "manager", "technician", "viewer"],
+    status: "live",
+  },
   {
     id: "work-orders",
     labelKey: "workOrders",

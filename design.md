@@ -102,6 +102,7 @@ How it is wired (so future pages inherit it automatically):
 ## 7. Typography
 - UI: Plus Jakarta Sans (400, 500, 600). Codes, IDs, dates, money and quantities: JetBrains Mono with tabular-nums.
 - Scale 12 / 14 / 16 / 18 / 24 / 32. Table text 12-13px. Sentence case everywhere, no ALL CAPS labels. Line length under 80 characters.
+- Display scale: 56px desktop / 44px mobile (<=390px), line-height 1, font-mono tabular-nums font-semibold. Token: `.text-display` / `--text-display`. Used strictly for the single bold hero overdue count.
 
 ## 8. Contrast gates (enforced by `scripts/verify-contrast.mjs`, light AND dark)
 - foreground and muted-foreground on background, card, muted: >= 4.5

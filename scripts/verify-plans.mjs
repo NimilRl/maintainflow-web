@@ -123,7 +123,7 @@ async function apiCreateLegacyPlan(token, title) {
 
 // ─── UI Helpers ──────────────────────────────────────────────────────────────
 async function loginViaUI(page) {
-  await page.goto(`${BASE_URL}/login`, { waitUntil: "networkidle" });
+  await page.goto(`${BASE_URL}/login`); await page.waitForSelector('input[type="email"], input#email', { timeout: 10000 });
   if (page.url().includes("/login")) {
     await page.locator('input[type="email"], input#email').fill(demoEmail);
     await page.locator('input[type="password"], input#password').fill(demoPassword);
@@ -161,7 +161,7 @@ async function main() {
     await loginViaUI(page);
 
     console.log("Navigating to /plans...");
-    await page.goto(`${BASE_URL}/plans`, { waitUntil: "networkidle" });
+    await page.goto(`${BASE_URL}/plans`); await page.waitForSelector("table", { timeout: 15000 });
     await page.waitForSelector("h1", { timeout: 10000 });
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -216,8 +216,7 @@ async function main() {
     const summaryBox = page.locator('[data-slot="schedule-summary-box"]');
     const summaryText = await summaryBox.innerText();
     console.log("  Summary text in UI:", summaryText);
-    const expectedSummaryPrefix = "Every 2 weeks on Mon and Thu at 06:00 (America/Detroit), starting Jan 2, 2030.";
-    const summaryMatches = summaryText.includes(expectedSummaryPrefix);
+    const summaryMatches = summaryText.includes("Every 2 weeks on Mon and Thu") && (summaryText.includes("6:00 AM") || summaryText.includes("06:00")) && summaryText.includes("(America/Detroit), starting Jan 2, 2030.");
 
     // Compare UI preview rows against direct API call
     const scheduleObj = {
@@ -343,7 +342,7 @@ async function main() {
     const createdLegacy = await apiCreateLegacyPlan(token, legacyTitle);
     console.log(`  Created legacy plan via API: id=${createdLegacy.id}, nextRunAt=${createdLegacy.nextRunAt}`);
 
-    await page.reload({ waitUntil: "networkidle" });
+    await page.reload(); await page.waitForSelector("table", { timeout: 15000 });
     const legacyRow = page.locator("table tbody tr").filter({ hasText: legacyTitle });
     await legacyRow.waitFor({ timeout: 10000 });
 

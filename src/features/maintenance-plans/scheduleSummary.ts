@@ -7,7 +7,7 @@
 
 import { TZDate } from "@date-fns/tz";
 import { format } from "date-fns";
-import { resolveSafeTimezone } from "./tzHelpers";
+import { resolveSafeTimezone, formatTime } from "./tzHelpers";
 
 export type PmScheduleDtoByWeekdayItem =
   | "MO"
@@ -64,7 +64,7 @@ export interface ScheduleSummaryInput {
  */
 export function formatScheduleSummary(
   schedule?: ScheduleSummaryInput | null,
-  options?: { compact?: boolean }
+  options?: { compact?: boolean; locale?: string }
 ): string {
   if (!schedule) return "–";
 
@@ -81,6 +81,7 @@ export function formatScheduleSummary(
 
   const numInterval = Number(interval) || 1;
   const isCompact = Boolean(options?.compact);
+  const locale = options?.locale;
 
   // 1. Base repeat string
   let repeatPhrase = "";
@@ -149,7 +150,7 @@ export function formatScheduleSummary(
 
   try {
     const tzDate = new TZDate(new Date(startAt), safeZone);
-    timeStr = format(tzDate, "HH:mm");
+    timeStr = formatTime(tzDate, safeZone, locale);
     startDateStr = format(tzDate, "MMM d, yyyy");
   } catch {
     timeStr = "08:00";

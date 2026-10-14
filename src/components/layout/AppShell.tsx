@@ -6,11 +6,12 @@
  */
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { usePathname } from "next/navigation";
 import { motion, useReducedMotion } from "motion/react";
 import { Sidebar } from "./Sidebar";
 import { Topbar } from "./Topbar";
+import { MobileNavDrawer } from "./MobileNavDrawer";
 import { getSectionForPath } from "./navConfig";
 
 export interface AppShellProps {
@@ -21,12 +22,15 @@ export function AppShell({ children }: AppShellProps) {
   const shouldReduceMotion = useReducedMotion();
   const pathname = usePathname();
   const section = getSectionForPath(pathname);
+  const [navOpen, setNavOpen] = useState(false);
 
   return (
     <div className="flex h-screen w-full overflow-hidden bg-background text-foreground">
-      <Sidebar />
+      {/* Desktop sidebar from md up; below md it lives in the off-canvas drawer */}
+      <Sidebar className="hidden md:flex" />
+      <MobileNavDrawer open={navOpen} onOpenChange={setNavOpen} />
       <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
-        <Topbar />
+        <Topbar onOpenNav={() => setNavOpen(true)} />
         <motion.main
           key={pathname}
           data-section={section}

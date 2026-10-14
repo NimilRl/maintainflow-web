@@ -1,6 +1,6 @@
 /**
  * @file page.tsx
- * @description Vendors management page adhering to rules.md, API_CONTRACT.md, and design.md.
+ * @description Vendors management page adhering to rules.md, docs/architecture/API_CONTRACT.md, and design.md.
  * Reuses the DataTable/FilterBar/Dialog pattern with live CRUD operations, 4 states,
  * phone formatting, and Industrial Precision styling (emerald CTA, font-mono numbers).
  */

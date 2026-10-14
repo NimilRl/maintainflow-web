@@ -2,30 +2,40 @@
  * @file page.tsx
  * @description Planned Maintenance (PM) schedules management screen.
  * Implements:
- * - 4 states: loading skeleton, error state with retry, empty state, success data table
- * - FilterBar with live search and status/frequency filter chips
- * - Full CRUD & Toggle actions: Create, Edit, Toggle on/off, Delete
- * - Details drawer with schedule overview, next 5 runs projection, and generated work orders tab
+ * - ViewSwitcher segmented control: "Plans" | "Upcoming" (URL persisted via ?view=plans|upcoming)
+ * - Plans list: FilterBar with live search and status/frequency filter chips, 4 states, CRUD & toggle actions
+ * - Upcoming agenda: Grouped calendar horizon with local site timezone preservation, search filter, and range presets
+ * - Skip next run action with server projection and confirmation dialog
+ * - Details drawer with schedule overview, last work order summary, and next projected runs
  * - Role-based cosmetic gating (Admin & Manager manage, Technician read-only, Requester informational)
- * Follows rules.md: design tokens only, sentence case, no any.
+ * Follows rules.md: design tokens only, sentence case, zero 'any'.
  */
 "use client";
 
-import React, { useState, useMemo } from "react";
-import { Plus, CalendarCheck, FilterX } from "lucide-react";
+import React, { Suspense, useState, useMemo } from "react";
+import { useRouter, usePathname, useSearchParams } from "next/navigation";
+import { Plus, CalendarCheck, FilterX, List, CalendarDays } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ViewSwitcher } from "@/components/shared/ViewSwitcher";
 import { FilterBar, type FilterConfig } from "@/components/shared/FilterBar";
 import { EmptyState } from "@/components/states/EmptyState";
 import { ErrorState } from "@/components/states/ErrorState";
 import { useAuthStore } from "@/stores/authStore";
+import { useSiteStore } from "@/stores/siteStore";
 import { useAssets } from "@/features/assets/hooks/useAssets";
 import { useUsers } from "@/features/users/hooks/useUsers";
 import {
   useMaintenancePlans,
+  useSkipNextPlan,
+  useRunPlanNow,
   MaintenancePlansTable,
+  UpcomingAgenda,
   PlanFormDialog,
   PlanDetailsDrawer,
   DeletePlanDialog,
+  SkipNextDialog,
+  RunNowDialog,
   type MaintenancePlan,
   type CreatePlanInput,
   type UpdatePlanInput,
@@ -33,11 +43,33 @@ import {
 import { formatScheduleSummary } from "@/features/maintenance-plans/scheduleSummary";
 import type { EntityOption } from "@/components/shared/EntityCombobox";
 
-export default function PlannedMaintenancePage() {
+function PlannedMaintenanceContent() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
   const user = useAuthStore((state) => state.user);
   const role = user?.role || "admin";
   const canManage = role === "owner" || role === "admin" || role === "manager";
   const isRequester = role === "requester";
+
+  const siteTimezone = useSiteStore((state) => state.getActiveSiteTimezone());
+
+  // URL-persisted view mode (?view=plans|upcoming)
+  const activeView = (searchParams.get("view") === "upcoming" ? "upcoming" : "plans") as
+    | "plans"
+    | "upcoming";
+
+  const handleViewChange = (view: "plans" | "upcoming") => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (view === "upcoming") {
+      params.set("view", "upcoming");
+    } else {
+      params.delete("view");
+    }
+    const queryString = params.toString();
+    router.push(queryString ? `${pathname}?${queryString}` : pathname, { scroll: false });
+  };
 
   const {
     plans,
@@ -55,10 +87,13 @@ export default function PlannedMaintenancePage() {
     isDeleting,
   } = useMaintenancePlans();
 
+  const { skipNext, isSkipping: isSkipNextPending } = useSkipNextPlan();
+  const { runNow, isRunning: isRunNowPending } = useRunPlanNow();
+
   const { assets } = useAssets();
   const { users } = useUsers();
 
-  // Search & filter state
+  // Search & filter state (for Plans table)
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [frequencyFilter, setFrequencyFilter] = useState("all");
@@ -72,6 +107,12 @@ export default function PlannedMaintenancePage() {
 
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [planToDelete, setPlanToDelete] = useState<MaintenancePlan | null>(null);
+
+  const [skipDialogOpen, setSkipDialogOpen] = useState(false);
+  const [planToSkip, setPlanToSkip] = useState<MaintenancePlan | null>(null);
+
+  const [runNowDialogOpen, setRunNowDialogOpen] = useState(false);
+  const [planToRunNow, setPlanToRunNow] = useState<MaintenancePlan | null>(null);
 
   // Map assets and users for entity combobox pickers
   const assetOptions: EntityOption[] = useMemo(() => {
@@ -90,7 +131,7 @@ export default function PlannedMaintenancePage() {
     }));
   }, [users]);
 
-  // Client-side search and filters
+  // Client-side search and filters for Plans list
   const filteredPlans = useMemo(() => {
     return plans.filter((plan) => {
       // Status filter (active vs paused)
@@ -184,16 +225,35 @@ export default function PlannedMaintenancePage() {
     setDeleteDialogOpen(true);
   };
 
+  const handleOpenRunNow = (plan: MaintenancePlan) => {
+    setPlanToRunNow(plan);
+    setRunNowDialogOpen(true);
+  };
+
+  const handleOpenSkipNext = (plan: MaintenancePlan) => {
+    setPlanToSkip(plan);
+    setSkipDialogOpen(true);
+  };
+
   const handleRowClick = (plan: MaintenancePlan) => {
     setSelectedPlan(plan);
+    setDrawerOpen(true);
+  };
+
+  const handleAgendaRowClick = (planId: string) => {
+    const found = plans.find((p) => p.id === planId);
+    if (found) {
+      setSelectedPlan(found);
+    } else {
+      setSelectedPlan({ id: planId } as unknown as MaintenancePlan);
+    }
     setDrawerOpen(true);
   };
 
   const handleFormSubmit = async (data: CreatePlanInput | UpdatePlanInput) => {
     if (editingPlan) {
       await updatePlan(editingPlan.id, data as UpdatePlanInput);
-      // Keep selected plan updated in drawer if open
-      setSelectedPlan((prev) => (prev?.id === editingPlan.id ? { ...prev, ...data } as MaintenancePlan : prev));
+      setSelectedPlan((prev) => (prev?.id === editingPlan.id ? ({ ...prev, ...data } as MaintenancePlan) : prev));
     } else {
       await createPlan(data as CreatePlanInput);
     }
@@ -213,6 +273,16 @@ export default function PlannedMaintenancePage() {
     }
     setDeleteDialogOpen(false);
     setPlanToDelete(null);
+  };
+
+  const handleConfirmRunNow = async (plan: MaintenancePlan) => {
+    await runNow(plan);
+  };
+
+  const handleConfirmSkipNext = async (plan: MaintenancePlan) => {
+    await skipNext(plan);
+    setSkipDialogOpen(false);
+    setPlanToSkip(null);
   };
 
   // Informational gate for requesters
@@ -242,82 +312,106 @@ export default function PlannedMaintenancePage() {
           </p>
         </div>
 
-        {canManage && (
-          <Button
-            onClick={handleOpenCreate}
-            size="sm"
-            className="gap-1.5 cursor-pointer font-medium"
-            data-testid="new-plan-button"
-          >
-            <Plus className="size-4" />
-            New plan
-          </Button>
-        )}
+        <div className="flex items-center gap-2">
+          {/* View Switcher: Plans | Upcoming */}
+          <ViewSwitcher<"plans" | "upcoming">
+            views={[
+              { mode: "plans", label: "Plans", icon: List },
+              { mode: "upcoming", label: "Upcoming", icon: CalendarDays },
+            ]}
+            activeView={activeView}
+            onViewChange={handleViewChange}
+          />
+
+          {canManage && (
+            <Button
+              onClick={handleOpenCreate}
+              size="sm"
+              className="gap-1.5 cursor-pointer font-medium"
+              data-testid="new-plan-button"
+            >
+              <Plus className="size-4" />
+              New plan
+            </Button>
+          )}
+        </div>
       </div>
 
-      {/* Filter and Search Bar */}
-      <FilterBar
-        searchValue={searchQuery}
-        onSearchChange={setSearchQuery}
-        searchPlaceholder="Search plans, equipment, assignees…"
-        filters={filterConfigs}
-        hasActiveFilters={Boolean(searchQuery || statusFilter !== "all" || frequencyFilter !== "all")}
-        onResetAll={() => {
-          setSearchQuery("");
-          setStatusFilter("all");
-          setFrequencyFilter("all");
-        }}
-      />
-
-      {/* States Engine */}
-      {isError ? (
-        <ErrorState
-          title="Failed to load maintenance plans"
-          message={
-            error instanceof Error
-              ? error.message
-              : "Unable to retrieve maintenance schedules from the server."
-          }
-          onRetry={refetch}
+      {/* View Engine: Upcoming Agenda vs Plans Table */}
+      {activeView === "upcoming" ? (
+        <UpcomingAgenda
+          siteTimezone={siteTimezone}
+          onRowClick={handleAgendaRowClick}
         />
-      ) : !isPlansLoading && plans.length === 0 ? (
-        <EmptyState
-          icon={CalendarCheck}
-          title="No maintenance plans yet"
-          description="Create recurring preventive maintenance schedules to automatically generate work orders before equipment breaks down."
-          actionLabel={canManage ? "New maintenance plan" : undefined}
-          onAction={canManage ? handleOpenCreate : undefined}
-        />
-      ) : !isPlansLoading && filteredPlans.length === 0 ? (
-        <div className="flex flex-col items-center justify-center p-12 text-center rounded-lg border border-dashed border-border/80 bg-card">
-          <FilterX className="size-8 text-muted-foreground/60 mb-2" />
-          <h3 className="text-sm font-semibold text-foreground">No matching plans</h3>
-          <p className="text-xs text-muted-foreground mt-1 max-w-sm">
-            No maintenance plans match your current search and filter criteria.
-          </p>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
+      ) : (
+        <>
+          {/* Filter and Search Bar */}
+          <FilterBar
+            searchValue={searchQuery}
+            onSearchChange={setSearchQuery}
+            searchPlaceholder="Search plans, equipment, assignees…"
+            filters={filterConfigs}
+            hasActiveFilters={Boolean(searchQuery || statusFilter !== "all" || frequencyFilter !== "all")}
+            onResetAll={() => {
               setSearchQuery("");
               setStatusFilter("all");
               setFrequencyFilter("all");
             }}
-            className="mt-4 text-xs cursor-pointer"
-          >
-            Clear filters
-          </Button>
-        </div>
-      ) : (
-        <MaintenancePlansTable
-          plans={filteredPlans}
-          isLoading={isPlansLoading}
-          onEdit={handleOpenEdit}
-          onDelete={handleOpenDelete}
-          onToggle={handleToggle}
-          onRowClick={handleRowClick}
-          canManage={canManage}
-        />
+          />
+
+          {/* States Engine */}
+          {isError ? (
+            <ErrorState
+              title="Failed to load maintenance plans"
+              message={
+                error instanceof Error
+                  ? error.message
+                  : "Unable to retrieve maintenance schedules from the server."
+              }
+              onRetry={refetch}
+            />
+          ) : !isPlansLoading && plans.length === 0 ? (
+            <EmptyState
+              icon={CalendarCheck}
+              title="No maintenance plans yet"
+              description="Create recurring preventive maintenance schedules to automatically generate work orders before equipment breaks down."
+              actionLabel={canManage ? "New maintenance plan" : undefined}
+              onAction={canManage ? handleOpenCreate : undefined}
+            />
+          ) : !isPlansLoading && filteredPlans.length === 0 ? (
+            <div className="flex flex-col items-center justify-center p-12 text-center rounded-lg border border-dashed border-border/80 bg-card">
+              <FilterX className="size-8 text-muted-foreground/60 mb-2" />
+              <h3 className="text-sm font-semibold text-foreground">No matching plans</h3>
+              <p className="text-xs text-muted-foreground mt-1 max-w-sm">
+                No maintenance plans match your current search and filter criteria.
+              </p>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setSearchQuery("");
+                  setStatusFilter("all");
+                  setFrequencyFilter("all");
+                }}
+                className="mt-4 text-xs cursor-pointer"
+              >
+                Clear filters
+              </Button>
+            </div>
+          ) : (
+            <MaintenancePlansTable
+              plans={filteredPlans}
+              isLoading={isPlansLoading}
+              onEdit={handleOpenEdit}
+              onDelete={handleOpenDelete}
+              onToggle={handleToggle}
+              onRunNow={handleOpenRunNow}
+              onSkipNext={handleOpenSkipNext}
+              onRowClick={handleRowClick}
+              canManage={canManage}
+            />
+          )}
+        </>
       )}
 
       {/* Create / Edit Dialog */}
@@ -345,6 +439,8 @@ export default function PlannedMaintenancePage() {
           handleOpenDelete(p);
         }}
         onToggle={handleToggle}
+        onRunNow={handleOpenRunNow}
+        onSkipNext={handleOpenSkipNext}
         isToggling={isToggling}
         canManage={canManage}
       />
@@ -357,6 +453,51 @@ export default function PlannedMaintenancePage() {
         onConfirm={handleConfirmDelete}
         isDeleting={isDeleting}
       />
+
+      {/* Skip Next Run Confirmation Dialog */}
+      <SkipNextDialog
+        open={skipDialogOpen}
+        onOpenChange={setSkipDialogOpen}
+        plan={planToSkip}
+        onConfirm={handleConfirmSkipNext}
+        isSkipping={isSkipNextPending}
+      />
+
+      {/* Run Now Confirmation Dialog */}
+      <RunNowDialog
+        open={runNowDialogOpen}
+        onOpenChange={setRunNowDialogOpen}
+        plan={planToRunNow}
+        onConfirm={handleConfirmRunNow}
+        isPending={isRunNowPending}
+      />
     </div>
+  );
+}
+
+function PlannedMaintenanceFallback() {
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <Skeleton className="h-7 w-48" />
+          <Skeleton className="h-4 w-80 mt-1" />
+        </div>
+        <div className="flex items-center gap-2">
+          <Skeleton className="h-8 w-36" />
+          <Skeleton className="h-8 w-24" />
+        </div>
+      </div>
+      <Skeleton className="h-10 w-full" />
+      <Skeleton className="h-96 w-full rounded-md" />
+    </div>
+  );
+}
+
+export default function PlannedMaintenancePage() {
+  return (
+    <Suspense fallback={<PlannedMaintenanceFallback />}>
+      <PlannedMaintenanceContent />
+    </Suspense>
   );
 }

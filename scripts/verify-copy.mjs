@@ -272,12 +272,46 @@ async function main() {
         dialogTrigger: DIALOG_TRIGGERS[item.href],
       })),
       { path: `/work-orders/${POPULATED_WO_ID}`, name: "Work Order Detail" },
+      { path: "/plans", name: "Plans Custom", customFlow: "plans" },
     ];
 
     for (const route of routes) {
       console.log(`Auditing ${route.path} (${route.name})...`);
       await page.goto(`${BASE_URL}${route.path}`, { waitUntil: "networkidle", timeout: 30000 });
       await page.waitForTimeout(600);
+
+
+      if (route.customFlow === "plans") {
+        console.log("Auditing Plans Custom Flow...");
+        // 1. Drawer
+        const firstRow = page.locator('tbody tr').first();
+        if (await firstRow.isVisible()) {
+          await firstRow.click();
+          await page.waitForSelector('[role="dialog"]', { timeout: 5000 });
+          collectedTexts.push(...(await auditPageCopy(page, "Plans - Drawer")));
+          // Edit
+          const editBtn = page.getByRole("button", { name: /Edit/i });
+          if (await editBtn.isVisible()) {
+            await editBtn.click();
+            await page.waitForTimeout(500);
+            collectedTexts.push(...(await auditPageCopy(page, "Plans - Edit Dialog")));
+            await page.keyboard.press("Escape");
+            await page.waitForTimeout(500);
+          }
+          // Delete
+          const delBtn = page.getByRole("button", { name: /Delete/i }).first();
+          if (await delBtn.isVisible()) {
+            await delBtn.click();
+            await page.waitForTimeout(500);
+            collectedTexts.push(...(await auditPageCopy(page, "Plans - Delete Confirm")));
+            await page.keyboard.press("Escape");
+            await page.waitForTimeout(500);
+          }
+          await page.keyboard.press("Escape");
+          await page.waitForTimeout(500);
+        }
+        continue;
+      }
 
       // Collect base page copy
       const pageItems = await auditPageCopy(page, route.path);

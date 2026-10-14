@@ -11,6 +11,7 @@ import { format, parseISO, isValid } from "date-fns";
 import { Calendar as CalendarIcon, X } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
+import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
 export interface DatePickerProps {
@@ -136,8 +137,21 @@ export function DatePicker({
           align="start"
           side="bottom"
           sideOffset={4}
-          className="w-auto p-2 shadow-dropdown border border-border bg-popover"
+          className="w-auto p-2 shadow-dropdown border border-border bg-popover space-y-2"
         >
+          <div className="px-1 pt-1">
+            <Input
+              type="date"
+              aria-label="Enter date directly"
+              value={value || ""}
+              onChange={(e) => {
+                if (e.target.value) {
+                  handleSelectDate(parseISO(e.target.value));
+                }
+              }}
+              className="h-8 text-xs font-mono"
+            />
+          </div>
           <Calendar
             mode="single"
             selected={parsedDate}

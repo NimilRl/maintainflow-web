@@ -7,7 +7,7 @@
 "use client";
 
 import React from "react";
-import { Building, ChevronDown } from "lucide-react";
+import { Building, ChevronDown, Menu } from "lucide-react";
 import { useSiteStore, type Site } from "@/stores/siteStore";
 import { unwrapArray } from "@/lib/api/unwrap";
 import { useAuthStore } from "@/stores/authStore";
@@ -25,7 +25,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
-export function Topbar() {
+export interface TopbarProps {
+  /** Opens the off-canvas navigation drawer (menu button shows below md only). */
+  onOpenNav?: () => void;
+}
+
+export function Topbar({ onOpenNav }: TopbarProps = {}) {
   const { activeSiteId, sites, setActiveSiteId } = useSiteStore();
   const { user, logout } = useAuthStore();
 
@@ -40,8 +45,18 @@ export function Topbar() {
 
   return (
     <header className="flex items-center justify-between h-14 px-5 border-b border-border bg-background shrink-0">
-      {/* Facility (Site) Switcher */}
+      {/* Facility (Site) Switcher, with the mobile menu button before it */}
       <div className="flex items-center gap-2">
+        {onOpenNav && (
+          <button
+            type="button"
+            onClick={onOpenNav}
+            aria-label="Open navigation"
+            className="inline-flex size-11 items-center justify-center rounded-md text-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:hidden"
+          >
+            <Menu className="size-5" aria-hidden="true" />
+          </button>
+        )}
         <DropdownMenu>
           <DropdownMenuTrigger className="inline-flex items-center gap-2 h-8 px-2.5 text-xs font-medium rounded-md border border-border bg-card hover:bg-accent hover:text-foreground transition-colors cursor-pointer select-none">
             <Building className="w-3.5 h-3.5 text-muted-foreground" />

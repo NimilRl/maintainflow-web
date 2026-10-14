@@ -72,6 +72,36 @@ export function toInstant(
 /**
  * Formats an ISO instant or Date in the specified timezone with date-fns format string.
  */
+
+/**
+ * Safely determines the browser locale. Falls back to en-US.
+ */
+export function getBrowserLocale(): string {
+  return typeof navigator !== "undefined" && navigator.language ? navigator.language : "en-US";
+}
+
+/**
+ * Formats time (e.g., "8:00 AM" or "08:00") according to the browser's locale.
+ */
+export function formatTime(
+  iso: string | Date,
+  zone: string = DEFAULT_FALLBACK_TIMEZONE,
+  localeOverride?: string
+): string {
+  try {
+    const safeZone = resolveSafeTimezone(zone);
+    const dateObj = typeof iso === "string" ? new Date(iso) : iso;
+    if (isNaN(dateObj.getTime())) return "–";
+
+    return new Intl.DateTimeFormat(localeOverride || getBrowserLocale(), {
+      timeZone: safeZone,
+      timeStyle: "short",
+    }).format(dateObj);
+  } catch {
+    return "–";
+  }
+}
+
 export function formatInZone(
   iso: string | Date,
   zone: string = DEFAULT_FALLBACK_TIMEZONE,
@@ -94,9 +124,14 @@ export function formatInZone(
  */
 export function formatInZoneWithWeekday(
   iso: string | Date,
-  zone: string = DEFAULT_FALLBACK_TIMEZONE
+  zone: string = DEFAULT_FALLBACK_TIMEZONE,
+  localeOverride?: string
 ): string {
-  return formatInZone(iso, zone, "EEE, MMM d, yyyy · HH:mm");
+  const dateObj = typeof iso === "string" ? new Date(iso) : iso;
+  if (isNaN(dateObj.getTime())) return "–";
+  const datePart = formatInZone(iso, zone, "EEE, MMM d, yyyy");
+  const timePart = formatTime(dateObj, zone, localeOverride);
+  return `${datePart} · ${timePart}`;
 }
 
 /**
@@ -126,25 +161,19 @@ export function getZoneAbbreviation(
  */
 export function formatInZoneWithAbbr(
   iso: string | Date,
-  zone: string = DEFAULT_FALLBACK_TIMEZONE
+  zone: string = DEFAULT_FALLBACK_TIMEZONE,
+  localeOverride?: string
 ): string {
   try {
     const safeZone = resolveSafeTimezone(zone);
     const dateObj = typeof iso === "string" ? new Date(iso) : iso;
     if (isNaN(dateObj.getTime())) return "–";
 
-    const baseFormatted = new Intl.DateTimeFormat("en-US", {
-      timeZone: safeZone,
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false,
-      timeZoneName: "short",
-    }).format(dateObj);
+    const datePart = formatInZone(dateObj, safeZone, "MMM d, yyyy");
+    const timePart = formatTime(dateObj, safeZone, localeOverride);
+    const abbr = getZoneAbbreviation(dateObj, safeZone);
 
-    return baseFormatted;
+    return `${datePart}, ${timePart} ${abbr}`.trim();
   } catch {
     return "–";
   }

@@ -1,36 +1,44 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# MaintainFlow Web
+
+MaintainFlow Web is a modern, multi-tenant Computerized Maintenance Management System (CMMS) SaaS web application built with Next.js (App Router), TypeScript, Tailwind CSS, shadcn/ui, TanStack Query, and Zustand.
 
 ## Getting Started
 
-First, run the development server:
-
+1. Install dependencies:
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+2. Create `.env.local` from `.env.example`:
+```bash
+cp .env.example .env.local
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+3. Run development server:
+```bash
+pnpm dev
+```
+Open [http://localhost:3000](http://localhost:3000) with your browser.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+4. Generate typed API client from backend OpenAPI specification:
+```bash
+pnpm gen:api
+```
 
-## Learn More
+---
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Where things live
+- **Root** keeps ONLY files read every session or required at root:
+  `AGENTS.md`, `README.md`, `rules.md`, `memory.md`, `design.md`, plus tool configs (`package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `tsconfig.json`, `next.config.ts`, `next-env.d.ts`, `eslint.config.mjs`, `postcss.config.mjs`, `components.json`, `orval.config.ts`, `skills-lock.json`, `.env.example`, `.env.local`, `.gitignore`).
+- **`docs/`**: project documentation by category:
+  - `docs/product/`: `prd.md`, `differentiation.md`, `MAINTAINX_FLOW.md`, `MAINTAINX_SETTINGS.md`, `task.md`
+  - `docs/architecture/`: `architecture.md`, `API_CONTRACT.md`
+  - `docs/design/`: `REDESIGN_PHASE1.md`, `REDESIGN_PHASE1B.md`
+  - `docs/plans/`: `cost_ledger_plan.md`, `REMAINING_WORK.md`
+  - `docs/standards/`: `BACKEND_RULES.md`
+  - `docs/team/`: `FRIEND_TASKS.md`, `PLANNER_PRIMER_FRIEND.md`
+- **`cards/`**: build cards:
+  - `cards/active/`: cards in progress
+  - `cards/done/`: completed build cards
+  - *Card rules:* Cards: one file per build card. Name: `<CODE>_<topic>.md` (e.g. `TODAY-1_home-today.md`). New cards live in `cards/active/`. When a card is finished and its report is accepted, the agent moves it to `cards/done/` in its last commit. Prompt line to run a card: `Read cards/active/<file> and execute it exactly. Reply format: every result in its own RAW block, never write PASS without the raw block above it.`
+- **Rule:** New standalone documents go in `docs/<folder>/`, new cards in `cards/active/`. Never add loose `.md` files to the repo root.

@@ -2238,3 +2238,301 @@ All gates pass. Visual confirmation pending owner review.
 All static checks, contract checks, and live test harness are ready. Awaiting user shell environment variables for live test execution against `https://eliteserver.tail46b86c.ts.net:8443`.
 
 
+
+---
+
+NEEDS HUMAN CONFIRMATION. STOP.
+
+
+---
+
+## [2026-10-05] [agent: PM evidence E2]
+
+### ✅ DONE
+- Created and executed `scripts/verify-plan-builder-e2.mjs` verifying the complete PM-2A schedule builder E2 suite against the live backend and browser UI.
+- All 8 checks executed and verified passing individually with zero skips or renames:
+  - `PASS [E2.1]`: preview local times all 08:00; UTC: `2030-03-08T13:00:00.000Z`, `2030-03-09T13:00:00.000Z`, `2030-03-10T12:00:00.000Z`, `2030-03-11T12:00:00.000Z`, `2030-03-12T12:00:00.000Z`.
+  - `PASS [E2.2]`: preview dates clamped: `Jan 31`, `Feb 28`, `Mar 31`, `Apr 30`, `May 31 2030`.
+  - `PASS [E2.3]`: title only keys: `["title"]`; priority only keys: `["priority"]`; unchanged save: 0 requests sent.
+  - `PASS [E2.4]`: builder shows "Every 365 days"; start equals old `nextRunAt` instant; unchanged save: 0 requests; interval 200 PATCH `startAt` matches old instant, timezone is `America/Detroit`.
+  - `PASS [E2.5]`: form shows `America/Chicago`; title edit keys: `["title"]`; interval edit preserves timezone `"America/Chicago"` and `startAt` unchanged.
+  - `PASS [E2.6]`: interval 0, weeks without weekday, ends before start, runs 0 each showed visible error and sent 0 requests.
+  - `PASS [E2.7]`: form="08:00", summary="08:00", table="Mar 8, 2030, 08:00 EST", drawer="Mar 8, 2030, 08:00 EST"; consistent 24-hour format: true.
+  - `PASS [E2.8]`: 0 test plans remaining; demo plan untouched (`nextRunAt: 2026-11-03T00:42:45.974Z`, `updatedAt: 2026-10-03T15:13:23.936Z`); untouched plans: `["montuly water change", "Montly oil change"]`.
+- Hardened API calls in E2 verification with automatic retry helper against remote Tailscale connection drops.
+- Updated `scripts/verify-computed.mjs` with `networkidle` state and table row readiness check.
+
+### 🧪 GATES PASSED
+- `npx tsc --noEmit`: 0 errors (PASS)
+- `pnpm lint`: 0 errors (PASS)
+- `pnpm build`: 15/15 static pages generated cleanly (PASS)
+- `node scripts/verify-contrast.mjs`: 58/58 gates passed in light & dark (PASS)
+- `node scripts/verify-copy.mjs`: 587 items checked, 0 violations (PASS)
+- `node scripts/verify-theme.mjs`: ALL PASS across light/dark, 11 routes, 4 soon items (PASS)
+- `node scripts/verify-computed.mjs`: ALL BASE AND SECTION CHECKS PASSED (PASS)
+- `node scripts/verify-smoke.mjs`: 6/6 smoke tests passed (PASS)
+- `node scripts/verify-plans.mjs`: 8/8 tests passed (PASS)
+- `node scripts/verify-plan-builder-evidence.mjs`: 12/12 checks passed (PASS)
+- `node scripts/verify-plan-builder-e2.mjs`: 8/8 checks passed (PASS)
+
+
+### 📦 COMMITS
+- `240f3ad` — `test(plans): verify PM schedule builder E2 suite`
+
+---
+
+## [2026-10-05] [agent: PM 3B-1]
+
+### 🧩 DECISION & CONTEXT
+- Implemented PM 3B-1: "Upcoming" agenda view and "Skip next run" action for Planned Maintenance (`/plans`) leveraging backend G1.
+- `/plans` view switch: "Plans" | "Upcoming" persisted in URL query param (`?view=plans|upcoming`).
+- `UpcomingAgenda.tsx`:
+  - Range filter: "From" date picker (default today in site timezone) + presets 7 / 30 / 90 days (default 30).
+  - Search filter: live filtering by plan title, asset name, and assignee.
+  - Grouped into sticky day sections in site timezone (`America/Detroit`) with "Today" and "Tomorrow" badges.
+  - Rows: 24h mono time, plan title, asset, assignee, compact priority badge. Clicking an item opens its plan drawer.
+  - Truncation warning banner rendered if item count reaches 500 or any plan reaches 100 in range.
+  - Footnote: "Times are shown in the site time zone."
+  - 4 states: loading skeleton, empty state, error state with retry, success.
+- `SkipNextDialog.tsx`:
+  - Role gated to Admin & Manager; disabled with tooltip if plan is paused or has no scheduled runs left.
+  - Dialog copy: "Skip the run on <date and time>? No work order is created and the run count stays the same."
+  - Shows subsequent occurrence preview projected via server preview (`POST /preventive-maintenance/preview`).
+  - Toast: "Skipped. Next run: <date>" or "No more runs: the schedule has ended".
+  - Invalidates plans list, drawer detail, and upcoming agenda query caches.
+- `PlanDetailsDrawer.tsx`:
+  - Fetches plan detail via `GET /preventive-maintenance/:id` (`useMaintenancePlanDetail`).
+  - Displays "Last work order: None yet" or link with WO number and status badge (`/work-orders/[id]`).
+  - Adds "Skip next run" button (disabled with tooltip when paused or ended).
+- `MaintenancePlansTable.tsx`:
+  - Three-dots action dropdown menu includes "Skip next run".
+- Role Gating:
+  - Technicians see table without "Skip next run" action and no "New plan" button.
+  - Requesters receive the standard "Access restricted" informational banner.
+
+### ✅ DONE
+- Generated Orval models and hooks for `GET /preventive-maintenance/upcoming?from&to`, `GET /preventive-maintenance/:id`, and `POST /preventive-maintenance/:id/skip-next`.
+- Documented G1 endpoints in `API_CONTRACT.md` §9.
+- Added feature components and hooks in `src/features/maintenance-plans/`:
+  - `UpcomingAgenda.tsx`
+  - `SkipNextDialog.tsx`
+  - `useUpcomingAgenda.ts`
+  - `useMaintenancePlanDetail.ts`
+  - `useSkipNextPlan.ts`
+- Updated `PlanDetailsDrawer.tsx`, `MaintenancePlansTable.tsx`, `DatePicker.tsx`, `ViewSwitcher.tsx`, and `plans/page.tsx`.
+- Created Playwright verification suite `scripts/verify-plan-upcoming.mjs` verifying all 12 DoD checks.
+
+### 🧪 GATES PASSED
+- `npx tsc --noEmit`: 0 errors (PASS)
+- `pnpm lint`: 0 errors (PASS)
+- `pnpm build`: exit code 0, 15/15 static pages (PASS)
+- `node scripts/verify-contrast.mjs`: 58/58 gates passed in light & dark (PASS)
+- `node scripts/verify-copy.mjs`: 600 items checked, 0 violations (PASS)
+- `node scripts/verify-theme.mjs`: ALL PASS across light/dark, 11 routes, 4 soon items (PASS)
+- `node scripts/verify-computed.mjs`: ALL BASE AND SECTION CHECKS PASSED (PASS)
+- `node scripts/verify-smoke.mjs`: 6/6 smoke tests passed (PASS)
+- `node scripts/verify-plans.mjs`: 8/8 tests passed (PASS)
+- `node scripts/verify-plan-upcoming.mjs`: 12/12 checks passed (PASS)
+  - PASS [Check 1: View switcher & URL sync]
+  - PASS [Check 2: Upcoming agenda 2030 grouping & API equality]
+  - PASS [Check 3: Upcoming search filter]
+  - PASS [Check 4: Row click opens drawer & last work order]
+  - PASS [Check 5: Skip next run action & 0 work orders]
+  - PASS [Check 6: Paused plan skip-next gated]
+  - PASS [Check 7: Old-style legacy plan skipped]
+  - PASS [Check 8: Role gating for technician and requester]
+  - PASS [Check 9: Error state with retry]
+  - PASS [Check 10: Table row three-dots menu skip-next]
+  - PASS [Check 11: Light and dark screenshots saved]
+  - PASS [Check 12: Teardown & seed plan untouched]
+- Screenshots saved:
+  - `tests/screenshots/pm-upcoming-agenda-light.png`
+  - `tests/screenshots/pm-upcoming-agenda-dark.png`
+  - `tests/screenshots/pm-skip-dialog-light.png`
+  - `tests/screenshots/pm-skip-dialog-dark.png`
+
+▶ RESUME HERE
+
+NEEDS HUMAN CONFIRMATION. STOP.
+
+
+[agent: Polish 3]
+- Fixed time format to respect `navigator.language` (verified `en-US` = 12h, `fr-FR` = 24h via `Intl.DateTimeFormat`).
+- Converted drawer projection to CSS Container Queries (`@container` / `@[640px]:grid-cols-2`) for responsive fit.
+- Replaced nested `<DialogFooter>` with a native `div` in `PlanFormDialog` to prevent inherited `-mb-4` overflow, adding `py-4` padding. Verified bounding boxes in 1280x720 / 1440x900 viewport tests.
+- Audited the "More options" accordion. Verified via Playwright that `aria-expanded` strictly tracks state, resting closed on new plans.
+- Investigated "montuly water change". It schedules on Jan 2027 (outside 90-day agenda view). The active ~Nov 3 plan was confirmed as "Montly oil change" and is present.
+- Gathered site data (Main Plant / America/Detroit) mapped to remote ELITE server API.
+- Patched automated check suites to automatically pick up `navConfig.ts`.
+
+---
+
+## [2026-10-06] [agent: PM 3B-2 Run now]
+
+### 🧩 DECISION & CONTEXT
+- Implemented Card 3B-2: "Run now" execution action for Planned maintenance (`/plans`).
+- Generated API hooks and types via `pnpm gen:api`:
+  - `POST /api/v1/preventive-maintenance/{id}/run-now`: Returns 201 `{ data: { workOrderId: string, woNumber: string }, request_id: string }`.
+  - 409 Conflict handled for `skipIfOpen` (when an open work order already exists for the plan), returning an info message with a link to the open work order instead of a success toast.
+  - 409 Conflict handled for paused/inactive plans.
+  - 403 Forbidden handled: "You do not have permission to run plans".
+  - 404 Not Found handled: "This plan no longer exists" with automatic plan list query invalidation.
+- Created `useRunPlanNow.tsx` hook: wraps `usePreventiveMaintenanceControllerRunNow`, unwraps `{ data }`, and on success invalidates plan list, plan detail, upcoming agenda, and work orders list queries.
+- Created `RunNowDialog.tsx`:
+  - Heading: "Run now" with Work section teal pip.
+  - Copy: "Creates a work order now for <plan title>. The schedule does not change, the next run stays <next run in plan time zone, browser locale time format>."
+  - Action buttons: Cancel, "Run now" (primary teal). Disabled with spinner while mutation is pending to prevent duplicate submissions.
+  - In-dialog error presentation with `Retry` button on network/500 failures.
+- Entry Points:
+  - Table row three-dots dropdown menu (`MaintenancePlansTable.tsx`): Play icon "Run now", role-gated to Admin and Manager (hidden for Technician/Requester/Viewer), disabled with title="Plan is paused" when `!row.isActive`.
+  - Plan details drawer (`PlanDetailsDrawer.tsx`): Outline button "Run now" beside "Skip next run", role-gated to Admin and Manager, disabled with title="Plan is paused" when `!effectivePlan.isActive`.
+  - Immediate drawer update: Drawer "Last work order" line updates immediately upon generation without page reload.
+- Verification Suite (`scripts/verify-plan-run-now.mjs`):
+  - 10 automated end-to-end checks (R1–R10) covering Admin menu/cancel, single work order creation with schedule preservation, drawer instant update, double-click protection, skipIfOpen prevention, paused plan disabling, role gating, 500 error interception & retry, light/dark dialog screenshots, and isolated cleanup of test entities.
+  - Run via: `node scripts/verify-plan-run-now.mjs`.
+
+### 🧪 GATES PASSED
+- `tsc` (`pnpm tsc --noEmit`): Exit code 0
+- `lint` (`pnpm lint`): Exit code 0 (0 errors, 1 pre-existing warning)
+- `build` (`pnpm build`): Exit code 0 (15/15 static pages prerendered)
+- `verify-copy` (`node scripts/verify-copy.mjs`): Exit code 0 (676 items, 0 violations)
+- `verify-theme` (`node scripts/verify-theme.mjs`): Exit code 0 (all light/dark checks pass)
+- `verify-computed` (`node scripts/verify-computed.mjs`): Exit code 0 (all base & section checks pass)
+- `verify-contrast` (`node scripts/verify-contrast.mjs`): Exit code 0 (58/58 contrast ratios pass)
+- `verify-plans` (`node scripts/verify-plans.mjs`): Exit code 0 (8/8 tests pass)
+- `verify-plan-builder-e2` (`node scripts/verify-plan-builder-e2.mjs`): Exit code 0 (E2.1-E2.8 pass)
+- `verify-plan-upcoming` (`node scripts/verify-plan-upcoming.mjs`): Exit code 0 (12/12 checks pass)
+- `verify-schedule-helpers` (`node scripts/verify-schedule-helpers.mjs`): Exit code 0 (15/15 tests pass)
+- `smoke` (`node scripts/verify-smoke.mjs`): Exit code 0 (6/6 routes pass)
+- `verify-plan-run-now` (`node scripts/verify-plan-run-now.mjs`): Exit code 0 (10/10 checks pass)
+
+▶ RESUME HERE
+
+
+---
+
+## [2026-10-06] Session 38 — Repo reorganised (CARD ORG-1)
+
+### 🧩 DECISION & CONTEXT
+- Executed CARD ORG-1 repository reorganization to clean up loose markdown and planning files from root.
+- Root keeps ONLY session-critical files (`AGENTS.md`, `rules.md`, `memory.md`, `design.md`, `README.md`) and config files (`package.json`, `tsconfig.json`, `next.config.ts`, etc.).
+- Categorized all project documents into domain subdirectories under `docs/`:
+  - `docs/product/`: `prd.md`, `differentiation.md`, `MAINTAINX_FLOW.md`, `MAINTAINX_SETTINGS.md`, `task.md`
+  - `docs/architecture/`: `architecture.md`, `API_CONTRACT.md`
+  - `docs/design/`: `REDESIGN_PHASE1.md`, `REDESIGN_PHASE1B.md`
+  - `docs/plans/`: `cost_ledger_plan.md`, `REMAINING_WORK.md`
+  - `docs/standards/`: `BACKEND_RULES.md`
+  - `docs/team/`: `FRIEND_TASKS.md`, `PLANNER_PRIMER_FRIEND.md`
+- Created `cards/` directory structure for build card workflow:
+  - `cards/active/`: cards in progress
+  - `cards/done/`: completed build cards (`3B-2_run-now.md`, `ORG-1_organize-repo.md`)
+  - *Card rules:* One file per build card named `<CODE>_<topic>.md`. New cards live in `cards/active/`. Moved to `cards/done/` upon task completion and report acceptance.
+- Added indexes: `docs/README.md` and `cards/README.md`.
+- Updated path references across `AGENTS.md`, `rules.md`, `README.md`, `docs/`, `scripts/`, and `src/`.
+- Moved legacy `files.zip` outside the repository to `~/Desktop/_scratch_org/`.
+
+▶ RESUME HERE
+
+
+---
+
+## [2026-10-06] Session 39 — Today home page (CARD TODAY-1)
+
+### ✅ DONE
+- "/" is now the Today page (was a redirect to /work-orders): `src/features/today/` (hooks, rules, copy, 12 small components), page at `src/app/(app)/page.tsx`.
+- "Today" is the first Work nav item (href "/", live, roles owner/admin/manager/technician/viewer).
+- `scripts/verify-today.mjs` + `scripts/today/*.mjs` (T1-T12).
+
+### 🧩 DECISION: data source per tile (only documented endpoints)
+- Open / Overdue / Due today: ONE call `GET /work-orders?page=1&pageSize=100` (+ `assigneeId=<me>` for technicians), counted client-side.
+  The spec has no status or due-date filters; undocumented `status=`/`overdue=` and `analytics/wo-status` are deliberately NOT used
+  (analytics summed to 83 vs list total 67; `overdue=true` means "before now", not "before site start of day").
+- "Open" = open + in_progress + on_hold. Overdue = open and dueDate before start of today in SITE time. Due today = open and dueDate within today in site time. Null dueDate counts in neither.
+- New requests: `GET /work-requests` (bare array), count status=pending. Low stock: `GET /inventory/parts?lowStockOnly=true` (bare array), length.
+- Planned in the next 7 days: `GET /preventive-maintenance/upcoming?from=<now>&to=<now+7d>`, array length; list = first 5 runs.
+- Day boundaries via tzHelpers in the active site zone (`useSiteStore().getActiveSiteTimezone()`); never the browser zone.
+
+### 🧩 DECISION: cap rule (never an invented number)
+- Work orders: exact only when `meta.total <= rows returned` (i.e. total <= 100); otherwise Open/Overdue/Due today show "100+".
+- Bare arrays (requests, parts, upcoming): 100 or more rows shows "100+".
+- The header context line ("3 overdue, 2 due today") shows only when both counts are exact and not both zero.
+
+### 🧩 DECISION: role matrix (cosmetic, server enforces; role read from `user.role`)
+- owner, admin, manager, viewer (and missing role): everything. Technician: "My work" (assigneeId=<user id>), only Open/Overdue/Due today tiles and the two WO lists. Requester, operator: "/" redirects to /requests, no Today nav item.
+
+### ⚠️ WATCH OUT
+- `useLogin.ts` hard-codes `role: "admin"` for every login (server login response has no role), so role gating never triggers for real users yet. Out of scope for TODAY-1.
+- The API rejects non-UUID `assigneeId` (400 "assigneeId must be a UUID"). Seeded users (`demo-admin-001`, `demo-user-tech1..4`) are not UUIDs, so "My work" shows the error state for them.
+- Tile filters: /work-orders has no URL filter for open/overdue/due today and /parts keeps low stock in local state, so those tiles open the plain list. Requests opens `/requests?status=pending`, planned opens `/plans?view=upcoming&days=7`.
+- AppShell has no mobile layout: at 390px the sidebar stays 256px wide and the page content is about 86px wide (all pages).
+- Other verify scripts delete every plan titled `pw-pm-fe-*`; do not run verify scripts in parallel.
+
+### 🧪 STATE (evidence)
+- `node scripts/verify-today.mjs` -> SUMMARY: 12 PASS, 0 FAIL (T4/T5 simulate the role via the stored user in localStorage; real technician/requester login UNVERIFIED, no such logins in .env.local).
+- Gates exit 0: tsc, lint (0 errors, 2 pre-existing PlanFormDialog warnings), build, verify-copy, verify-theme, verify-computed, verify-contrast (58/58), verify-plans (8/8), verify-plan-builder-e2 (E2.1-E2.8), verify-plan-upcoming (12/12), verify-plan-run-now (10/10), verify-schedule-helpers (15/15), smoke, verify-today (12/12).
+- Run verify-today: dev server on http://localhost:3000 (or TEST_BASE_URL), then `node scripts/verify-today.mjs`. Test data: 3 WOs + 1 plan prefixed `pw-pm-fe-today`, deleted by exact id. Screenshots go to ~/Desktop/_scratch_today (TODAY_SHOT_DIR), never tests/screenshots.
+- Visuals: NEEDS HUMAN CONFIRMATION.
+
+▶ RESUME HERE
+
+
+---
+
+## [2026-10-06] Session 40 — Today redesign + mobile shell (CARD TODAY-2)
+
+### ✅ DONE (presentation only; hooks, counting rules, time zone logic and role gating unchanged)
+- Shell (`fix(shell)` commit): below md the sidebar is an off-canvas drawer (`MobileNavDrawer.tsx`, existing Sheet primitive) opened by a Topbar menu button. At 1280px the /work-orders screenshot is byte-identical before/after. Content width at 390px: 86px -> 342px.
+- Today page, what changed visually:
+  - Hero (the one focal point): overdue count in 32px mono, danger tone, "Oldest is WO-x, N days late", primary "Start with WO-x", calm "N more due today" link. Nothing overdue: success-tinted "Nothing overdue" state pointing at the first due-today work order. Technician hero says "My overdue work".
+  - Quiet stat strip replaces the six tiles: open work orders, new requests, low stock parts, planned in the next 7 days; hairline dividers, 2x2 below md; zero dimmed with no dot; a small section-token dot is the only colour (Work, Supply for parts). Same hrefs as TODAY-1.
+  - Needs attention: grouped by lateness with a coloured left bar, max 8 rows, footer "View all N overdue".
+  - Later today: due-today work orders still ahead plus the next planned run, one time-ordered list with a type marker; collapses to one muted line when empty.
+  - Header context line removed (its message is the hero now). Empty blocks are one line.
+- Strings moved to the i18n files: `src/i18n/messages/{en,fr,es}.json`, namespace `today`; `copy.ts` reads en.json (next-intl is not wired in the app).
+
+### 🧩 DECISION: lateness groups (`src/features/today/lateGroups.ts`, presentation only)
+- Late 4+ days: overdue and `daysLate >= 4` (site-calendar days, todayRules.daysLate). Colour `--danger`.
+- Late 1 to 3 days: overdue and `daysLate` 1-3. Colour `--warning`.
+- Late today: due today in site time AND due instant < now (rows from the hook's dueToday list). Colour `--neutral-status`.
+- Group counts show only when the work order data set is complete (cap rule); otherwise no count.
+- Later today = due-today rows with due >= now. The Overdue and Due today numbers themselves are unchanged (Due today still counts all of today).
+
+### ⚙️ CONFIG / tokens
+- No tokens added. Tints use `bg-danger/5`, `bg-success/5`, `border-*/25` (design.md: color-mix tints). Largest size used is 32px (design.md scale max).
+
+### ⚠️ WATCH OUT
+- verify-today selectors changed: Later today list is `today-list-later` (was `today-list-due-today`); the runs error slot is `today-list-upcoming` inside it; overdue link is `today-overdue-all`; `readTiles` reads rendered text when a stat has no number (hero all-clear).
+- Smoke failed once mid-edit because the Next dev error overlay blocked clicks while the Today page did not compile; it passed after.
+
+### 🧪 STATE (evidence)
+- verify-today 12/12; tsc 0; lint 0 errors (2 pre-existing warnings); build 0; verify-copy, verify-theme, verify-computed, verify-contrast 58/58, verify-plans 8/8, smoke 6/6.
+- Screenshots: ~/Desktop/_scratch_today2/ (before-*, after-*, after-allclear-*). Visuals: NEEDS HUMAN CONFIRMATION.
+
+---
+
+## [2026-10-07] Session 41 — Today consistency & display typography (CARD TODAY-3) [agent: TODAY-3 today-consistency]
+
+### ✅ DONE (presentation and copy only; hooks, counting rules, time zone logic and role gating unchanged)
+- Rule enforced: Every number on the Today page is findable on the page, or states plainly how many more there are and where to see them.
+- Per-group rows (F1): Each lateness group shows up to 4 rows (`MAX_GROUP_ROWS = 4`). Groups with more show a quiet in-group link (e.g., "3 more late 1 to 3 days") linking to `/work-orders`. Global 8-row cap removed. Group header count equals rows shown + "N more". Footer "View all N overdue" link retained.
+- Honest hero wording & anchor navigation (F2):
+  - When all due-today items are past: "2 were due earlier today" with in-page anchor `#today-group-lateToday`.
+  - When some due-today items are still ahead: "N more due today" (or "N due today") with in-page anchor `#today-list-later`.
+  - Clicking hero second line smoothly navigates to and focuses the corresponding group on the page.
+- Adaptive columns (F3): When Later today column has nothing to show, side box is omitted; Needs attention spans full content width; single muted note "Nothing else coming up today." rendered directly below StatStrip.
+- Display token added (F4): Added `.text-display` / `--text-display` token to `design.md` (§7 Typography: 56px desktop / 44px mobile `<=390px`, font-mono tabular-nums font-semibold) and `src/app/globals.css`. Applied strictly to the hero overdue number. Contrast verified in light and dark (58/58 passed).
+- Tablet & mobile verification (F5): Screenshots captured across 1280px, 1024px (sidebar open/closed), 768px (sidebar open/closed), 390px, and all-clear states without horizontal overflow.
+- i18n copy (F6): Sentence case maintained, strings added to `src/i18n/messages/{en,fr,es}.json` (`wereDueEarlier`, `wasDueEarlier`, `moreInGroup`, `moreLate4`, `moreLate1to3`, `moreLateToday`, `nothingComingUp`).
+
+### 🧩 DECISIONS & RULES
+- Rule: "Every number findable on the page, or say plainly how many more there are and where to see them."
+- Group row cap: 4 visible rows per lateness group; quiet inline link "N more {group}" navigating to `/work-orders`.
+- Display token: 56px desktop, 44px mobile `<=390px`, line-height 1, font-mono tabular-nums font-semibold.
+
+### 🧪 STATE (evidence)
+- `node scripts/verify-today.mjs` -> SUMMARY: 14 PASS, 0 FAIL (includes new checks T13 and T14).
+- Gates: `tsc --noEmit` exit 0; `lint` 0 errors (2 pre-existing React Compiler warnings); `build` exit 0; `verify-copy` 683 items checked (0 violations); `verify-theme` passed; `verify-computed` passed; `verify-contrast` 58/58 passed; `verify-smoke` 6/6 passed.
+- Screenshots saved to `~/Desktop/_scratch_today3/`.
+- Visuals: NEEDS HUMAN CONFIRMATION.
+
+▶ RESUME HERE

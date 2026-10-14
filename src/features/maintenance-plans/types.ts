@@ -2,7 +2,7 @@
  * @file types.ts
  * @description Domain types and Zod validation schemas for Planned Maintenance (PM).
  * Supports both PM-2A flexible schedules and legacy plans.
- * Enforces strict backend validation per API_CONTRACT.md §9:
+ * Enforces strict backend validation per docs/architecture/API_CONTRACT.md §9:
  * - title required (1-255)
  * - schedule: unit, interval (hour 1-720, day 1-365, week 1-52, month 1-24, year 1-10), startAt, etc.
  * - dueInHours (1-8760, default 168)
@@ -68,6 +68,33 @@ export interface MaintenancePlan {
   updatedAt: string;
   asset: MaintenancePlanAsset | null;
   assignee: MaintenancePlanAssignee | null;
+}
+
+export interface UpcomingAssignee {
+  id: string;
+  firstName: string;
+  lastName: string;
+}
+
+export interface UpcomingItem {
+  planId: string;
+  title: string;
+  assetId: string | null;
+  assetName: string | null;
+  assignee: UpcomingAssignee | null;
+  priority: PmPriority | string;
+  at: string;
+}
+
+export interface LastWorkOrderSummary {
+  id: string;
+  woNumber: string;
+  status: string;
+  createdAt: string;
+}
+
+export interface MaintenancePlanDetail extends MaintenancePlan {
+  lastWorkOrder?: LastWorkOrderSummary | null;
 }
 
 export const planSchema = z

@@ -13,6 +13,7 @@
     "error": "Une erreur est survenue"
   },
   "nav": {
+    "today": "Aujourd'hui",
     "workOrders": "Bons de travail",
     "requests": "Demandes",
     "messages": "Messages",
@@ -86,5 +87,63 @@
     "assetsByStatus": "Actifs par statut",
     "costsByType": "Coûts par type",
     "expenditureOverTime": "Dépenses au fil du temps"
+  },
+  "today": {
+    "title": "Aujourd'hui",
+    "myWorkTitle": "Mon travail",
+    "noSite": "Aucun site sélectionné",
+    "retry": "Réessayer",
+    "retrying": "Nouvel essai",
+    "errorMessage": "Cette partie de la page n'a pas pu être chargée. Vérifiez votre connexion, puis réessayez.",
+    "cappedHint": "Plus de 100 éléments, le nombre exact n'est donc pas affiché.",
+    "hero": {
+      "overdueLabel": "en retard",
+      "myOverdueLabel": "Mon travail en retard",
+      "oldestFact": "Le plus ancien est {wo}, {late}",
+      "moreDueToday": "de plus pour aujourd'hui",
+      "dueToday": "pour aujourd'hui",
+      "nothingDueToday": "Rien d'autre pour aujourd'hui",
+      "wereDueEarlier": "{count} étaient prévus plus tôt aujourd'hui",
+      "wasDueEarlier": "1 était prévu plus tôt aujourd'hui",
+      "startWith": "Commencer par {wo}",
+      "clearTitle": "Rien en retard",
+      "clearText": "Tous les bons de travail ouverts sont dans les temps.",
+      "clearNextFocus": "Ensuite : {wo}, prévu à {time}."
+    },
+    "stats": {
+      "open": "Bons de travail ouverts",
+      "openTooltip": "Ouvert signifie ouvert, en cours ou en attente. Les bons terminés et annulés ne sont pas comptés.",
+      "overdueTooltip": "Bons de travail ouverts prévus avant aujourd'hui dans le fuseau du site.",
+      "dueTodayTooltip": "Bons de travail ouverts prévus aujourd'hui dans le fuseau du site.",
+      "requests": "Nouvelles demandes",
+      "requestsTooltip": "Demandes en attente d'examen.",
+      "planned": "Prévus dans les 7 prochains jours",
+      "plannedTooltip": "Maintenances planifiées de maintenant aux 7 prochains jours.",
+      "lowStock": "Pièces en stock bas",
+      "lowStockTooltip": "Pièces au niveau minimum ou en dessous."
+    },
+    "attention": {
+      "title": "À traiter",
+      "viewAll": "Voir les {count} en retard",
+      "late4": "En retard de 4 jours ou plus",
+      "late1to3": "En retard de 1 à 3 jours",
+      "lateToday": "En retard aujourd'hui",
+      "moreInGroup": "{count} de plus {group}",
+      "moreLate4": "{count} de plus en retard de 4 jours ou plus",
+      "moreLate1to3": "{count} de plus en retard de 1 à 3 jours",
+      "moreLateToday": "{count} de plus en retard aujourd'hui",
+      "empty": "Rien en retard. Tous les bons ouverts sont dans les temps.",
+      "lateDays": "{count} jours de retard",
+      "lateDay": "1 jour de retard",
+      "dueAt": "Prévu à {time}",
+      "noDueDate": "Sans échéance"
+    },
+    "later": {
+      "title": "Plus tard aujourd'hui",
+      "empty": "Rien d'autre aujourd'hui.",
+      "nothingComingUp": "Rien d'autre de prévu aujourd'hui.",
+      "workOrder": "Bon de travail",
+      "plannedRun": "Maintenance planifiée"
+    }
   }
 }
