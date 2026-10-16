@@ -15,12 +15,14 @@ import { InviteUserDialog } from "@/features/users/components/InviteUserDialog";
 import { useUsers } from "@/features/users/hooks/useUsers";
 import { EmptyState } from "@/components/states/EmptyState";
 import { ErrorState } from "@/components/states/ErrorState";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useSiteStore } from "@/stores/siteStore";
-import type { InviteUserFormValues } from "@/features/users/types";
+import type { InviteUserFormValues, User } from "@/features/users/types";
 
 export default function UsersPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
+  const [deletingUser, setDeletingUser] = useState<User | null>(null);
 
   const activeSiteId = useSiteStore((state) => state.activeSiteId);
 
@@ -34,6 +36,8 @@ export default function UsersPage() {
     refetch,
     inviteUser,
     isInviting,
+    deleteUser,
+    isDeleting,
   } = useUsers();
 
   // Filter users by search query (name, email, role, facility)
@@ -142,7 +146,11 @@ export default function UsersPage() {
           onAction={() => setSearchQuery("")}
         />
       ) : (
-        <UsersTable users={filteredUsers} isLoading={false} />
+        <UsersTable
+          users={filteredUsers}
+          isLoading={false}
+          onDelete={(user) => setDeletingUser(user)}
+        />
       )}
 
       {/* Invite Teammate Modal Dialog */}
@@ -154,6 +162,34 @@ export default function UsersPage() {
         defaultSiteId={activeSiteId}
         onSubmit={handleInviteSubmit}
         isSubmitting={isInviting}
+      />
+
+      {/* Delete Confirmation Dialog */}
+      <ConfirmDialog
+        isOpen={Boolean(deletingUser)}
+        onOpenChange={(open) => {
+          if (!open) setDeletingUser(null);
+        }}
+        title="Remove Teammate"
+        description={
+          <span>
+            Are you sure you want to remove{" "}
+            <strong className="font-semibold text-foreground">
+              {deletingUser?.firstName
+                ? `${deletingUser.firstName} ${deletingUser.lastName || ""}`.trim()
+                : deletingUser?.email}
+            </strong>
+            ? This action will revoke their access to the workspace.
+          </span>
+        }
+        confirmText="Remove teammate"
+        onConfirm={async () => {
+          if (deletingUser) {
+            await deleteUser(deletingUser.id);
+            setDeletingUser(null);
+          }
+        }}
+        isLoading={isDeleting}
       />
     </div>
   );

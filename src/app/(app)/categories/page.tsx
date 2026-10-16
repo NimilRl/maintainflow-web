@@ -15,6 +15,7 @@ import { CategoryDialog } from "@/features/categories/components/CategoryDialog"
 import { useCategories } from "@/features/categories/hooks/useCategories";
 import { EmptyState } from "@/components/states/EmptyState";
 import { ErrorState } from "@/components/states/ErrorState";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { Category, CategoryFormValues } from "@/features/categories/types";
 
 export default function CategoriesPage() {
@@ -28,6 +29,8 @@ export default function CategoriesPage() {
     isCreating,
     updateCategory,
     isUpdating,
+    deleteCategory,
+    isDeleting,
   } = useCategories();
 
   // Search filter state
@@ -36,6 +39,9 @@ export default function CategoriesPage() {
   // Dialog state for create / edit
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
+
+  // Deletion state
+  const [deletingCategory, setDeletingCategory] = useState<Category | null>(null);
 
   // Filter categories client-side by search query
   const filteredCategories = useMemo(() => {
@@ -56,6 +62,10 @@ export default function CategoriesPage() {
   const handleOpenEdit = (category: Category) => {
     setEditingCategory(category);
     setDialogOpen(true);
+  };
+
+  const handleOpenDelete = (category: Category) => {
+    setDeletingCategory(category);
   };
 
   const handleFormSubmit = async (values: CategoryFormValues) => {
@@ -145,6 +155,7 @@ export default function CategoriesPage() {
           categories={filteredCategories}
           isLoading={isLoading}
           onEdit={handleOpenEdit}
+          onDelete={handleOpenDelete}
         />
       )}
 
@@ -155,6 +166,32 @@ export default function CategoriesPage() {
         category={editingCategory}
         onSubmit={handleFormSubmit}
         isSubmitting={isCreating || isUpdating}
+      />
+
+      {/* Delete Confirmation Dialog */}
+      <ConfirmDialog
+        isOpen={Boolean(deletingCategory)}
+        onOpenChange={(open) => {
+          if (!open) setDeletingCategory(null);
+        }}
+        title="Delete Category"
+        description={
+          <span>
+            Are you sure you want to delete{" "}
+            <strong className="font-semibold text-foreground">
+              {deletingCategory?.name}
+            </strong>
+            ? This action cannot be undone.
+          </span>
+        }
+        confirmText="Delete category"
+        onConfirm={async () => {
+          if (deletingCategory) {
+            await deleteCategory(deletingCategory.id);
+            setDeletingCategory(null);
+          }
+        }}
+        isLoading={isDeleting}
       />
     </div>
   );

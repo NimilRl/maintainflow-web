@@ -15,6 +15,7 @@ import { LocationDialog } from "@/features/locations/components/LocationDialog";
 import { useLocations } from "@/features/locations/hooks/useLocations";
 import { EmptyState } from "@/components/states/EmptyState";
 import { ErrorState } from "@/components/states/ErrorState";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { Location, LocationFormValues } from "@/features/locations/types";
 
 export default function LocationsPage() {
@@ -28,6 +29,8 @@ export default function LocationsPage() {
     isCreating,
     updateLocation,
     isUpdating,
+    deleteLocation,
+    isDeleting,
   } = useLocations();
 
   // Search filter state
@@ -36,6 +39,9 @@ export default function LocationsPage() {
   // Dialog state for create / edit
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingLocation, setEditingLocation] = useState<Location | null>(null);
+
+  // Deletion state
+  const [deletingLocation, setDeletingLocation] = useState<Location | null>(null);
 
   // Filter locations client-side by search query
   const filteredLocations = useMemo(() => {
@@ -58,6 +64,10 @@ export default function LocationsPage() {
   const handleOpenEdit = (location: Location) => {
     setEditingLocation(location);
     setDialogOpen(true);
+  };
+
+  const handleOpenDelete = (location: Location) => {
+    setDeletingLocation(location);
   };
 
   const handleFormSubmit = async (values: LocationFormValues) => {
@@ -149,6 +159,7 @@ export default function LocationsPage() {
           locations={filteredLocations}
           isLoading={isLoading}
           onEdit={handleOpenEdit}
+          onDelete={handleOpenDelete}
         />
       )}
 
@@ -160,6 +171,32 @@ export default function LocationsPage() {
         existingLocations={locations}
         onSubmit={handleFormSubmit}
         isSubmitting={isCreating || isUpdating}
+      />
+
+      {/* Delete Confirmation Dialog */}
+      <ConfirmDialog
+        isOpen={Boolean(deletingLocation)}
+        onOpenChange={(open) => {
+          if (!open) setDeletingLocation(null);
+        }}
+        title="Delete Location"
+        description={
+          <span>
+            Are you sure you want to delete{" "}
+            <strong className="font-semibold text-foreground">
+              {deletingLocation?.name}
+            </strong>
+            ? This action cannot be undone.
+          </span>
+        }
+        confirmText="Delete location"
+        onConfirm={async () => {
+          if (deletingLocation) {
+            await deleteLocation(deletingLocation.id);
+            setDeletingLocation(null);
+          }
+        }}
+        isLoading={isDeleting}
       />
     </div>
   );

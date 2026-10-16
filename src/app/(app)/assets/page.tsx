@@ -22,6 +22,7 @@ import { useCategories } from "@/features/categories/hooks/useCategories";
 import { useLocations } from "@/features/locations/hooks/useLocations";
 import { EmptyState } from "@/components/states/EmptyState";
 import { ErrorState } from "@/components/states/ErrorState";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { Asset, AssetFormValues } from "@/features/assets/types";
 
 export default function AssetsPage() {
@@ -35,6 +36,8 @@ export default function AssetsPage() {
     isCreating,
     updateAsset,
     isUpdating,
+    deleteAsset,
+    isDeleting,
   } = useAssets();
 
   const { categories } = useCategories();
@@ -48,6 +51,9 @@ export default function AssetsPage() {
   // Asset edit dialog state
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingAsset, setEditingAsset] = useState<Asset | null>(null);
+
+  // Deletion state
+  const [deletingAsset, setDeletingAsset] = useState<Asset | null>(null);
 
   // Asset detail drawer state
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -302,6 +308,7 @@ export default function AssetsPage() {
             assets={filteredAssets}
             isLoading={isAssetsLoading}
             onEdit={handleOpenEdit}
+            onDelete={(asset) => setDeletingAsset(asset)}
             onRowClick={handleRowClick}
           />
         )
@@ -313,6 +320,7 @@ export default function AssetsPage() {
         open={drawerOpen}
         onOpenChange={setDrawerOpen}
         onEdit={handleOpenEdit}
+        onDelete={(asset) => setDeletingAsset(asset)}
         onStatusChanged={handleStatusChanged}
       />
 
@@ -326,6 +334,32 @@ export default function AssetsPage() {
         existingAssets={assets}
         onSubmit={handleFormSubmit}
         isSubmitting={isCreating || isUpdating}
+      />
+
+      {/* Delete Confirmation Dialog */}
+      <ConfirmDialog
+        isOpen={Boolean(deletingAsset)}
+        onOpenChange={(open) => {
+          if (!open) setDeletingAsset(null);
+        }}
+        title="Delete Asset"
+        description={
+          <span>
+            Are you sure you want to delete{" "}
+            <strong className="font-semibold text-foreground">
+              {deletingAsset?.name}
+            </strong>{" "}
+            ({deletingAsset?.assetTag})? This action cannot be undone.
+          </span>
+        }
+        confirmText="Delete asset"
+        onConfirm={async () => {
+          if (deletingAsset) {
+            await deleteAsset(deletingAsset.id);
+            setDeletingAsset(null);
+          }
+        }}
+        isLoading={isDeleting}
       />
     </div>
   );

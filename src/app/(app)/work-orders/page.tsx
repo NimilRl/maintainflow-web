@@ -20,6 +20,8 @@ import { ErrorState } from "@/components/states/ErrorState";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useUiStore } from "@/stores/uiStore";
 import { WorkOrderCreateDialog } from "@/features/work-orders/components/WorkOrderCreateDialog";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import type { WorkOrderSummary } from "@/features/work-orders/types";
 
 function WorkOrdersContent() {
   const router = useRouter();
@@ -27,6 +29,7 @@ function WorkOrdersContent() {
   const searchParams = useSearchParams();
   const { activeViewMode, setViewMode } = useUiStore();
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
+  const [deletingWorkOrder, setDeletingWorkOrder] = useState<WorkOrderSummary | null>(null);
 
   // ─── Read state from URL search params ─────────────────────
   const page = Math.max(1, Number(searchParams.get("page")) || 1);
@@ -90,6 +93,8 @@ function WorkOrdersContent() {
     isError,
     error,
     refetch,
+    deleteWorkOrder,
+    isDeleting,
   } = useWorkOrdersList({
     page,
     pageSize,
@@ -231,6 +236,7 @@ function WorkOrdersContent() {
           workOrders={workOrders}
           isLoading={isLoading}
           onRowClick={(wo) => router.push(`/work-orders/${wo.id}`)}
+          onDelete={(wo) => setDeletingWorkOrder(wo)}
           pagination={
             <Pagination
               page={meta.page}
@@ -247,6 +253,33 @@ function WorkOrdersContent() {
       <WorkOrderCreateDialog
         open={createDialogOpen}
         onOpenChange={setCreateDialogOpen}
+      />
+
+      {/* Delete Confirmation Dialog */}
+      <ConfirmDialog
+        isOpen={Boolean(deletingWorkOrder)}
+        onOpenChange={(open) => {
+          if (!open) setDeletingWorkOrder(null);
+        }}
+        title="Delete Work Order"
+        description={
+          <span>
+            Are you sure you want to delete{" "}
+            <strong className="font-semibold text-foreground">
+              {deletingWorkOrder?.woNumber ? `${deletingWorkOrder.woNumber} - ` : ""}
+              {deletingWorkOrder?.title}
+            </strong>
+            ? This action will archive this work order.
+          </span>
+        }
+        confirmText="Delete work order"
+        onConfirm={async () => {
+          if (deletingWorkOrder) {
+            await deleteWorkOrder(deletingWorkOrder.id);
+            setDeletingWorkOrder(null);
+          }
+        }}
+        isLoading={isDeleting}
       />
     </div>
   );

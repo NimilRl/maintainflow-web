@@ -6,6 +6,7 @@ import {
   useAssetsControllerFindAll,
   useAssetsControllerCreate,
   useAssetsControllerUpdate,
+  useAssetsControllerRemove,
   useAssetsControllerImportAssets,
   useAssetsControllerGetHierarchy,
   useAssetsControllerLookupByQr,
@@ -62,6 +63,7 @@ export function useAssets() {
   const createMutation = useAssetsControllerCreate();
   const updateMutation = useAssetsControllerUpdate();
   const importMutation = useAssetsControllerImportAssets();
+  const deleteMutation = useAssetsControllerRemove();
 
   const { data: assets, meta } = unwrapPaginated<Asset>(query.data);
 
@@ -135,6 +137,21 @@ export function useAssets() {
     }
   };
 
+  const deleteAsset = async (id: string) => {
+    try {
+      await deleteMutation.mutateAsync({ id });
+      await queryClient.invalidateQueries({
+        queryKey: getAssetsControllerFindAllQueryKey(),
+      });
+      toast.success("Asset deleted successfully");
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error ? err.message : "Failed to delete asset";
+      toast.error(message);
+      throw err;
+    }
+  };
+
   return {
     assets,
     meta,
@@ -149,6 +166,8 @@ export function useAssets() {
     isUpdating: updateMutation.isPending,
     importAssets,
     isImporting: importMutation.isPending,
+    deleteAsset,
+    isDeleting: deleteMutation.isPending,
   };
 }
 

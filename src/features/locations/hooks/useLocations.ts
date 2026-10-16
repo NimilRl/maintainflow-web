@@ -13,6 +13,7 @@ import {
   useLocationsControllerFindAll,
   useLocationsControllerCreate,
   useLocationsControllerUpdate,
+  useLocationsControllerRemove,
   getLocationsControllerFindAllQueryKey,
 } from "@/lib/api/generated/locations/locations";
 import type {
@@ -41,6 +42,7 @@ export function useLocations() {
 
   const createMutation = useLocationsControllerCreate();
   const updateMutation = useLocationsControllerUpdate();
+  const deleteMutation = useLocationsControllerRemove();
 
   // Normalize response using centralized unwrapArray helper
   const locations = unwrapArray<Location>(query.data);
@@ -91,6 +93,21 @@ export function useLocations() {
     }
   };
 
+  const deleteLocation = async (id: string) => {
+    try {
+      await deleteMutation.mutateAsync({ id });
+      await queryClient.invalidateQueries({
+        queryKey: getLocationsControllerFindAllQueryKey(),
+      });
+      toast.success("Location deleted successfully");
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error ? err.message : "Failed to delete location";
+      toast.error(message);
+      throw err;
+    }
+  };
+
   return {
     locations,
     siteId,
@@ -103,6 +120,8 @@ export function useLocations() {
     isCreating: createMutation.isPending,
     updateLocation,
     isUpdating: updateMutation.isPending,
+    deleteLocation,
+    isDeleting: deleteMutation.isPending,
   };
 }
 

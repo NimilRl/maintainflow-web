@@ -1,7 +1,7 @@
 "use client";
 
 import React, { Suspense, useState } from "react";
-import { FileText, Plus, Pencil } from "lucide-react";
+import { FileText, Plus, Pencil, Trash2 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -17,6 +17,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormSelect } from "@/components/shared/FormSelect";
 import { ErrorState } from "@/components/states/ErrorState";
 import { EmptyState } from "@/components/states/EmptyState";
@@ -149,13 +150,14 @@ function TemplatesContent() {
   const { user } = useAuthStore();
   const canManage = canManageWorkOrders({ role: user?.role ?? "viewer" as never });
 
-  const { templates, isLoading, isError, error, refetch, createTemplate, isCreating, updateTemplate, isUpdating } =
+  const { templates, isLoading, isError, error, refetch, createTemplate, isCreating, updateTemplate, isUpdating, deleteTemplate, isDeleting } =
     useWoTemplates();
 
   const [createOpen, setCreateOpen] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
   const [editTarget, setEditTarget] = useState<WoTemplate | null>(null);
   const [updateError, setUpdateError] = useState<string | null>(null);
+  const [deletingTemplate, setDeletingTemplate] = useState<WoTemplate | null>(null);
 
   async function handleCreate(values: FormValues) {
     try {
@@ -259,15 +261,26 @@ function TemplatesContent() {
                 )}
               </div>
               {canManage && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity shrink-0"
-                  aria-label={`Edit ${tpl.name}`}
-                  onClick={() => setEditTarget(tpl)}
-                >
-                  <Pencil className="h-3.5 w-3.5" />
-                </Button>
+                <div className="flex items-center gap-1 opacity-70 hover:opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100 transition-opacity shrink-0">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-7 w-7"
+                    aria-label={`Edit ${tpl.name}`}
+                    onClick={() => setEditTarget(tpl)}
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-7 w-7 text-destructive/80 hover:text-destructive hover:bg-destructive/10 cursor-pointer"
+                    aria-label={`Delete ${tpl.name}`}
+                    onClick={() => setDeletingTemplate(tpl)}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
               )}
             </div>
           ))}
@@ -333,6 +346,32 @@ function TemplatesContent() {
           />
         </DialogContent>
       </Dialog>
+
+      {/* Delete Confirmation Dialog */}
+      <ConfirmDialog
+        isOpen={Boolean(deletingTemplate)}
+        onOpenChange={(open) => {
+          if (!open) setDeletingTemplate(null);
+        }}
+        title="Delete Template"
+        description={
+          <span>
+            Are you sure you want to delete{" "}
+            <strong className="font-semibold text-foreground">
+              {deletingTemplate?.name}
+            </strong>
+            ? This action cannot be undone.
+          </span>
+        }
+        confirmText="Delete template"
+        onConfirm={async () => {
+          if (deletingTemplate?.id) {
+            await deleteTemplate(deletingTemplate.id);
+            setDeletingTemplate(null);
+          }
+        }}
+        isLoading={isDeleting}
+      />
     </div>
   );
 }

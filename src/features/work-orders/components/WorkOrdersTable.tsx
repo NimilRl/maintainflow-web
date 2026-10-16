@@ -8,7 +8,9 @@
 
 import React, { useMemo } from "react";
 import { format, isPast, isToday } from "date-fns";
+import { Trash2 } from "lucide-react";
 import { DataTable, ColumnDef } from "@/components/shared/DataTable";
+import { Button } from "@/components/ui/button";
 import { WorkOrderStatusBadge } from "./WorkOrderStatusBadge";
 import { PriorityBadge } from "./PriorityBadge";
 import type { WorkOrderSummary, WorkOrderStatus } from "../types";
@@ -18,6 +20,7 @@ export interface WorkOrdersTableProps {
   workOrders: WorkOrderSummary[];
   isLoading?: boolean;
   onRowClick?: (workOrder: WorkOrderSummary) => void;
+  onDelete?: (workOrder: WorkOrderSummary) => void;
   sortColumn?: string;
   sortDirection?: "asc" | "desc";
   onSort?: (columnId: string) => void;
@@ -107,6 +110,7 @@ export function WorkOrdersTable({
   workOrders,
   isLoading = false,
   onRowClick,
+  onDelete,
   sortColumn,
   sortDirection,
   onSort,
@@ -202,8 +206,31 @@ export function WorkOrdersTable({
         sortable: true,
         cell: (row) => formatDate(row.createdAt),
       },
+      {
+        id: "actions",
+        header: "",
+        width: "60px",
+        cell: (row) =>
+          onDelete ? (
+            <div className="flex items-center justify-end">
+              <Button
+                variant="ghost"
+                size="xs"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onDelete(row);
+                }}
+                className="h-7 px-2 text-xs text-destructive/80 hover:text-destructive hover:bg-destructive/10 cursor-pointer"
+                aria-label={`Delete ${row.title}`}
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span className="sr-only">Delete</span>
+              </Button>
+            </div>
+          ) : null,
+      },
     ],
-    []
+    [onDelete]
   );
 
   return (

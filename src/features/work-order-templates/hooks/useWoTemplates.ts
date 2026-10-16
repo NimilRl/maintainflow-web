@@ -6,6 +6,7 @@ import {
   useWorkOrdersControllerListTemplates,
   useWorkOrdersControllerCreateTemplate,
   useWorkOrdersControllerUpdateTemplate,
+  useWorkOrdersControllerRemoveTemplate,
   getWorkOrdersControllerListTemplatesQueryKey,
 } from "@/lib/api/generated/work-orders/work-orders";
 import type {
@@ -21,6 +22,7 @@ export function useWoTemplates() {
   const query = useWorkOrdersControllerListTemplates(undefined);
   const createMutation = useWorkOrdersControllerCreateTemplate();
   const updateMutation = useWorkOrdersControllerUpdateTemplate();
+  const removeMutation = useWorkOrdersControllerRemoveTemplate();
 
   const templateList = normaliseList(query.data);
 
@@ -53,6 +55,18 @@ export function useWoTemplates() {
     }
   };
 
+  const deleteTemplate = async (id: string) => {
+    try {
+      const result = await removeMutation.mutateAsync({ id });
+      await invalidate();
+      toast.success("Template deleted");
+      return result;
+    } catch (err: unknown) {
+      handleApiError(err);
+      throw err;
+    }
+  };
+
   return {
     templates: templateList.items,
     total: templateList.total,
@@ -64,6 +78,8 @@ export function useWoTemplates() {
     isCreating: createMutation.isPending,
     updateTemplate,
     isUpdating: updateMutation.isPending,
+    deleteTemplate,
+    isDeleting: removeMutation.isPending,
   };
 }
 

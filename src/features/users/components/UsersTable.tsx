@@ -8,7 +8,9 @@
 
 import React, { useMemo } from "react";
 import { format } from "date-fns";
+import { Trash2 } from "lucide-react";
 import { DataTable, ColumnDef } from "@/components/shared/DataTable";
+import { Button } from "@/components/ui/button";
 import { UserAvatar } from "./UserAvatar";
 import { RoleBadge } from "./RoleBadge";
 import { useAuthStore } from "@/stores/authStore";
@@ -18,6 +20,7 @@ export interface UsersTableProps {
   users: User[];
   isLoading?: boolean;
   onRowClick?: (user: User) => void;
+  onDelete?: (user: User) => void;
   emptyState?: React.ReactNode;
   className?: string;
 }
@@ -82,6 +85,7 @@ export function UsersTable({
   users,
   isLoading = false,
   onRowClick,
+  onDelete,
   emptyState,
   className = "",
 }: UsersTableProps) {
@@ -160,8 +164,34 @@ export function UsersTable({
         header: "Last active",
         cell: (row) => formatDate(row.lastLoginAt),
       },
+      {
+        id: "actions",
+        header: "",
+        width: "60px",
+        cell: (row) => {
+          const isCurrentUser = row.id === currentUserId;
+          if (isCurrentUser || !onDelete) return null;
+          return (
+            <div className="flex items-center justify-end">
+              <Button
+                variant="ghost"
+                size="xs"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onDelete(row);
+                }}
+                className="h-7 px-2 text-xs text-destructive/80 hover:text-destructive hover:bg-destructive/10 cursor-pointer"
+                aria-label={`Remove user ${row.firstName || row.email}`}
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span className="sr-only">Delete</span>
+              </Button>
+            </div>
+          );
+        },
+      },
     ],
-    [currentUserId]
+    [currentUserId, onDelete]
   );
 
   return (
