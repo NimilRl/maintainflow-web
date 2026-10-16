@@ -38,6 +38,14 @@ import { CommentsSection } from "@/features/work-orders/components/CommentsSecti
 import { useWorkOrderDetail } from "@/features/work-orders/hooks/useWorkOrderDetail";
 import { ProcedureChecklist } from "@/features/work-orders/components/ProcedureChecklist";
 import { SignWorkOrderDialog } from "@/features/work-orders/components/SignWorkOrderDialog";
+import {
+  Breadcrumb,
+  BreadcrumbList,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb";
 import type { InspectionResult } from "@/lib/api/generated/model";
 import { cn } from "@/lib/utils";
 
@@ -78,6 +86,11 @@ function formatDetailDate(
 function DetailSkeleton() {
   return (
     <div className="space-y-6 max-w-5xl mx-auto">
+      <div className="flex items-center gap-2">
+        <Skeleton className="h-3.5 w-20" />
+        <span className="text-muted-foreground/40 text-xs">/</span>
+        <Skeleton className="h-3.5 w-16" />
+      </div>
       <div className="flex items-center gap-3">
         <Skeleton className="h-8 w-8 rounded" />
         <Skeleton className="h-6 w-48" />
@@ -226,7 +239,30 @@ export default function WorkOrderDetailPage() {
   const isTerminal = wo.status === "complete" || wo.status === "cancelled";
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
+    <div className="max-w-5xl mx-auto space-y-4">
+      {/* Breadcrumb Hierarchy Navigation */}
+      <Breadcrumb>
+        <BreadcrumbList>
+          <BreadcrumbItem>
+            <BreadcrumbLink
+              href="/work-orders"
+              onClick={(e) => {
+                e.preventDefault();
+                router.push("/work-orders");
+              }}
+            >
+              Work Orders
+            </BreadcrumbLink>
+          </BreadcrumbItem>
+          <BreadcrumbSeparator />
+          <BreadcrumbItem>
+            <BreadcrumbPage>
+              {wo.woNumber || "Work Order Detail"}
+            </BreadcrumbPage>
+          </BreadcrumbItem>
+        </BreadcrumbList>
+      </Breadcrumb>
+
       {/* Back + title bar */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">

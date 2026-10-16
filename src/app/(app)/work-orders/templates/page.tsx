@@ -1,6 +1,7 @@
 "use client";
 
 import React, { Suspense, useState } from "react";
+import { useRouter } from "next/navigation";
 import { FileText, Plus, Pencil, Trash2 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -10,6 +11,14 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Breadcrumb,
+  BreadcrumbList,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb";
 import {
   Dialog,
   DialogContent,
@@ -147,6 +156,7 @@ type WoTemplate = {
 };
 
 function TemplatesContent() {
+  const router = useRouter();
   const { user } = useAuthStore();
   const canManage = canManageWorkOrders({ role: user?.role ?? "viewer" as never });
 
@@ -206,6 +216,27 @@ function TemplatesContent() {
 
   return (
     <div className="space-y-4 max-w-4xl mx-auto">
+      {/* Breadcrumb Hierarchy Navigation */}
+      <Breadcrumb>
+        <BreadcrumbList>
+          <BreadcrumbItem>
+            <BreadcrumbLink
+              href="/work-orders"
+              onClick={(e) => {
+                e.preventDefault();
+                router.push("/work-orders");
+              }}
+            >
+              Work Orders
+            </BreadcrumbLink>
+          </BreadcrumbItem>
+          <BreadcrumbSeparator />
+          <BreadcrumbItem>
+            <BreadcrumbPage>Templates</BreadcrumbPage>
+          </BreadcrumbItem>
+        </BreadcrumbList>
+      </Breadcrumb>
+
       {/* Header */}
       <div className="flex items-start justify-between">
         <div>
