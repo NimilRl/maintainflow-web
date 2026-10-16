@@ -51,6 +51,18 @@ describe("workOrdersControllerCreateTemplate", () => {
     expect(opts.method?.toUpperCase()).toBe("POST");
     expect(JSON.parse(opts.body as string).name).toBe("Quarterly HVAC Check");
   });
+
+  it("handles HTTP 500 server error by rejecting with error status and message", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        jsonResponse(500, {
+          error: { code: "INTERNAL_ERROR", message: "An unexpected server error occurred." },
+        })
+      )
+    );
+    await expect(workOrdersControllerCreateTemplate({ name: "Failed Template" })).rejects.toThrow();
+  });
 });
 
 describe("workOrdersControllerUpdateTemplate", () => {

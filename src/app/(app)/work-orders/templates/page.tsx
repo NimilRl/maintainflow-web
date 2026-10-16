@@ -44,9 +44,10 @@ interface TemplateFormProps {
   onCancel: () => void;
   isSubmitting: boolean;
   submitLabel: string;
+  serverError?: string | null;
 }
 
-function TemplateForm({ defaultValues, onSubmit, onCancel, isSubmitting, submitLabel }: TemplateFormProps) {
+function TemplateForm({ defaultValues, onSubmit, onCancel, isSubmitting, submitLabel, serverError }: TemplateFormProps) {
   const {
     register,
     handleSubmit,
@@ -62,6 +63,14 @@ function TemplateForm({ defaultValues, onSubmit, onCancel, isSubmitting, submitL
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 pt-1">
+      {serverError && (
+        <div
+          role="alert"
+          className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive flex items-start justify-between gap-2"
+        >
+          <span>{serverError}</span>
+        </div>
+      )}
       <div className="space-y-1.5">
         <label className="text-xs font-medium">Template name <span className="text-danger">*</span></label>
         <Input {...register("name")} placeholder="e.g. Quarterly HVAC Inspection" disabled={isSubmitting} />
@@ -144,29 +153,51 @@ function TemplatesContent() {
     useWoTemplates();
 
   const [createOpen, setCreateOpen] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
   const [editTarget, setEditTarget] = useState<WoTemplate | null>(null);
+  const [updateError, setUpdateError] = useState<string | null>(null);
 
   async function handleCreate(values: FormValues) {
-    const dto: CreateWoTemplateDto = {
-      name: values.name,
-      defaultTitle: values.defaultTitle || undefined,
-      defaultDescription: values.defaultDescription || undefined,
-      defaultPriority: values.defaultPriority !== "none" ? values.defaultPriority as never : undefined,
-    };
-    await createTemplate(dto);
-    setCreateOpen(false);
+    try {
+      setCreateError(null);
+      const dto: CreateWoTemplateDto = {
+        name: values.name.trim(),
+        defaultTitle: values.defaultTitle?.trim() || undefined,
+        defaultDescription: values.defaultDescription?.trim() || undefined,
+        defaultPriority: values.defaultPriority !== "none" ? values.defaultPriority as never : undefined,
+      };
+      await createTemplate(dto);
+      setCreateOpen(false);
+      setCreateError(null);
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : "An unexpected server error occurred. Please try again.";
+      setCreateError(message);
+    }
   }
 
   async function handleUpdate(values: FormValues) {
     if (!editTarget?.id) return;
-    const dto: UpdateWoTemplateDto = {
-      name: values.name,
-      defaultTitle: values.defaultTitle || undefined,
-      defaultDescription: values.defaultDescription || undefined,
-      defaultPriority: values.defaultPriority !== "none" ? values.defaultPriority as never : undefined,
-    };
-    await updateTemplate(editTarget.id, dto);
-    setEditTarget(null);
+    try {
+      setUpdateError(null);
+      const dto: UpdateWoTemplateDto = {
+        name: values.name.trim(),
+        defaultTitle: values.defaultTitle?.trim() || undefined,
+        defaultDescription: values.defaultDescription?.trim() || undefined,
+        defaultPriority: values.defaultPriority !== "none" ? values.defaultPriority as never : undefined,
+      };
+      await updateTemplate(editTarget.id, dto);
+      setEditTarget(null);
+      setUpdateError(null);
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : "Failed to update template. Please try again.";
+      setUpdateError(message);
+    }
   }
 
   const tplList = templates as WoTemplate[];
@@ -244,7 +275,13 @@ function TemplatesContent() {
       )}
 
       {/* Create dialog */}
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+      <Dialog
+        open={createOpen}
+        onOpenChange={(open) => {
+          setCreateOpen(open);
+          if (!open) setCreateError(null);
+        }}
+      >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>New template</DialogTitle>
@@ -252,15 +289,27 @@ function TemplatesContent() {
           </DialogHeader>
           <TemplateForm
             onSubmit={handleCreate}
-            onCancel={() => setCreateOpen(false)}
+            onCancel={() => {
+              setCreateOpen(false);
+              setCreateError(null);
+            }}
             isSubmitting={isCreating}
             submitLabel="Create template"
+            serverError={createError}
           />
         </DialogContent>
       </Dialog>
 
       {/* Edit dialog */}
-      <Dialog open={!!editTarget} onOpenChange={(v) => !v && setEditTarget(null)}>
+      <Dialog
+        open={!!editTarget}
+        onOpenChange={(v) => {
+          if (!v) {
+            setEditTarget(null);
+            setUpdateError(null);
+          }
+        }}
+      >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Edit template</DialogTitle>
@@ -274,9 +323,13 @@ function TemplatesContent() {
               defaultPriority: (editTarget?.defaultPriority as FormValues["defaultPriority"]) ?? "none",
             }}
             onSubmit={handleUpdate}
-            onCancel={() => setEditTarget(null)}
+            onCancel={() => {
+              setEditTarget(null);
+              setUpdateError(null);
+            }}
             isSubmitting={isUpdating}
             submitLabel="Save changes"
+            serverError={updateError}
           />
         </DialogContent>
       </Dialog>
