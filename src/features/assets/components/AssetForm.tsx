@@ -56,6 +56,7 @@ export function AssetForm({
     control,
     formState: { errors },
   } = useForm<AssetFormValues>({
+    mode: "onBlur",
     resolver: zodResolver(assetSchema),
     defaultValues: {
       name: initialValues?.name ?? "",

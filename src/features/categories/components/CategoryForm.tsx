@@ -39,6 +39,7 @@ export function CategoryForm({
     control,
     formState: { errors },
   } = useForm<CategoryFormValues>({
+    mode: "onBlur",
     resolver: zodResolver(categorySchema),
     defaultValues: {
       name: initialValues?.name ?? "",

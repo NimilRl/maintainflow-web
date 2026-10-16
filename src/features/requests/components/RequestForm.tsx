@@ -70,6 +70,7 @@ export function RequestForm({
     handleSubmit,
     formState: { errors },
   } = useForm<CreateWorkRequestInput>({
+    mode: "onBlur",
     resolver: zodResolver(createWorkRequestSchema),
     defaultValues: {
       title: "",

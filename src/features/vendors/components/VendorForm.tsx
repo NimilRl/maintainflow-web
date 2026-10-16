@@ -33,6 +33,7 @@ export function VendorForm({
     handleSubmit,
     formState: { errors },
   } = useForm<VendorFormValues>({
+    mode: "onBlur",
     resolver: zodResolver(vendorSchema),
     defaultValues: {
       name: initialValues?.name ?? "",

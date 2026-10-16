@@ -94,6 +94,7 @@ export function PlanFormDialog({
     setValue,
     formState: { errors },
   } = useForm<PlanFormValues>({
+    mode: "onBlur",
     resolver: zodResolver(planSchema),
     defaultValues: {
       title: "",

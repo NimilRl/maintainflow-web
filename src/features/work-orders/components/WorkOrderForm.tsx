@@ -147,6 +147,7 @@ export function WorkOrderForm({
     handleSubmit,
     formState: { errors },
   } = useForm<CreateWorkOrderInput>({
+    mode: "onBlur",
     resolver: zodResolver(createWorkOrderSchema),
     defaultValues: {
       title: "",

@@ -41,6 +41,7 @@ export function LocationForm({
     control,
     formState: { errors },
   } = useForm<LocationFormValues>({
+    mode: "onBlur",
     resolver: zodResolver(locationSchema),
     defaultValues: {
       name: initialValues?.name ?? "",

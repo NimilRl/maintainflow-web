@@ -53,6 +53,7 @@ export function InviteUserForm({
     control,
     formState: { errors },
   } = useForm<InviteUserFormValues>({
+    mode: "onBlur",
     resolver: zodResolver(inviteUserSchema),
     defaultValues: {
       email: "",

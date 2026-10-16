@@ -65,6 +65,7 @@ function TemplateForm({ defaultValues, onSubmit, onCancel, isSubmitting, submitL
     setValue,
     formState: { errors },
   } = useForm<FormValues>({
+    mode: "onBlur",
     resolver: zodResolver(schema),
     defaultValues: { name: "", defaultTitle: "", defaultDescription: "", defaultPriority: "none", ...defaultValues },
   });
