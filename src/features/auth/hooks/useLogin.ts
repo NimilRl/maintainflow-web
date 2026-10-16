@@ -12,7 +12,7 @@ import { unwrapData } from "@/lib/api/unwrap";
 import { useAuthStore, AuthUser } from "@/stores/authStore";
 import { useSiteStore, Site } from "@/stores/siteStore";
 import { LoginFormValues } from "../types";
-
+import { ApiError } from "@/lib/api/client";
 import { saveKnownWorkspace, COMPANY_SLUG_KEY } from "../utils/workspaceStorage";
 
 export interface LoginResponseData {
@@ -159,10 +159,10 @@ export function useLogin() {
 
       router.push("/work-orders");
     } catch (err: unknown) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : "Invalid email or password. Please try again.";
+      const message = mapLoginError(err);
+      if (err instanceof Error) {
+        err.message = message;
+      }
       setError(message);
       throw err;
     } finally {
@@ -171,6 +171,34 @@ export function useLogin() {
   };
 
   return { login, isLoading, error };
+}
+
+export function mapLoginError(err: unknown): string {
+  let message = "Invalid email or password. Please try again.";
+
+  if (err instanceof ApiError || (err as { status?: number })?.status === 401) {
+    const rawData = (err as { rawData?: unknown })?.rawData;
+    if (rawData && typeof rawData === "object") {
+      const raw = rawData as Record<string, unknown>;
+      const rawBody = (raw.error as Record<string, unknown>) || raw;
+      const serverMsg = typeof rawBody.message === "string" ? rawBody.message : "";
+      if (
+        serverMsg.toLowerCase().includes("suspended") ||
+        serverMsg.toLowerCase().includes("locked") ||
+        serverMsg.toLowerCase().includes("disabled") ||
+        serverMsg.toLowerCase().includes("inactive")
+      ) {
+        return serverMsg;
+      }
+    }
+    return "Invalid email or password. Please try again.";
+  }
+
+  if (err instanceof Error) {
+    return err.message;
+  }
+
+  return message;
 }
 
 export default useLogin;

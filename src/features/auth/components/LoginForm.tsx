@@ -68,9 +68,16 @@ export function LoginForm({ onSubmit, isLoading = false }: LoginFormProps) {
       }
 
       if (err instanceof Error) {
-        setSubmitError(err.message);
+        if (
+          (err as { status?: number })?.status === 401 ||
+          err.message.includes("session has expired")
+        ) {
+          setSubmitError("Invalid email or password. Please try again.");
+        } else {
+          setSubmitError(err.message);
+        }
       } else {
-        setSubmitError("Failed to sign in. Please verify your credentials.");
+        setSubmitError("Invalid email or password. Please try again.");
       }
     }
   };
