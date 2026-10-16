@@ -282,7 +282,22 @@ export async function customInstance<T>(
   };
 
   // Inject Bearer token
-  const { accessToken } = useAuthStore.getState();
+  let { accessToken } = useAuthStore.getState();
+  if (
+    !accessToken &&
+    typeof window !== "undefined" &&
+    !rawUrl.includes("/auth/login") &&
+    !rawUrl.includes("/auth/refresh") &&
+    !rawUrl.includes("/auth/signup")
+  ) {
+    const { refreshToken } = useAuthStore.getState();
+    if (refreshToken) {
+      if (!activeRefreshPromise) {
+        activeRefreshPromise = refreshAccessToken();
+      }
+      accessToken = await activeRefreshPromise;
+    }
+  }
   if (accessToken) {
     headers.Authorization = `Bearer ${accessToken}`;
   }

@@ -44,7 +44,19 @@ const STORAGE_KEYS = {
   USER: "maintainflow_user",
 };
 
-export const useAuthStore = create<AuthState>((set) => ({
+let activeInitAuthPromise: Promise<void> | null = null;
+
+function getRefreshUrl(): string {
+  if (typeof window !== "undefined") {
+    return "/api/backend/v1/auth/refresh";
+  }
+  const base =
+    process.env.NEXT_PUBLIC_API_BASE_URL ||
+    "https://eliteserver.tail46b86c.ts.net:8443";
+  return `${base}/api/v1/auth/refresh`;
+}
+
+export const useAuthStore = create<AuthState>((set, get) => ({
   accessToken: null,
   refreshToken: null,
   userId: null,
@@ -53,17 +65,35 @@ export const useAuthStore = create<AuthState>((set) => ({
   isLoading: true,
 
   initAuth: () => {
-    if (typeof window === "undefined") {
-      set({ isLoading: false });
-      return;
+    if (activeInitAuthPromise) {
+      return activeInitAuthPromise;
     }
 
-    try {
-      const storedRefreshToken = localStorage.getItem(STORAGE_KEYS.REFRESH_TOKEN);
-      const storedUserId = localStorage.getItem(STORAGE_KEYS.USER_ID);
-      const storedUserStr = localStorage.getItem(STORAGE_KEYS.USER);
+    const promise = (async () => {
+      // Yield to microtask queue so activeInitAuthPromise is assigned before finally runs
+      await Promise.resolve();
+      try {
+        if (typeof window === "undefined") {
+          set({ isLoading: false });
+          return;
+        }
 
-      if (storedRefreshToken && storedUserId) {
+        const storedRefreshToken = localStorage.getItem(STORAGE_KEYS.REFRESH_TOKEN);
+        const storedUserId = localStorage.getItem(STORAGE_KEYS.USER_ID);
+        const storedUserStr = localStorage.getItem(STORAGE_KEYS.USER);
+
+        if (!storedRefreshToken || !storedUserId) {
+          set({
+            accessToken: null,
+            refreshToken: null,
+            userId: null,
+            user: null,
+            isAuthenticated: false,
+            isLoading: false,
+          });
+          return;
+        }
+
         let storedUser: AuthUser | null = null;
         if (storedUserStr) {
           try {
@@ -73,20 +103,54 @@ export const useAuthStore = create<AuthState>((set) => ({
           }
         }
 
+        // Set initial user info while gating children data queries with isLoading: true
         set({
           refreshToken: storedRefreshToken,
           userId: storedUserId,
           user: storedUser,
+          isLoading: true,
+        });
+
+        // Request a fresh access token before un-gating page queries
+        const response = await fetch(getRefreshUrl(), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ refreshToken: storedRefreshToken }),
+        });
+
+        if (!response.ok) {
+          get().logout();
+          return;
+        }
+
+        const resJson = (await response.json()) as Record<string, unknown>;
+        const data = (resJson?.data || resJson) as {
+          accessToken?: string;
+          refreshToken?: string;
+        };
+
+        if (!data?.accessToken || !data?.refreshToken) {
+          get().logout();
+          return;
+        }
+
+        // Store refreshed tokens and un-gate loading state
+        get().setTokens(data.accessToken, data.refreshToken);
+        set({
+          accessToken: data.accessToken,
+          refreshToken: data.refreshToken,
           isAuthenticated: true,
           isLoading: false,
         });
-        return;
+      } catch {
+        get().logout();
+      } finally {
+        activeInitAuthPromise = null;
       }
-    } catch {
-      // Ignore storage access errors
-    }
+    })();
 
-    set({ isLoading: false });
+    activeInitAuthPromise = promise;
+    return promise;
   },
 
   setAuth: ({ accessToken, refreshToken, userId, user }) => {
