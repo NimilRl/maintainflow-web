@@ -58,6 +58,34 @@ export function DataTable<T extends { id?: string | number }>({
   className = "",
   pagination,
 }: DataTableProps<T>) {
+  const scrollContainerRef = React.useRef<HTMLDivElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = React.useState(false);
+  const [canScrollRight, setCanScrollRight] = React.useState(false);
+
+  const checkScroll = React.useCallback(() => {
+    const el = scrollContainerRef.current;
+    if (!el) return;
+    const { scrollLeft, scrollWidth, clientWidth } = el;
+    setCanScrollLeft(scrollLeft > 2);
+    setCanScrollRight(scrollLeft + clientWidth < scrollWidth - 2);
+  }, []);
+
+  React.useEffect(() => {
+    const el = scrollContainerRef.current;
+    if (!el) return;
+
+    checkScroll();
+
+    el.addEventListener("scroll", checkScroll, { passive: true });
+    const ro = new ResizeObserver(() => checkScroll());
+    ro.observe(el);
+
+    return () => {
+      el.removeEventListener("scroll", checkScroll);
+      ro.disconnect();
+    };
+  }, [checkScroll, data, isLoading]);
+
   const handleSort = (column: ColumnDef<T>) => {
     if (!column.sortable || !onSort) return;
     onSort(column.id);
@@ -66,11 +94,47 @@ export function DataTable<T extends { id?: string | number }>({
   return (
     <div
       className={cn(
-        "w-full rounded-lg border border-border bg-card shadow-xs overflow-x-auto scroll-thin",
+        "relative w-full rounded-lg border border-border bg-card shadow-xs overflow-hidden",
         className
       )}
     >
-      <Table>
+      {/* Mobile Horizontal Scroll Cue */}
+      {canScrollRight && (
+        <div className="md:hidden flex items-center justify-between px-3 py-1.5 bg-muted/40 border-b border-border/60 text-[11px] text-muted-foreground select-none">
+          <span className="flex items-center gap-1.5 font-medium">
+            <span className="inline-block w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
+            Scroll horizontally for more columns
+          </span>
+          <span className="text-muted-foreground/80">&rarr;</span>
+        </div>
+      )}
+
+      {/* Relative container for shadow gradient indicators */}
+      <div className="relative w-full">
+        {/* Left Scroll Shadow Indicator */}
+        <div
+          aria-hidden="true"
+          className={cn(
+            "pointer-events-none absolute left-0 top-0 bottom-0 w-8 z-20 bg-gradient-to-r from-card via-card/60 to-transparent transition-opacity duration-200",
+            canScrollLeft ? "opacity-100" : "opacity-0"
+          )}
+        />
+
+        {/* Right Scroll Shadow Indicator */}
+        <div
+          aria-hidden="true"
+          className={cn(
+            "pointer-events-none absolute right-0 top-0 bottom-0 w-8 z-20 bg-gradient-to-l from-card via-card/60 to-transparent transition-opacity duration-200",
+            canScrollRight ? "opacity-100" : "opacity-0"
+          )}
+        />
+
+        {/* Scrollable Table Viewport */}
+        <div
+          ref={scrollContainerRef}
+          className="w-full overflow-x-auto scroll-thin overscroll-x-contain touch-pan-x"
+        >
+          <Table containerClassName="overflow-visible min-w-full">
         <TableHeader className="bg-muted sticky top-0 z-10">
           <TableRow className="bg-muted hover:bg-muted border-b border-border">
             {columns.map((column) => {
@@ -190,6 +254,8 @@ export function DataTable<T extends { id?: string | number }>({
           )}
         </TableBody>
       </Table>
+        </div>
+      </div>
 
       {/* Optional Attached Pagination */}
       {pagination}

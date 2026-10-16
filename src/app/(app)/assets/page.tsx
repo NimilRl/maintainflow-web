@@ -220,7 +220,7 @@ export default function AssetsPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {/* View toggle */}
           <div className="flex items-center rounded-md border border-border overflow-hidden">
             <button
