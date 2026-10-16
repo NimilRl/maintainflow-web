@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/states/EmptyState";
 import { ErrorState } from "@/components/states/ErrorState";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   useWebhooksControllerCreateWebhook,
   useWebhooksControllerGetDeliveryLogs,
@@ -333,6 +334,7 @@ function WebhooksContent() {
   // SECURITY: revealed secret is kept only in component state — never persisted to storage or logs
   const [revealedSecret, setRevealedSecret] = useState<string | null>(null);
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
+  const [deletingWebhook, setDeletingWebhook] = useState<WebhookResponseDto | null>(null);
 
   function handleCreated(secret: string) {
     // secret lives only in this transient state; dismissed by user action
@@ -340,9 +342,8 @@ function WebhooksContent() {
     toast.success("Webhook created — save your signing secret now");
   }
 
-  async function handleDelete(webhook: WebhookResponseDto) {
-    if (!confirm(`Delete webhook for "${webhook.url}"? This cannot be undone.`)) return;
-    await deleteWebhook(webhook.id);
+  function handleDelete(webhook: WebhookResponseDto) {
+    setDeletingWebhook(webhook);
   }
 
   return (
@@ -406,6 +407,32 @@ function WebhooksContent() {
         open={createDialogOpen}
         onOpenChange={setCreateDialogOpen}
         onCreated={handleCreated}
+      />
+
+      {/* Delete Confirmation Dialog */}
+      <ConfirmDialog
+        isOpen={Boolean(deletingWebhook)}
+        onOpenChange={(open) => {
+          if (!open) setDeletingWebhook(null);
+        }}
+        title="Delete Webhook"
+        description={
+          <span>
+            Are you sure you want to delete the webhook for{" "}
+            <strong className="font-semibold text-foreground">
+              {deletingWebhook?.url}
+            </strong>
+            ? This action cannot be undone.
+          </span>
+        }
+        confirmText="Delete webhook"
+        onConfirm={async () => {
+          if (deletingWebhook) {
+            await deleteWebhook(deletingWebhook.id);
+            setDeletingWebhook(null);
+          }
+        }}
+        isLoading={isDeleting}
       />
     </div>
   );

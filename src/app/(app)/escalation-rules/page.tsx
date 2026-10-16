@@ -23,6 +23,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { EmptyState } from "@/components/states/EmptyState";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ErrorState } from "@/components/states/ErrorState";
 import { useAuthStore } from "@/stores/authStore";
 import { canManageSettings } from "@/lib/permissions";
@@ -388,6 +389,7 @@ function EscalationRulesContent() {
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingRule, setEditingRule] = useState<EscalationRulesControllerFindAll200Item | null>(null);
+  const [deletingRule, setDeletingRule] = useState<EscalationRulesControllerFindAll200Item | null>(null);
 
   const handleOpenCreate = () => {
     setEditingRule(null);
@@ -423,9 +425,8 @@ function EscalationRulesContent() {
     }
   };
 
-  const handleDelete = async (rule: EscalationRulesControllerFindAll200Item) => {
-    if (!confirm(`Delete this escalation rule? This cannot be undone.`)) return;
-    if (rule.id) await deleteRule(rule.id);
+  const handleDelete = (rule: EscalationRulesControllerFindAll200Item) => {
+    setDeletingRule(rule);
   };
 
   const handleToggle = async (rule: EscalationRulesControllerFindAll200Item) => {
@@ -490,6 +491,24 @@ function EscalationRulesContent() {
         rule={editingRule}
         onSubmit={handleSubmit}
         isSubmitting={isSubmitting}
+      />
+
+      {/* Delete Confirmation Dialog */}
+      <ConfirmDialog
+        isOpen={Boolean(deletingRule)}
+        onOpenChange={(open) => {
+          if (!open) setDeletingRule(null);
+        }}
+        title="Delete Escalation Rule"
+        description="Are you sure you want to delete this escalation rule? This cannot be undone."
+        confirmText="Delete rule"
+        onConfirm={async () => {
+          if (deletingRule?.id) {
+            await deleteRule(deletingRule.id);
+            setDeletingRule(null);
+          }
+        }}
+        isLoading={isSubmitting}
       />
     </div>
   );

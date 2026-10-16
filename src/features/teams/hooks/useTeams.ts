@@ -84,7 +84,7 @@ export function useTeams(params?: { siteId?: string; page?: number; pageSize?: n
       updateMutation.mutateAsync({ id, data: dto }),
     isUpdating: updateMutation.isPending,
 
-    deleteTeam: (id: string) => removeMutation.mutate({ id }),
+    deleteTeam: (id: string) => removeMutation.mutateAsync({ id }),
     isDeleting: removeMutation.isPending,
   };
 }

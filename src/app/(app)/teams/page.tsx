@@ -15,6 +15,7 @@ import { ErrorState } from "@/components/states/ErrorState";
 import { EmptyState } from "@/components/states/EmptyState";
 import { useTeams } from "@/features/teams/hooks/useTeams";
 import { TeamForm } from "@/features/teams/components/TeamForm";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { Team } from "@/features/teams/hooks/useTeams";
 import type { CreateTeamDto, UpdateTeamDto } from "@/lib/api/generated/model";
 import { useAuthStore } from "@/stores/authStore";
@@ -34,11 +35,12 @@ function TeamsContent() {
   const { user } = useAuthStore();
   const canManage = canManageSettings({ role: user?.role ?? "viewer" as never });
 
-  const { teams, isLoading, isError, error, refetch, createTeam, isCreating, updateTeam, isUpdating, deleteTeam } =
+  const { teams, isLoading, isError, error, refetch, createTeam, isCreating, updateTeam, isUpdating, deleteTeam, isDeleting } =
     useTeams();
 
   const [createOpen, setCreateOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<Team | null>(null);
+  const [deletingTeam, setDeletingTeam] = useState<Team | null>(null);
   const [search, setSearch] = useState("");
 
   const filtered = useMemo(
@@ -124,7 +126,7 @@ function TeamsContent() {
                 </p>
               </div>
               {canManage && (
-                <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                <div className="flex gap-1 opacity-70 hover:opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
                   <Button
                     variant="ghost"
                     size="icon"
@@ -137,11 +139,9 @@ function TeamsContent() {
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-7 w-7 text-danger hover:text-danger"
+                    className="h-7 w-7 text-danger hover:text-danger cursor-pointer"
                     aria-label={`Delete ${team.name}`}
-                    onClick={() => {
-                      if (confirm(`Delete team "${team.name}"?`)) deleteTeam(team.id);
-                    }}
+                    onClick={() => setDeletingTeam(team)}
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </Button>
@@ -184,6 +184,32 @@ function TeamsContent() {
           />
         </DialogContent>
       </Dialog>
+
+      {/* Delete Confirmation Dialog */}
+      <ConfirmDialog
+        isOpen={Boolean(deletingTeam)}
+        onOpenChange={(open) => {
+          if (!open) setDeletingTeam(null);
+        }}
+        title="Delete Team"
+        description={
+          <span>
+            Are you sure you want to delete{" "}
+            <strong className="font-semibold text-foreground">
+              {deletingTeam?.name}
+            </strong>
+            ? This action cannot be undone.
+          </span>
+        }
+        confirmText="Delete team"
+        onConfirm={async () => {
+          if (deletingTeam) {
+            await deleteTeam(deletingTeam.id);
+            setDeletingTeam(null);
+          }
+        }}
+        isLoading={isDeleting}
+      />
     </div>
   );
 }
