@@ -13,7 +13,7 @@ import { useAuthStore, AuthUser } from "@/stores/authStore";
 import { useSiteStore, Site } from "@/stores/siteStore";
 import { LoginFormValues } from "../types";
 
-const COMPANY_SLUG_KEY = "maintainflow_last_company_slug";
+import { saveKnownWorkspace, COMPANY_SLUG_KEY } from "../utils/workspaceStorage";
 
 export interface LoginResponseData {
   user: {
@@ -98,15 +98,11 @@ export function useLogin() {
     setError(null);
 
     try {
-      const slug =
-        credentials.companySlug?.trim() ||
-        (typeof window !== "undefined"
-          ? localStorage.getItem(COMPANY_SLUG_KEY) ?? undefined
-          : undefined);
+      const slug = credentials.companySlug?.trim() || undefined;
 
       const payload: { email: string; password: string; companySlug?: string } =
         {
-          email: credentials.email,
+          email: credentials.email.trim().toLowerCase(),
           password: credentials.password,
         };
       if (slug) payload.companySlug = slug;
@@ -118,11 +114,14 @@ export function useLogin() {
         throw new Error("Invalid response from authentication server");
       }
 
-      // Remember slug for next login
+      // Remember workspace for future logins
       const returnedSlug = data.company?.slug ?? slug;
       if (returnedSlug && typeof window !== "undefined") {
         try {
-          localStorage.setItem(COMPANY_SLUG_KEY, returnedSlug);
+          saveKnownWorkspace(data.user.email || credentials.email, {
+            slug: returnedSlug,
+            name: data.company?.name || returnedSlug,
+          });
         } catch {
           // ignore storage errors
         }
