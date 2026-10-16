@@ -24,10 +24,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { useUiStore } from "@/stores/uiStore";
 
 export function Topbar() {
   const { activeSiteId, sites, setActiveSiteId } = useSiteStore();
   const { user, logout } = useAuthStore();
+  const { toggleShortcutsModal } = useUiStore();
 
   const safeSites = unwrapArray<Site>(sites);
   const activeSite = safeSites.find((s) => s.id === activeSiteId) || {
@@ -79,6 +81,15 @@ export function Topbar() {
         <GlobalSearch />
         <ThemeToggle />
         <NotificationBell />
+        <button
+          type="button"
+          onClick={toggleShortcutsModal}
+          className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer text-xs font-semibold select-none shadow-xs"
+          title="Keyboard shortcuts (?)"
+          aria-label="Keyboard shortcuts"
+        >
+          ?
+        </button>
 
         <div className="h-4 w-px bg-border/80 mx-1" aria-hidden="true" />
 

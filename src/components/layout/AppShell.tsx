@@ -11,6 +11,7 @@ import { usePathname } from "next/navigation";
 import { motion, useReducedMotion } from "motion/react";
 import { Sidebar } from "./Sidebar";
 import { Topbar } from "./Topbar";
+import { KeyboardShortcutsDialog } from "./KeyboardShortcutsDialog";
 import { getSectionForPath } from "./navConfig";
 
 export interface AppShellProps {
@@ -38,6 +39,7 @@ export function AppShell({ children }: AppShellProps) {
           {children}
         </motion.main>
       </div>
+      <KeyboardShortcutsDialog />
     </div>
   );
 }
