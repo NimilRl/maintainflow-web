@@ -48,24 +48,41 @@ export interface LoginResponseData {
 }
 
 /** Derive the most permissive role from siteAccess for the active site. */
-function deriveRole(
-  siteAccess: LoginResponseData["user"]["siteAccess"]
+export function deriveRole(
+  siteAccess?: LoginResponseData["user"]["siteAccess"]
 ): AuthUser["role"] {
-  if (!siteAccess?.length) return "technician";
-  const roleOrder: AuthUser["role"][] = [
-    "owner",
-    "admin",
-    "manager",
-    "operator",
-    "technician",
-    "requester",
-  ];
-  const slugs = siteAccess
-    .map((sa) => (sa.role?.slug ?? sa.roleName ?? "").toLowerCase())
-    .filter(Boolean);
-  for (const r of roleOrder) {
-    if (slugs.some((s) => s.includes(r!))) return r;
+  if (!siteAccess || !siteAccess.length) return "technician";
+
+  const tokens = siteAccess.flatMap((sa) => {
+    const list: string[] = [];
+    if (sa.roleId) list.push(sa.roleId.toLowerCase());
+    if (sa.role?.slug) list.push(sa.role.slug.toLowerCase());
+    if (sa.role?.name) list.push(sa.role.name.toLowerCase());
+    if (sa.roleName) list.push(sa.roleName.toLowerCase());
+    return list;
+  });
+
+  // Organization creators receive system-role-admin from backend; maintain "owner" role in client
+  if (tokens.some((t) => t.includes("owner") || t === "system-role-admin" || t.includes("admin"))) {
+    return "owner";
   }
+
+  if (tokens.some((t) => t.includes("manager"))) {
+    return "manager";
+  }
+
+  if (tokens.some((t) => t.includes("operator") || t.includes("viewer"))) {
+    return "operator";
+  }
+
+  if (tokens.some((t) => t.includes("technician") || t.includes("tech"))) {
+    return "technician";
+  }
+
+  if (tokens.some((t) => t.includes("requester"))) {
+    return "requester";
+  }
+
   return "technician";
 }
 
