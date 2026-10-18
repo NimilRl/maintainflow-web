@@ -26,8 +26,10 @@ import { unwrapArray, unwrapData } from "@/lib/api/unwrap";
 import type { WorkOrderSummary } from "@/features/work-orders/types";
 import type { KpiSummaryResponseDto } from "@/lib/api/generated/model";
 import { todayKey, todayQueryOptions } from "../todayQuery";
-import { byDueAsc, isDueToday, isOpenStatus, isOverdue } from "../todayRules";
-import { TODAY_CAP, type SiteDayBounds, type TodayCount, type TodayWorkOrder } from "../types";
+import { byDueAsc, deriveTodayCounts, isDueToday, isOpenStatus, isOverdue } from "../todayRules";
+import { TODAY_CAP, type SiteDayBounds, type TodayWorkOrder } from "../types";
+
+
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -150,31 +152,23 @@ export function useTodayWorkOrders({ siteId, role, assigneeId, bounds, enabled =
     // "complete" is true when we have all rows in hand — used only for due-today (no server filter).
     const complete = total !== null ? total <= rows.length : rows.length < TODAY_CAP;
 
+    // Row arrays for display (the tile counts come from deriveTodayCounts below).
     const open = rows.filter((wo) => isOpenStatus(wo.status));
     const overdue = open.filter((wo) => isOverdue(wo, bounds)).sort(byDueAsc);
     const dueToday = open.filter((wo) => isDueToday(wo, bounds)).sort(byDueAsc);
 
-    // --- Exact counts from server ---
-    const overdueCount: TodayCount =
-      overdueTotal !== null
-        ? { kind: "exact", value: overdueTotal }
-        : complete
-          ? { kind: "exact", value: overdue.length }
-          : { kind: "capped", cap: TODAY_CAP };
-
-    // Open count: use analytics/kpis for full view; for "my work" count from local rows.
     const openKpi = openQuery.data ?? null;
-    const openCount: TodayCount =
-      openKpi !== null && !assigneeId
-        ? { kind: "exact", value: openKpi }
-        : complete
-          ? { kind: "exact", value: open.length }
-          : { kind: "capped", cap: TODAY_CAP };
 
-    // Due today: exact once we have all rows (both pages fetched when needed).
-    const dueTodayCount: TodayCount = complete
-      ? { kind: "exact", value: dueToday.length }
-      : { kind: "capped", cap: TODAY_CAP };
+    // Delegate all headline count logic to the exported pure function so tests
+    // exercise the same code path as the live hook.
+    const { openCount, overdueCount, dueTodayCount } = deriveTodayCounts(
+      rows,
+      total,
+      overdueTotal,
+      openKpi,
+      bounds,
+      assigneeId
+    );
 
     return {
       complete,
@@ -186,6 +180,7 @@ export function useTodayWorkOrders({ siteId, role, assigneeId, bounds, enabled =
       dueToday,
     };
   }, [query.data, openQuery.data, bounds, assigneeId]);
+
 
   return {
     ...derived,

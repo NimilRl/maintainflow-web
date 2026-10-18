@@ -81,3 +81,64 @@ export function formatCount(count: TodayCount): string {
 export function byDueAsc(a: TodayWorkOrder, b: TodayWorkOrder): number {
   return new Date(a.dueDate ?? 0).getTime() - new Date(b.dueDate ?? 0).getTime();
 }
+
+// ---------------------------------------------------------------------------
+// deriveTodayCounts — single source of truth for the three headline tile values.
+// Extracted from useTodayWorkOrders so the test file can import and exercise
+// the REAL logic rather than a local copy.
+// ---------------------------------------------------------------------------
+
+export interface DerivedTodayCounts {
+  openCount: TodayCount;
+  overdueCount: TodayCount;
+  dueTodayCount: TodayCount;
+}
+
+/**
+ * Derives the three headline counts shown on the Today page.
+ *
+ * @param rows        All work-order rows in hand (page 1 + page 2 if fetched).
+ * @param total       meta.total from the primary /work-orders call (null if unavailable).
+ * @param overdueTotal meta.total from GET /work-orders?overdue=true (exact, or null).
+ * @param openKpi     activeOpenWorkOrders from GET /analytics/kpis (exact, or null).
+ * @param bounds      Site-zone day boundaries (startOfToday, startOfTomorrow).
+ * @param assigneeId  Set for the technician "My work" view; omit for the full fleet view.
+ */
+export function deriveTodayCounts(
+  rows: TodayWorkOrder[],
+  total: number | null,
+  overdueTotal: number | null,
+  openKpi: number | null,
+  bounds: SiteDayBounds,
+  assigneeId?: string
+): DerivedTodayCounts {
+  // "complete" = we have every row in hand; needed only for due-today (no server filter exists).
+  const complete = total !== null ? total <= rows.length : rows.length < TODAY_CAP;
+
+  const open = rows.filter((wo) => isOpenStatus(wo.status));
+  const overdue = open.filter((wo) => isOverdue(wo, bounds));
+  const dueToday = open.filter((wo) => isDueToday(wo, bounds));
+
+  // Overdue: prefer server count; fall back to client count when all rows are in hand.
+  const overdueCount: TodayCount =
+    overdueTotal !== null
+      ? { kind: "exact", value: overdueTotal }
+      : complete
+        ? { kind: "exact", value: overdue.length }
+        : { kind: "capped", cap: TODAY_CAP };
+
+  // Open: prefer analytics/kpis for full view; for "my work" count from local rows.
+  const openCount: TodayCount =
+    openKpi !== null && !assigneeId
+      ? { kind: "exact", value: openKpi }
+      : complete
+        ? { kind: "exact", value: open.length }
+        : { kind: "capped", cap: TODAY_CAP };
+
+  // Due today: exact once we have all rows (both pages fetched when needed).
+  const dueTodayCount: TodayCount = complete
+    ? { kind: "exact", value: dueToday.length }
+    : { kind: "capped", cap: TODAY_CAP };
+
+  return { openCount, overdueCount, dueTodayCount };
+}

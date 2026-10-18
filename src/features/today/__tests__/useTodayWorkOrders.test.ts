@@ -2,74 +2,20 @@
  * @file useTodayWorkOrders.test.ts
  * @description Tests for FIX-TODAY-1: Today page counts must NOT show "100+" when
  * meta.total > pageSize but the server provides exact counts via overdue filter or
- * analytics/kpis. Tests verify the old (broken) logic fails and the new logic passes.
+ * analytics/kpis. Tests import and exercise the real `deriveTodayCounts` function
+ * from todayRules.ts (not a local copy), ensuring the hook and the tests share the
+ * same logic.  FIX-CAP-2-A: old local helper copies (oldHookCounts / newHookCounts)
+ * removed; replaced with direct calls to deriveTodayCounts.
  */
 import { describe, it, expect } from "vitest";
-import { boundsForSiteDate } from "@/features/today/todayRules";
-import type { TodayCount, TodayWorkOrder } from "@/features/today/types";
+import {
+  boundsForSiteDate,
+  deriveTodayCounts,
+  isOpenStatus,
+} from "@/features/today/todayRules";
+import type { TodayWorkOrder } from "@/features/today/types";
 import type { SiteDayBounds } from "@/features/today/types";
-import { isOverdue, isDueToday, isOpenStatus } from "@/features/today/todayRules";
 import { TODAY_CAP } from "@/features/today/types";
-
-// ---------------------------------------------------------------------------
-// Helpers that mirror the old hook logic (should FAIL the assertions)
-// ---------------------------------------------------------------------------
-
-function oldHookCounts(
-  rows: TodayWorkOrder[],
-  total: number | null,
-  bounds: SiteDayBounds
-): { openCount: TodayCount; overdueCount: TodayCount; dueTodayCount: TodayCount } {
-  const complete = total !== null ? total <= rows.length : rows.length < TODAY_CAP;
-  const open = rows.filter((wo) => isOpenStatus(wo.status));
-  const overdue = open.filter((wo) => isOverdue(wo, bounds));
-  const dueToday = open.filter((wo) => isDueToday(wo, bounds));
-  const honest = (v: number): TodayCount =>
-    complete ? { kind: "exact", value: v } : { kind: "capped", cap: TODAY_CAP };
-  return {
-    openCount: honest(open.length),
-    overdueCount: honest(overdue.length),
-    dueTodayCount: honest(dueToday.length),
-  };
-}
-
-// ---------------------------------------------------------------------------
-// Helpers that mirror the NEW hook logic (should PASS the assertions)
-// ---------------------------------------------------------------------------
-
-function newHookCounts(
-  rows: TodayWorkOrder[],
-  total: number | null,
-  overdueTotal: number | null,
-  openKpi: number | null,
-  bounds: SiteDayBounds,
-  assigneeId?: string
-): { openCount: TodayCount; overdueCount: TodayCount; dueTodayCount: TodayCount } {
-  const complete = total !== null ? total <= rows.length : rows.length < TODAY_CAP;
-  const open = rows.filter((wo) => isOpenStatus(wo.status));
-  const overdue = open.filter((wo) => isOverdue(wo, bounds));
-  const dueToday = open.filter((wo) => isDueToday(wo, bounds));
-
-  const overdueCount: TodayCount =
-    overdueTotal !== null
-      ? { kind: "exact", value: overdueTotal }
-      : complete
-        ? { kind: "exact", value: overdue.length }
-        : { kind: "capped", cap: TODAY_CAP };
-
-  const openCount: TodayCount =
-    openKpi !== null && !assigneeId
-      ? { kind: "exact", value: openKpi }
-      : complete
-        ? { kind: "exact", value: open.length }
-        : { kind: "capped", cap: TODAY_CAP };
-
-  const dueTodayCount: TodayCount = complete
-    ? { kind: "exact", value: dueToday.length }
-    : { kind: "capped", cap: TODAY_CAP };
-
-  return { openCount, overdueCount, dueTodayCount };
-}
 
 // ---------------------------------------------------------------------------
 // Fixtures
@@ -77,7 +23,7 @@ function newHookCounts(
 
 const SITE_ZONE = "America/Detroit";
 // 2026-10-18 in Detroit (UTC-4): startOfToday = 2026-10-18T04:00:00Z
-const BOUNDS = boundsForSiteDate("2026-10-18", SITE_ZONE);
+const BOUNDS: SiteDayBounds = boundsForSiteDate("2026-10-18", SITE_ZONE);
 
 /** Factory: create a minimal TodayWorkOrder */
 function makeWO(
@@ -120,42 +66,44 @@ const OVERDUE_ROWS = Array.from({ length: 34 }, (_, i) =>
 // ---------------------------------------------------------------------------
 
 const PAGE1_ROWS = [
-  ...OVERDUE_ROWS, // 34 overdue open
+  ...OVERDUE_ROWS,              // 34 overdue open
   ...DUE_TODAY_ROWS.slice(0, 12), // 12 due today (dt13 is on page 2)
-  ...makeOpenRows(54, 200), // 54 open no-due-date
+  ...makeOpenRows(54, 200),     // 54 open no-due-date
 ]; // = 100 rows
 
 const ALL_ROWS = [
   ...PAGE1_ROWS,
-  DUE_TODAY_ROWS[12], // dt13 — but its dueDate 04:00Z exactly = NOT in Detroit today window
+  DUE_TODAY_ROWS[12], // dt13 — dueDate "2026-10-19T00:00:00.000Z" = Detroit Oct 18 8pm = still within today
   ...makeOpenRows(18, 300), // 18 more open
 ]; // = 119 rows
 
 // Server-reported values:
 const SERVER_TOTAL = 119;
 const SERVER_OVERDUE_TOTAL = 43; // matches live API (includes overdue rows beyond page 1 cap)
-const SERVER_OPEN_KPI = 90; // from /analytics/kpis.activeOpenWorkOrders
+const SERVER_OPEN_KPI = 90;      // from /analytics/kpis.activeOpenWorkOrders
 
 describe("FIX-TODAY-1: Today page counts with total > pageSize", () => {
-  describe("OLD hook logic — must produce 100+ (verifying the bug exists)", () => {
-    const counts = oldHookCounts(PAGE1_ROWS, SERVER_TOTAL, BOUNDS);
+  describe("OLD behavior reproduced via deriveTodayCounts — must show 100+ (verifying the bug)", () => {
+    // Simulate old behavior: overdueTotal=null, openKpi=null, only page 1 rows.
+    // With 100 rows and total=119: complete = false → all three counts are capped.
+    const counts = deriveTodayCounts(PAGE1_ROWS, SERVER_TOTAL, null, null, BOUNDS);
 
-    it("overdueCount is capped (bug: shows 100+ instead of true number)", () => {
+    it("overdueCount is capped (old bug: 100+ instead of true number)", () => {
       expect(counts.overdueCount.kind).toBe("capped");
     });
 
-    it("openCount is capped (bug: shows 100+ instead of 90)", () => {
+    it("openCount is capped (old bug: 100+ instead of 90)", () => {
       expect(counts.openCount.kind).toBe("capped");
     });
 
-    it("dueTodayCount is capped (bug: shows 100+ instead of true count)", () => {
+    it("dueTodayCount is capped (old bug: 100+ instead of true count)", () => {
       expect(counts.dueTodayCount.kind).toBe("capped");
     });
   });
 
   describe("NEW hook logic — exact counts from server-side sources", () => {
-    // Simulate: page1 + page2 fetched (all 119 rows), overdueTotal from server, openKpi from analytics
-    const counts = newHookCounts(ALL_ROWS, SERVER_TOTAL, SERVER_OVERDUE_TOTAL, SERVER_OPEN_KPI, BOUNDS);
+    // Simulate: page1 + page2 fetched (all 119 rows), overdueTotal from server, openKpi from analytics.
+    const counts = deriveTodayCounts(ALL_ROWS, SERVER_TOTAL, SERVER_OVERDUE_TOTAL, SERVER_OPEN_KPI, BOUNDS);
 
     it("overdueCount is exact from server overdue filter (meta.total = 43)", () => {
       expect(counts.overdueCount).toEqual({ kind: "exact", value: 43 });
@@ -175,23 +123,23 @@ describe("FIX-TODAY-1: Today page counts with total > pageSize", () => {
 
   describe("NEW hook logic — fallback when server sources unavailable", () => {
     it("overdueCount falls back to client count when overdueTotal is null but complete", () => {
-      // If the overdue filter fails but we have all rows
-      const counts = newHookCounts(ALL_ROWS, SERVER_TOTAL, null, SERVER_OPEN_KPI, BOUNDS);
-      // complete = true (119 rows fetched); client overdue from all rows
+      // If the overdue filter fails but we have all rows.
+      const counts = deriveTodayCounts(ALL_ROWS, SERVER_TOTAL, null, SERVER_OPEN_KPI, BOUNDS);
+      // complete = true (119 rows fetched); client overdue from all rows.
       expect(counts.overdueCount.kind).toBe("exact");
     });
 
     it("overdueCount falls back to capped when overdueTotal null and not complete", () => {
-      const counts = newHookCounts(PAGE1_ROWS, SERVER_TOTAL, null, SERVER_OPEN_KPI, BOUNDS);
-      // complete = false (100 of 119)
+      const counts = deriveTodayCounts(PAGE1_ROWS, SERVER_TOTAL, null, SERVER_OPEN_KPI, BOUNDS);
+      // complete = false (100 of 119).
       expect(counts.overdueCount).toEqual({ kind: "capped", cap: TODAY_CAP });
     });
 
     it("openCount falls back to client count for technician (assigneeId set)", () => {
-      // Technician view: openKpi is fleet-wide, not used; use local rows
-      const counts = newHookCounts(ALL_ROWS, SERVER_TOTAL, SERVER_OVERDUE_TOTAL, SERVER_OPEN_KPI, BOUNDS, "tech-1");
+      // Technician view: openKpi is fleet-wide, not used; use local rows.
+      const counts = deriveTodayCounts(ALL_ROWS, SERVER_TOTAL, SERVER_OVERDUE_TOTAL, SERVER_OPEN_KPI, BOUNDS, "tech-1");
       expect(counts.openCount.kind).toBe("exact");
-      // Local row count (open statuses)
+      // Local row count (open statuses).
       const localOpen = ALL_ROWS.filter((wo) => isOpenStatus(wo.status)).length;
       expect(counts.openCount).toEqual({ kind: "exact", value: localOpen });
     });
@@ -200,8 +148,8 @@ describe("FIX-TODAY-1: Today page counts with total > pageSize", () => {
   describe("Edge case: total exactly equals pageSize (100)", () => {
     it("all three counts are exact without server filters", () => {
       const rows100 = makeOpenRows(100);
-      const counts = oldHookCounts(rows100, 100, BOUNDS);
-      // complete = true (100 <= 100)
+      // overdueTotal=null, openKpi=null; complete = true (100 <= 100)
+      const counts = deriveTodayCounts(rows100, 100, null, null, BOUNDS);
       expect(counts.overdueCount.kind).toBe("exact");
       expect(counts.openCount.kind).toBe("exact");
       expect(counts.dueTodayCount.kind).toBe("exact");
@@ -211,14 +159,14 @@ describe("FIX-TODAY-1: Today page counts with total > pageSize", () => {
   describe("Edge case: total is null (endpoint returned no meta)", () => {
     it("treats < 100 rows as complete", () => {
       const fewRows = makeOpenRows(50);
-      const counts = oldHookCounts(fewRows, null, BOUNDS);
+      const counts = deriveTodayCounts(fewRows, null, null, null, BOUNDS);
       expect(counts.overdueCount.kind).toBe("exact");
     });
 
     it("treats exactly 100 rows with null total as capped", () => {
       const rows100 = makeOpenRows(100);
-      const counts = oldHookCounts(rows100, null, BOUNDS);
-      // rows.length < TODAY_CAP is false (100 < 100 = false), so complete = false
+      // rows.length < TODAY_CAP is false (100 < 100 = false), so complete = false.
+      const counts = deriveTodayCounts(rows100, null, null, null, BOUNDS);
       expect(counts.overdueCount.kind).toBe("capped");
     });
   });
