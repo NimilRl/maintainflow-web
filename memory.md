@@ -2572,5 +2572,35 @@ NEEDS HUMAN CONFIRMATION. STOP.
 - `npx next build --webpack` -> exit 0.
 - Read-only Playwright verification (`.scratch/audit/verify-reporting-readonly.mjs`) -> 8/8 `/analytics/*` calls returned HTTP 200, 0 console errors, screenshot `.scratch/audit/reporting-restored.png`.
 
+---
+
+## [2026-10-18] Session 44 — Today page count fix (FIX-TODAY-1) [agent: Antigravity]
+
+### ✅ DONE
+- Root cause: `useTodayWorkOrders` fetched `pageSize=100`; when `meta.total=119 > 100`, `complete=false` and `honestCount()` returned `{kind:"capped"}` for ALL three tiles → "100+" everywhere.
+- Fix (`src/features/today/hooks/useTodayWorkOrders.ts`, commit 4324861):
+  - **overdueCount**: `GET /work-orders?overdue=true&pageSize=1` → `meta.total` (exact, 43).
+  - **openCount**: `GET /analytics/kpis` → `activeOpenWorkOrders` (exact, 90; full view only).
+  - **dueTodayCount**: fetch page 2 when `total > 100`; with all rows in hand `complete=true` → exact (13).
+- Added 12 vitest tests (`src/features/today/__tests__/useTodayWorkOrders.test.ts`): old-logic tests verify the bug (3 capped); new-logic tests verify all exact counts.
+
+### 🧩 DECISIONS
+- "Planned in next 7 days" counts PM **runs** (from `/preventive-maintenance/upcoming`), not WOs. Currently returns 0 (no PM plans scheduled).
+- WO-0306 does not exist in the DB (gap in WO numbering; WO-0305 and WO-0307 exist).
+- Server supports `overdue=true` filter (returns `meta.total=43`). No `dueDateBefore` / multi-status filter exists.
+- Technician "my work" view: openKpi skipped (fleet-wide); uses local rows instead.
+
+### 🧪 STATE (evidence)
+- `pnpm tsc --noEmit` → exit 0.
+- `pnpm lint` → exit 0 (0 errors, 7 pre-existing React Compiler warnings).
+- `pnpm vitest run` → 26 test files, 123 tests passed, exit 0.
+- `pnpm build` → exit 0.
+- Playwright: Today page now shows **43 overdue / 13 due today / 90 Open work orders** (all exact). Screenshot `.scratch/fix-today-1/today-after-fix.png`.
+- Live API confirmed: `/work-orders?overdue=true` meta.total=43; `/analytics/kpis` activeOpenWorkOrders=90; all-pages client compute due-today=13.
+
+### ⚠️ KNOWN ISSUE
+- verify-copy flags 'Back to Work Orders' on WO detail (open, carried from HYGIENE-1).
+- "Needs attention" group counts (21 late 4+ days, 13 late 1–3 days, 9 late today) come from the display rows (pages 1+2), so they ARE accurate now that both pages are fetched.
+
 ▶ RESUME HERE
 
