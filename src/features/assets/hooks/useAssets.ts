@@ -54,10 +54,15 @@ export interface UpdateAssetInput {
   purchaseCost?: number;
 }
 
-export function useAssets() {
+export function useAssets(params?: {
+  search?: string;
+  page?: number;
+  pageSize?: number;
+}) {
   const queryClient = useQueryClient();
 
-  const query = useAssetsControllerFindAll();
+  const query = useAssetsControllerFindAll(params ?? {});
+
 
   const createMutation = useAssetsControllerCreate();
   const updateMutation = useAssetsControllerUpdate();

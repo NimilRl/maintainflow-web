@@ -6,13 +6,19 @@
  *
  * Session 35: Added AssetDetailDrawer with real status-change action and history panel.
  * Status enum updated to match live backend: online | offline_planned | offline_unplanned | decommissioned.
+ *
+ * FIX-CAP-2-B: Added server-side pagination via URL search params (page, pageSize).
+ * Search is server-side (API supports the `search` param). Status/criticality remain
+ * client-side because the API does not expose those as query params.
  */
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useCallback, useEffect } from "react";
+import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { Plus, Boxes, FilterX, List, GitBranch } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FilterBar, FilterConfig } from "@/components/shared/FilterBar";
+import { Pagination } from "@/components/shared/Pagination";
 import { AssetsTable } from "@/features/assets/components/AssetsTable";
 import { AssetDialog } from "@/features/assets/components/AssetDialog";
 import { AssetDetailDrawer } from "@/features/assets/components/AssetDetailDrawer";
@@ -25,8 +31,65 @@ import { ErrorState } from "@/components/states/ErrorState";
 import type { Asset, AssetFormValues } from "@/features/assets/types";
 
 export default function AssetsPage() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  // ─── URL search params ────────────────────────────────────
+  const page = Math.max(1, Number(searchParams.get("page")) || 1);
+  const pageSize = Math.max(5, Number(searchParams.get("pageSize")) || 25);
+  const urlSearch = searchParams.get("search") || "";
+
+  // Local search state synced with URL (avoids stale closure on back-nav)
+  const [prevUrlSearch, setPrevUrlSearch] = useState(urlSearch);
+  const [searchInput, setSearchInput] = useState(urlSearch);
+  if (prevUrlSearch !== urlSearch) {
+    setPrevUrlSearch(urlSearch);
+    setSearchInput(urlSearch);
+  }
+
+  // Client-side only filters (API has no query params for these)
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [criticalityFilter, setCriticalityFilter] = useState("all");
+
+  const updateQueryParams = useCallback(
+    (updates: Record<string, string | number | null | undefined>) => {
+      const current = new URLSearchParams(searchParams.toString());
+      Object.entries(updates).forEach(([key, val]) => {
+        if (
+          val === null ||
+          val === undefined ||
+          val === "" ||
+          val === "all" ||
+          (key === "page" && val === 1) ||
+          (key === "pageSize" && val === 25)
+        ) {
+          current.delete(key);
+        } else {
+          current.set(key, String(val));
+        }
+      });
+      const queryString = current.toString();
+      const targetUrl = queryString ? `${pathname}?${queryString}` : pathname;
+      router.push(targetUrl, { scroll: false });
+    },
+    [router, pathname, searchParams]
+  );
+
+  // Debounce search → URL (300ms)
+  useEffect(() => {
+    const id = setTimeout(() => {
+      if (searchInput !== urlSearch) {
+        updateQueryParams({ search: searchInput.trim() || null, page: 1 });
+      }
+    }, 300);
+    return () => clearTimeout(id);
+  }, [searchInput, urlSearch, updateQueryParams]);
+
+
   const {
     assets,
+    meta,
     isLoading: isAssetsLoading,
     isError,
     error,
@@ -35,15 +98,10 @@ export default function AssetsPage() {
     isCreating,
     updateAsset,
     isUpdating,
-  } = useAssets();
+  } = useAssets({ search: urlSearch || undefined, page, pageSize });
 
   const { categories } = useCategories();
   const { locations } = useLocations();
-
-  // Search and filter states
-  const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
-  const [criticalityFilter, setCriticalityFilter] = useState("all");
 
   // Asset edit dialog state
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -53,51 +111,14 @@ export default function AssetsPage() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [selectedAsset, setSelectedAsset] = useState<Asset | null>(null);
 
-  // Filter assets by search query, status, and criticality
+  // Client-side filter for status/criticality (API has no query params for these)
   const filteredAssets = useMemo(() => {
     return assets.filter((asset) => {
-      // Status filter — real backend values
-      if (statusFilter !== "all" && asset.status !== statusFilter) {
-        return false;
-      }
-
-      // Criticality filter
-      if (
-        criticalityFilter !== "all" &&
-        asset.criticality !== criticalityFilter
-      ) {
-        return false;
-      }
-
-      // Search query
-      if (searchQuery.trim().length > 0) {
-        const q = searchQuery.toLowerCase().trim();
-        const matchesName = asset.name.toLowerCase().includes(q);
-        const matchesTag = asset.assetTag.toLowerCase().includes(q);
-        const matchesCategory =
-          asset.category && asset.category.toLowerCase().includes(q);
-        const matchesLocation =
-          asset.location?.name &&
-          asset.location.name.toLowerCase().includes(q);
-        const matchesManufacturer =
-          asset.manufacturer &&
-          asset.manufacturer.toLowerCase().includes(q);
-        const matchesModel =
-          asset.model && asset.model.toLowerCase().includes(q);
-
-        return (
-          matchesName ||
-          matchesTag ||
-          matchesCategory ||
-          matchesLocation ||
-          matchesManufacturer ||
-          matchesModel
-        );
-      }
-
+      if (statusFilter !== "all" && asset.status !== statusFilter) return false;
+      if (criticalityFilter !== "all" && asset.criticality !== criticalityFilter) return false;
       return true;
     });
-  }, [assets, searchQuery, statusFilter, criticalityFilter]);
+  }, [assets, statusFilter, criticalityFilter]);
 
   const handleOpenCreate = () => {
     setEditingAsset(null);
@@ -162,14 +183,14 @@ export default function AssetsPage() {
 
   const [viewMode, setViewMode] = useState<"list" | "hierarchy">("list");
 
-  const hasActiveFilters = Boolean(
-    searchQuery.trim() || statusFilter !== "all" || criticalityFilter !== "all"
-  );
+  const hasClientFilter = statusFilter !== "all" || criticalityFilter !== "all";
+  const hasActiveFilters = Boolean(searchInput.trim() || hasClientFilter);
 
   const handleResetFilters = () => {
-    setSearchQuery("");
+    setSearchInput("");
     setStatusFilter("all");
     setCriticalityFilter("all");
+    updateQueryParams({ search: null, page: 1 });
   };
 
   // Status filter options — must match real backend enum values
@@ -258,8 +279,8 @@ export default function AssetsPage() {
 
       {/* Filter Bar */}
       <FilterBar
-        searchValue={searchQuery}
-        onSearchChange={setSearchQuery}
+        searchValue={searchInput}
+        onSearchChange={setSearchInput}
         searchPlaceholder="Search by name, tag, model, or manufacturer..."
         filters={filters}
         hasActiveFilters={hasActiveFilters}
@@ -281,14 +302,24 @@ export default function AssetsPage() {
             }
             onRetry={() => refetch()}
           />
-        ) : !isAssetsLoading && assets.length === 0 ? (
-          <EmptyState
-            icon={Boxes}
-            title="No assets registered"
-            description="Register machines, HVAC units, and equipment to track preventive maintenance schedules and downtime."
-            actionLabel="New asset"
-            onAction={handleOpenCreate}
-          />
+        ) : !isAssetsLoading && assets.length === 0 && !hasClientFilter ? (
+          urlSearch ? (
+            <EmptyState
+              icon={FilterX}
+              title="No matching assets"
+              description="No equipment matches your search. Try adjusting or clearing your search."
+              actionLabel="Clear search"
+              onAction={handleResetFilters}
+            />
+          ) : (
+            <EmptyState
+              icon={Boxes}
+              title="No assets registered"
+              description="Register machines, HVAC units, and equipment to track preventive maintenance schedules and downtime."
+              actionLabel="New asset"
+              onAction={handleOpenCreate}
+            />
+          )
         ) : !isAssetsLoading && filteredAssets.length === 0 ? (
           <EmptyState
             icon={FilterX}
@@ -298,12 +329,23 @@ export default function AssetsPage() {
             onAction={handleResetFilters}
           />
         ) : (
-          <AssetsTable
-            assets={filteredAssets}
-            isLoading={isAssetsLoading}
-            onEdit={handleOpenEdit}
-            onRowClick={handleRowClick}
-          />
+          <>
+            <AssetsTable
+              assets={filteredAssets}
+              isLoading={isAssetsLoading}
+              onEdit={handleOpenEdit}
+              onRowClick={handleRowClick}
+            />
+            {meta.total > 0 && (
+              <Pagination
+                total={meta.total}
+                page={meta.page}
+                pageSize={meta.pageSize}
+                onPageChange={(p) => updateQueryParams({ page: p })}
+                onPageSizeChange={(ps) => updateQueryParams({ pageSize: ps, page: 1 })}
+              />
+            )}
+          </>
         )
       )}
 

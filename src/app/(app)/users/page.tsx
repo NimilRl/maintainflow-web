@@ -3,13 +3,18 @@
  * @description Teams & Users page displaying teammates list, role badges, facility assignments,
  * and user invitation modal with real API integration.
  * Adheres to rules.md: 4 states, design tokens, sentence case, zero 'any'.
+ *
+ * FIX-CAP-2-B: Added server-side pagination via URL search params (page, pageSize).
+ * Search is server-side (useUsers already accepts a `search` param forwarded to the API).
  */
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useCallback, useEffect } from "react";
+import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { UserPlus, Users as UsersIcon, FilterX, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FilterBar } from "@/components/shared/FilterBar";
+import { Pagination } from "@/components/shared/Pagination";
 import { UsersTable } from "@/features/users/components/UsersTable";
 import { InviteUserDialog } from "@/features/users/components/InviteUserDialog";
 import { useUsers } from "@/features/users/hooks/useUsers";
@@ -19,13 +24,63 @@ import { useSiteStore } from "@/stores/siteStore";
 import type { InviteUserFormValues } from "@/features/users/types";
 
 export default function UsersPage() {
-  const [searchQuery, setSearchQuery] = useState("");
-  const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
 
+  // ─── URL search params ────────────────────────────────────
+  const page = Math.max(1, Number(searchParams.get("page")) || 1);
+  const pageSize = Math.max(5, Number(searchParams.get("pageSize")) || 25);
+  const urlSearch = searchParams.get("search") || "";
+
+  // Local search state synced with URL
+  const [prevUrlSearch, setPrevUrlSearch] = useState(urlSearch);
+  const [searchInput, setSearchInput] = useState(urlSearch);
+  if (prevUrlSearch !== urlSearch) {
+    setPrevUrlSearch(urlSearch);
+    setSearchInput(urlSearch);
+  }
+
+  const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
   const activeSiteId = useSiteStore((state) => state.activeSiteId);
+
+  const updateQueryParams = useCallback(
+    (updates: Record<string, string | number | null | undefined>) => {
+      const current = new URLSearchParams(searchParams.toString());
+      Object.entries(updates).forEach(([key, val]) => {
+        if (
+          val === null ||
+          val === undefined ||
+          val === "" ||
+          (key === "page" && val === 1) ||
+          (key === "pageSize" && val === 25)
+        ) {
+          current.delete(key);
+        } else {
+          current.set(key, String(val));
+        }
+      });
+      const queryString = current.toString();
+      const targetUrl = queryString ? `${pathname}?${queryString}` : pathname;
+      router.push(targetUrl, { scroll: false });
+    },
+    [router, pathname, searchParams]
+  );
+
+  // Debounce search → URL (300ms)
+  useEffect(() => {
+    const id = setTimeout(() => {
+      if (searchInput !== urlSearch) {
+        updateQueryParams({ search: searchInput.trim() || null, page: 1 });
+      }
+    }, 300);
+    return () => clearTimeout(id);
+  }, [searchInput, urlSearch, updateQueryParams]);
+
 
   const {
     users,
+    total,
     roles,
     sites,
     isLoading,
@@ -34,32 +89,15 @@ export default function UsersPage() {
     refetch,
     inviteUser,
     isInviting,
-  } = useUsers();
-
-  // Filter users by search query (name, email, role, facility)
-  const filteredUsers = useMemo(() => {
-    if (!searchQuery.trim()) return users;
-    const q = searchQuery.toLowerCase().trim();
-    return users.filter((user) => {
-      const fullName = `${user.firstName || ""} ${user.lastName || ""}`.toLowerCase();
-      const email = (user.email || "").toLowerCase();
-      const role = (user.siteAccess?.[0]?.role?.name || user.siteAccess?.[0]?.roleId || "").toLowerCase();
-      const site = (user.siteAccess?.[0]?.site?.name || "").toLowerCase();
-      return (
-        fullName.includes(q) ||
-        email.includes(q) ||
-        role.includes(q) ||
-        site.includes(q)
-      );
-    });
-  }, [users, searchQuery]);
+  } = useUsers({ search: urlSearch || undefined, page, pageSize });
 
   const handleInviteSubmit = async (values: InviteUserFormValues) => {
     await inviteUser(values);
     setInviteDialogOpen(false);
   };
 
-  const hasSearch = searchQuery.trim().length > 0;
+
+  const hasSearch = searchInput.trim().length > 0;
 
   return (
     <div className="space-y-4 max-w-7xl mx-auto">
@@ -103,11 +141,14 @@ export default function UsersPage() {
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
         <div className="flex-1">
           <FilterBar
-            searchValue={searchQuery}
-            onSearchChange={setSearchQuery}
+            searchValue={searchInput}
+            onSearchChange={setSearchInput}
             searchPlaceholder="Search teammates by name, email, role, or facility..."
             hasActiveFilters={hasSearch}
-            onResetAll={() => setSearchQuery("")}
+            onResetAll={() => {
+              setSearchInput("");
+              updateQueryParams({ search: null, page: 1 });
+            }}
           />
         </div>
       </div>
@@ -125,7 +166,7 @@ export default function UsersPage() {
         />
       ) : isLoading ? (
         <UsersTable users={[]} isLoading={true} />
-      ) : users.length === 0 ? (
+      ) : users.length === 0 && !urlSearch ? (
         <EmptyState
           icon={UsersIcon}
           title="No teammates found"
@@ -133,16 +174,30 @@ export default function UsersPage() {
           actionLabel="Invite teammate"
           onAction={() => setInviteDialogOpen(true)}
         />
-      ) : filteredUsers.length === 0 ? (
+      ) : users.length === 0 ? (
         <EmptyState
           icon={FilterX}
           title="No matching teammates"
-          description={`No users found matching "${searchQuery}". Try adjusting your search query.`}
+          description={`No users found matching "${urlSearch}". Try adjusting your search query.`}
           actionLabel="Clear search"
-          onAction={() => setSearchQuery("")}
+          onAction={() => {
+            setSearchInput("");
+            updateQueryParams({ search: null, page: 1 });
+          }}
         />
       ) : (
-        <UsersTable users={filteredUsers} isLoading={false} />
+        <>
+          <UsersTable users={users} isLoading={false} />
+          {total > 0 && (
+            <Pagination
+              total={total}
+              page={page}
+              pageSize={pageSize}
+              onPageChange={(p) => updateQueryParams({ page: p })}
+              onPageSizeChange={(ps) => updateQueryParams({ pageSize: ps, page: 1 })}
+            />
+          )}
+        </>
       )}
 
       {/* Invite Teammate Modal Dialog */}
