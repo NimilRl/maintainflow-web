@@ -2602,5 +2602,45 @@ NEEDS HUMAN CONFIRMATION. STOP.
 - verify-copy flags 'Back to Work Orders' on WO detail (open, carried from HYGIENE-1).
 - "Needs attention" group counts (21 late 4+ days, 13 late 1–3 days, 9 late today) come from the display rows (pages 1+2), so they ARE accurate now that both pages are fetched.
 
-▶ RESUME HERE
+---
 
+## [2026-10-19] Session 45 — Cap-count guard + Assets/Users pagination (FIX-CAP-2) [agent: Antigravity]
+
+### ✅ DONE
+
+**A. Tests that import the real function (FIX-CAP-2-A)**
+- Extracted the three-headline-count logic from `useTodayWorkOrders.ts` useMemo into a new exported pure function `deriveTodayCounts(rows, total, overdueTotal, openKpi, bounds, assigneeId?)` in `src/features/today/todayRules.ts`.
+- `useTodayWorkOrders.ts` now calls `deriveTodayCounts` inside its useMemo instead of inlining the logic.
+- `src/features/today/__tests__/useTodayWorkOrders.test.ts` rewritten to import `deriveTodayCounts` directly; deleted `oldHookCounts` and `newHookCounts` local helper copies.
+- Proved failure on old logic: temporarily reverted `deriveTodayCounts` to old behavior → 2 tests FAILED (`overdueCount got value:34 not 43`, `openCount got value:119 not 90`); restored real logic → 12/12 PASS.
+- Commit: `a8719c1 refactor(today): extract deriveTodayCounts into todayRules; tests import real function (FIX-CAP-2-A)`
+
+**B. Assets + Users server-side pagination (FIX-CAP-2-B)**
+- `useAssets(params?)` now accepts `{ search?, page?, pageSize? }` and passes them to `useAssetsControllerFindAll`.
+- `src/app/(app)/assets/page.tsx`: URL search params `page`, `pageSize`, `search` → server-side (API supports all three). Status/criticality remain client-side (API has no params for them). `<Pagination>` component added below the table. Search debounced 300ms → URL → server.
+- `src/app/(app)/users/page.tsx`: same pattern. `useUsers({ search, page, pageSize })` forwards to API. `<Pagination>` added. `filteredUsers` client-memo removed; server does the filtering now.
+- Commit: `11ad9ae fix(assets,users): add server-side pagination via URL params (FIX-CAP-2-B)`
+
+### 🧩 DECISIONS
+- Assets: status/criticality filter remains client-side (API has no `status`/`criticality` query params); search is server-side.
+- Users: search is fully server-side; client-side `filteredUsers` memo removed.
+- Both pages use URL search params (same pattern as work-orders/page.tsx).
+
+### 🧪 STATE (evidence)
+- `pnpm tsc --noEmit` → exit 0.
+- `pnpm lint` → exit 0 (0 errors, 7 pre-existing React Compiler warnings).
+- `pnpm vitest run` → 26 test files, 123 tests passed, exit 0.
+- `pnpm build` → exit 0 (all routes prerendered).
+- Playwright `/assets?pageSize=10`: Showing 1–10 of 18 results, API GET /assets?page=1&pageSize=10 200.
+- Playwright `/assets?pageSize=10&page=2`: 10 rows, API GET /assets?page=2&pageSize=10 200.
+- Playwright `/users?pageSize=10`: Showing 1–10 of 17 results, API GET /users?page=1&pageSize=10 200.
+- Playwright `/users?pageSize=10&page=2`: rows served, API GET /users?page=2&pageSize=10 200.
+- Screenshots: `.scratch/fix-cap-2/assets-page1.png`, `assets-page2.png`, `users-page1.png`, `users-page2.png`.
+- Visuals: NEEDS HUMAN CONFIRMATION.
+
+### ⚠️ CANNOT VERIFY (no browser)
+- Cannot confirm the "N more late …" group row counts still add up correctly (Today page display — no code changes there).
+- Cannot confirm pagination component renders page numbers correctly in the browser (tsc/build pass; visual needs human).
+- Assets page: status/criticality client filters still work on the current page only; won't span pages (noted as accepted limitation — same as before, just now explicit).
+
+▶ RESUME HERE
