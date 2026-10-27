@@ -37,6 +37,8 @@ import {
   type WebhookDeliveryLogDto,
 } from "@/features/webhooks";
 
+import { deliveryLogsView } from "@/features/webhooks/deliveryLogsState";
+
 function extractLogs(raw: unknown): WebhookDeliveryLogDto[] {
   if (!raw) return [];
   const r = raw as { data?: WebhookDeliveryLogDto[]; status?: number };
@@ -226,8 +228,20 @@ function DeliveryLogs({ webhookId }: DeliveryLogsProps) {
   const logsQuery = useWebhooksControllerGetDeliveryLogs(webhookId);
   const logs = extractLogs(logsQuery.data);
 
-  if (logsQuery.isLoading) return <Skeleton className="h-8 w-full mt-1" />;
-  if (logs.length === 0) return <p className="text-[10px] text-muted-foreground px-1 mt-1">No deliveries yet.</p>;
+  const view = deliveryLogsView({ isLoading: logsQuery.isLoading, isError: logsQuery.isError, count: logs.length });
+
+  if (view === "loading") return <Skeleton className="h-8 w-full mt-1" />;
+  if (view === "error") {
+    return (
+      <p className="text-[10px] text-danger px-1 mt-1 flex items-center gap-1.5">
+        Could not load deliveries.
+        <button type="button" className="underline cursor-pointer" onClick={() => logsQuery.refetch()}>
+          Retry
+        </button>
+      </p>
+    );
+  }
+  if (view === "empty") return <p className="text-[10px] text-muted-foreground px-1 mt-1">No deliveries yet.</p>;
 
   return (
     <div className="space-y-0.5 mt-1 max-h-48 overflow-y-auto">

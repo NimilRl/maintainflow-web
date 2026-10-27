@@ -125,3 +125,21 @@ describe("webhookSchema", () => {
   });
 });
 
+
+// ─── JOB 6: delivery logs keep a distinct error state ───
+import { deliveryLogsView } from "../deliveryLogsState";
+
+describe("deliveryLogsView", () => {
+  it("shows loading first", () => {
+    expect(deliveryLogsView({ isLoading: true, isError: false, count: 0 })).toBe("loading");
+  });
+  it("shows an error, not 'No deliveries yet', when the request failed", () => {
+    expect(deliveryLogsView({ isLoading: false, isError: true, count: 0 })).toBe("error");
+  });
+  it("shows empty only for a successful empty list", () => {
+    expect(deliveryLogsView({ isLoading: false, isError: false, count: 0 })).toBe("empty");
+  });
+  it("shows the list when there are deliveries", () => {
+    expect(deliveryLogsView({ isLoading: false, isError: false, count: 3 })).toBe("list");
+  });
+});

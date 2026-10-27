@@ -21,6 +21,8 @@ import { ErrorState } from "@/components/states/ErrorState";
 import { EmptyState } from "@/components/states/EmptyState";
 import { useMeters } from "@/features/meters/hooks/useMeters";
 import { useSiteStore } from "@/stores/siteStore";
+import { useAuthStore } from "@/stores/authStore";
+import { canManageWorkOrders } from "@/lib/permissions";
 import { MeterType } from "@/lib/api/generated/model";
 import type { CreateMeterDto } from "@/lib/api/generated/model";
 
@@ -212,6 +214,12 @@ function SubmitReadingDialog({ open, onOpenChange, meterName, unit, onSubmit, is
 
 function MetersContent() {
   const { activeSiteId } = useSiteStore();
+  const user = useAuthStore((s) => s.user);
+  // Creating meters is a management action; viewers and operators still see readings and can submit them.
+  const canManage = canManageWorkOrders({
+    role: user?.role ?? ("viewer" as never),
+    accountType: user?.accountType,
+  });
   const { meters, isLoading, isError, error, refetch, createMeter, isCreating, submitReading, isSubmittingReading } =
     useMeters();
 
@@ -239,10 +247,12 @@ function MetersContent() {
             Track equipment readings, hours, and sensor data.
           </p>
         </div>
-        <Button size="sm" className="gap-1.5" onClick={() => setCreateOpen(true)}>
-          <Plus className="h-4 w-4" />
-          New meter
-        </Button>
+        {canManage && (
+          <Button size="sm" className="gap-1.5" onClick={() => setCreateOpen(true)}>
+            <Plus className="h-4 w-4" />
+            New meter
+          </Button>
+        )}
       </div>
 
       {/* States */}
@@ -258,9 +268,13 @@ function MetersContent() {
         <EmptyState
           icon={Gauge}
           title="No meters yet"
-          description="Create a meter to start tracking equipment readings and condition data."
-          actionLabel="New meter"
-          onAction={() => setCreateOpen(true)}
+          description={
+            canManage
+              ? "Create a meter to start tracking equipment readings and condition data."
+              : "No meters have been created yet."
+          }
+          actionLabel={canManage ? "New meter" : undefined}
+          onAction={canManage ? () => setCreateOpen(true) : undefined}
         />
       ) : (
         <div className="space-y-2">
