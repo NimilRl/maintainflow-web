@@ -1,0 +1,53 @@
+{
+  "users": {
+    "create": "PASS (Invite teammate)",
+    "read": "PASS (User table with avatars and search)",
+    "update": "FAIL (No user editing or role modification in UI)",
+    "delete": "FAIL (No user deletion or suspension in UI)"
+  },
+  "teams": {
+    "create": "PASS",
+    "read": "PASS",
+    "update": "PASS",
+    "delete": "PASS (Uses browser confirm dialog)"
+  },
+  "security": {
+    "read": "PASS",
+    "update": "PASS (Password change modal with client zod validation)"
+  },
+  "webhooks": {
+    "error": "page.fill: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('#description, textarea[name=\"description\"]')\u001b[22m\n"
+  },
+  "escalations": {
+    "error": "page.fill: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('#name, input[name=\"name\"]')\u001b[22m\n"
+  },
+  "soonRoadmap": {
+    "automations": {
+      "sidebarPresent": true,
+      "sidebarAriaDisabled": true,
+      "directUrlStatus": "404 Not Found (Unhandled route)"
+    },
+    "messages": {
+      "sidebarPresent": false,
+      "sidebarAriaDisabled": false,
+      "directUrlStatus": "404 Not Found (Unhandled route)"
+    },
+    "settings": {
+      "sidebarPresent": false,
+      "sidebarAriaDisabled": false,
+      "directUrlStatus": "404 Not Found (Unhandled route)"
+    }
+  },
+  "browserNavigation": {
+    "reloadPreservesUrl": true,
+    "backButtonPreservesHistory": true
+  },
+  "rolePermissions": {
+    "technician": {
+      "adminAccordionVisible": true,
+      "usersLinkVisible": false,
+      "webhooksLinkVisible": false,
+      "pmCreationAllowed": false
+    }
+  }
+}

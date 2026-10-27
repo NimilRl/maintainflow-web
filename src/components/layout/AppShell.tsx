@@ -6,12 +6,13 @@
  */
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import { usePathname } from "next/navigation";
 import { motion, useReducedMotion } from "motion/react";
 import { Sidebar } from "./Sidebar";
-import { Topbar } from "./Topbar";
 import { MobileNavDrawer } from "./MobileNavDrawer";
+import { Topbar } from "./Topbar";
+import { KeyboardShortcutsDialog } from "./KeyboardShortcutsDialog";
 import { getSectionForPath } from "./navConfig";
 
 export interface AppShellProps {
@@ -22,26 +23,25 @@ export function AppShell({ children }: AppShellProps) {
   const shouldReduceMotion = useReducedMotion();
   const pathname = usePathname();
   const section = getSectionForPath(pathname);
-  const [navOpen, setNavOpen] = useState(false);
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-background text-foreground">
-      {/* Desktop sidebar from md up; below md it lives in the off-canvas drawer */}
-      <Sidebar className="hidden md:flex" />
-      <MobileNavDrawer open={navOpen} onOpenChange={setNavOpen} />
+    <div className="flex h-[100dvh] min-h-[100dvh] w-full overflow-hidden bg-background text-foreground">
+      <MobileNavDrawer />
+      <Sidebar />
       <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
-        <Topbar onOpenNav={() => setNavOpen(true)} />
+        <Topbar />
         <motion.main
           key={pathname}
           data-section={section}
           initial={shouldReduceMotion ? false : { opacity: 0, y: 3 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.18, ease: "easeOut" }}
-          className="flex-1 overflow-y-auto p-6 bg-background"
+          className="flex-1 overflow-y-auto px-4 pt-4 pb-6 sm:px-6 sm:pt-6 sm:pb-8 lg:px-8 lg:pt-8 lg:pb-10 safe-pb bg-background"
         >
           {children}
         </motion.main>
       </div>
+      <KeyboardShortcutsDialog />
     </div>
   );
 }

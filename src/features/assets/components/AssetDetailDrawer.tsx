@@ -14,7 +14,7 @@
 
 import React, { useState } from "react";
 import { format } from "date-fns";
-import { Edit2, RefreshCcw } from "lucide-react";
+import { Edit2, RefreshCcw, Trash2 } from "lucide-react";
 import {
   Sheet,
   SheetContent,
@@ -36,6 +36,7 @@ export interface AssetDetailDrawerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onEdit: (asset: Asset) => void;
+  onDelete?: (asset: Asset) => void;
   onStatusChanged?: (updatedAsset: Asset) => void;
 }
 
@@ -44,6 +45,7 @@ export function AssetDetailDrawer({
   open,
   onOpenChange,
   onEdit,
+  onDelete,
   onStatusChanged,
 }: AssetDetailDrawerProps) {
   const [statusDialogOpen, setStatusDialogOpen] = useState(false);
@@ -79,7 +81,7 @@ export function AssetDetailDrawer({
             </div>
 
             {/* Actions visually grouped near the header */}
-            <div className="flex items-center gap-2 pt-0.5">
+            <div className="flex items-center gap-2 pt-0.5 flex-wrap">
               <Button
                 variant="default"
                 size="sm"
@@ -100,6 +102,21 @@ export function AssetDetailDrawer({
                 <Edit2 className="w-3.5 h-3.5" aria-hidden="true" />
                 Edit asset
               </Button>
+              {onDelete && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    onOpenChange(false);
+                    onDelete(asset);
+                  }}
+                  className="h-8 gap-1.5 text-xs font-medium text-destructive hover:bg-destructive/10 hover:text-destructive cursor-pointer"
+                  aria-label={`Delete ${asset.name}`}
+                >
+                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  Delete
+                </Button>
+              )}
             </div>
           </SheetHeader>
 

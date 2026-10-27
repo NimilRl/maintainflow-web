@@ -19,16 +19,24 @@ export interface ViewSwitcherOption<T extends string = string> {
 
 export interface ViewSwitcherProps<T extends string = ViewMode> {
   className?: string;
+  /** Custom option list; defaults to Table / Calendar / Workload. */
   views?: ViewSwitcherOption<T>[];
+  /** Controlled active mode (falls back to the uiStore mode). `value` is the same prop, older name. */
   activeView?: T;
+  value?: T;
+  /** Replaces the default store update. */
   onViewChange?: (mode: T) => void;
+  /** Called after the uiStore mode was updated (only used with the default store behaviour). */
+  onChange?: (mode: T) => void;
 }
 
 export function ViewSwitcher<T extends string = ViewMode>({
   className = "",
   views,
   activeView,
+  value,
   onViewChange,
+  onChange,
 }: ViewSwitcherProps<T>) {
   const { activeViewMode, setViewMode } = useUiStore();
 
@@ -39,14 +47,15 @@ export function ViewSwitcher<T extends string = ViewMode>({
   ];
 
   const resolvedViews = (views || defaultViews) as ViewSwitcherOption<T>[];
-  const currentActive = (activeView !== undefined ? activeView : activeViewMode) as T;
+  const currentActive = (activeView ?? value ?? activeViewMode) as T;
 
   const handleClick = (mode: T) => {
     if (onViewChange) {
       onViewChange(mode);
-    } else {
-      setViewMode(mode as unknown as ViewMode);
+      return;
     }
+    setViewMode(mode as unknown as ViewMode);
+    onChange?.(mode);
   };
 
   return (
@@ -61,7 +70,7 @@ export function ViewSwitcher<T extends string = ViewMode>({
           className={cn(
             "h-7 px-2.5 text-xs font-medium rounded-md transition-all gap-1.5 cursor-pointer",
             currentActive === mode
-              ? "bg-card text-foreground shadow-xs"
+              ? "bg-card text-foreground shadow-xs font-semibold"
               : "text-muted-foreground hover:text-foreground"
           )}
         >

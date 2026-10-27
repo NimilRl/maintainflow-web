@@ -6,10 +6,16 @@
  */
 "use client";
 
-import { useWorkOrdersControllerFindAll } from "@/lib/api/generated/work-orders/work-orders";
+import {
+  useWorkOrdersControllerFindAll,
+  useWorkOrdersControllerRemove,
+  getWorkOrdersControllerFindAllQueryKey,
+} from "@/lib/api/generated/work-orders/work-orders";
 import type { WorkOrdersControllerFindAllParams } from "@/lib/api/generated/model/workOrdersControllerFindAllParams";
 import { useSiteStore } from "@/stores/siteStore";
 import { unwrapPaginated } from "@/lib/api/unwrap";
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import type {
   WorkOrder,
   WorkOrderStatus,
@@ -95,6 +101,24 @@ export function useWorkOrdersList(params: UseWorkOrdersListParams = {}) {
     total: 0,
   });
 
+  const queryClient = useQueryClient();
+  const deleteMutation = useWorkOrdersControllerRemove();
+
+  const deleteWorkOrder = async (id: string) => {
+    try {
+      await deleteMutation.mutateAsync({ id });
+      await queryClient.invalidateQueries({
+        queryKey: getWorkOrdersControllerFindAllQueryKey(),
+      });
+      toast.success("Work order deleted successfully");
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error ? err.message : "Failed to delete work order";
+      toast.error(message);
+      throw err;
+    }
+  };
+
   return {
     workOrders,
     meta,
@@ -103,6 +127,8 @@ export function useWorkOrdersList(params: UseWorkOrdersListParams = {}) {
     isError: query.isError,
     error: query.error,
     refetch: query.refetch,
+    deleteWorkOrder,
+    isDeleting: deleteMutation.isPending,
   };
 }
 

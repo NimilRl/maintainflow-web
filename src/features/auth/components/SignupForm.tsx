@@ -35,6 +35,7 @@ export function SignupForm({ onSubmit, isLoading = false }: SignupFormProps) {
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<SignupFormValues>({
+    mode: "onBlur",
     resolver: zodResolver(signupSchema),
     defaultValues: {
       email: "",

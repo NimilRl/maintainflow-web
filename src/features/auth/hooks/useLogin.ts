@@ -12,8 +12,8 @@ import { unwrapData } from "@/lib/api/unwrap";
 import { useAuthStore, AuthUser } from "@/stores/authStore";
 import { useSiteStore, Site } from "@/stores/siteStore";
 import { LoginFormValues } from "../types";
-
-const COMPANY_SLUG_KEY = "maintainflow_last_company_slug";
+import { ApiError } from "@/lib/api/client";
+import { saveKnownWorkspace, COMPANY_SLUG_KEY } from "../utils/workspaceStorage";
 
 export interface LoginResponseData {
   user: {
@@ -49,7 +49,7 @@ export interface LoginResponseData {
 
 /** Derive the most permissive role from siteAccess for the active site. */
 export function deriveRole(
-  siteAccess: LoginResponseData["user"]["siteAccess"]
+  siteAccess?: LoginResponseData["user"]["siteAccess"]
 ): AuthUser["role"] {
   if (!siteAccess?.length) return "technician";
   const roleOrder: AuthUser["role"][] = [
@@ -63,8 +63,11 @@ export function deriveRole(
   const slugs = siteAccess
     // Login returns only roleId for system roles (e.g. "system-role-admin"); the role
     // object/name appear on GET /auth/me. Fall back to roleId so admins are not demoted.
+    // "viewer" is the backend name for the read-only operator role.
     .map((sa) =>
-      (sa.role?.slug ?? sa.roleName ?? sa.roleId ?? "").toLowerCase()
+      (sa.role?.slug ?? sa.roleName ?? sa.roleId ?? "")
+        .toLowerCase()
+        .replace("viewer", "operator")
     )
     .filter(Boolean);
   for (const r of roleOrder) {
@@ -85,15 +88,11 @@ export function useLogin() {
     setError(null);
 
     try {
-      const slug =
-        credentials.companySlug?.trim() ||
-        (typeof window !== "undefined"
-          ? localStorage.getItem(COMPANY_SLUG_KEY) ?? undefined
-          : undefined);
+      const slug = credentials.companySlug?.trim() || undefined;
 
       const payload: { email: string; password: string; companySlug?: string } =
         {
-          email: credentials.email,
+          email: credentials.email.trim().toLowerCase(),
           password: credentials.password,
         };
       if (slug) payload.companySlug = slug;
@@ -105,11 +104,14 @@ export function useLogin() {
         throw new Error("Invalid response from authentication server");
       }
 
-      // Remember slug for next login
+      // Remember workspace for future logins
       const returnedSlug = data.company?.slug ?? slug;
       if (returnedSlug && typeof window !== "undefined") {
         try {
-          localStorage.setItem(COMPANY_SLUG_KEY, returnedSlug);
+          saveKnownWorkspace(data.user.email || credentials.email, {
+            slug: returnedSlug,
+            name: data.company?.name || returnedSlug,
+          });
         } catch {
           // ignore storage errors
         }
@@ -147,10 +149,10 @@ export function useLogin() {
 
       router.push("/work-orders");
     } catch (err: unknown) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : "Invalid email or password. Please try again.";
+      const message = mapLoginError(err);
+      if (err instanceof Error) {
+        err.message = message;
+      }
       setError(message);
       throw err;
     } finally {
@@ -159,6 +161,34 @@ export function useLogin() {
   };
 
   return { login, isLoading, error };
+}
+
+export function mapLoginError(err: unknown): string {
+  const message = "Invalid email or password. Please try again.";
+
+  if (err instanceof ApiError || (err as { status?: number })?.status === 401) {
+    const rawData = (err as { rawData?: unknown })?.rawData;
+    if (rawData && typeof rawData === "object") {
+      const raw = rawData as Record<string, unknown>;
+      const rawBody = (raw.error as Record<string, unknown>) || raw;
+      const serverMsg = typeof rawBody.message === "string" ? rawBody.message : "";
+      if (
+        serverMsg.toLowerCase().includes("suspended") ||
+        serverMsg.toLowerCase().includes("locked") ||
+        serverMsg.toLowerCase().includes("disabled") ||
+        serverMsg.toLowerCase().includes("inactive")
+      ) {
+        return serverMsg;
+      }
+    }
+    return "Invalid email or password. Please try again.";
+  }
+
+  if (err instanceof Error) {
+    return err.message;
+  }
+
+  return message;
 }
 
 export default useLogin;

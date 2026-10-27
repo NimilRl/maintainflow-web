@@ -35,6 +35,7 @@ export function TeamForm({
     handleSubmit,
     formState: { errors },
   } = useForm<FormValues>({
+    mode: "onBlur",
     resolver: zodResolver(schema),
     defaultValues: { name: "", ...defaultValues },
   });

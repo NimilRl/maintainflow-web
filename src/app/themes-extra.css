@@ -1,0 +1,239 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   MaintainFlow — Extra Themes (Indigo, Slate Mono, Burgundy)
+   Place at: src/app/themes-extra.css
+   Import in globals.css:  @import "./themes-extra.css";   (after themes.css)
+   ──────────────────────────────────────────────────────────────────────────── */
+
+/* ═══ INDIGO — modern product SaaS (Linear / Stripe feel) ═══════════════════ */
+:root[data-theme="indigo"] {
+    --background: #F4F5FA;
+    --foreground: #14162B;
+    --card: #FFFFFF;
+    --card-foreground: #14162B;
+    --popover: #FFFFFF;
+    --popover-foreground: #14162B;
+    --primary: #4F46E5;
+    --primary-foreground: #FFFFFF;
+    --secondary: #FFFFFF;
+    --secondary-foreground: #14162B;
+    --muted: #E9EAF4;
+    --muted-foreground: #5B5F7E;
+    --accent: #E6E8F7;
+    --accent-foreground: #14162B;
+    --border: #D3D6E8;
+    --border-subtle: #E6E8F2;
+    --input: #8B8FB0;
+    --ring: #4F46E5;
+    --sidebar: #FFFFFF;
+    --sidebar-foreground: #3D4160;
+    --sidebar-primary: #4F46E5;
+    --sidebar-primary-foreground: #FFFFFF;
+    --sidebar-accent: #EEF0FD;
+    --sidebar-accent-foreground: #3730A3;
+    --sidebar-border: #E6E8F2;
+    --sidebar-ring: #4F46E5;
+    --sidebar-hover: #F4F5FA;
+    --chart-1: #4F46E5;
+    --chart-2: #0D6D66;
+    --cta: #4F46E5;
+    --cta-foreground: #FFFFFF;
+    --active-nav-bg: rgba(79, 70, 229, 0.10);
+    --surface: #FFFFFF;
+    --radius: 0.625rem;
+    --shadow-floating: 0 8px 24px rgba(20, 22, 43, 0.12), 0 2px 6px rgba(20, 22, 43, 0.06);
+    --shadow-dropdown: 0 4px 16px rgba(20, 22, 43, 0.09), 0 1px 3px rgba(20, 22, 43, 0.05);
+}
+
+:root[data-theme="indigo"].dark {
+    --background: #0E0F1C;
+    --foreground: #E8E9F7;
+    --card: #151728;
+    --card-foreground: #E8E9F7;
+    --popover: #151728;
+    --popover-foreground: #E8E9F7;
+    --primary: #818CF8;
+    --primary-foreground: #1E1B4B;
+    --secondary: #151728;
+    --secondary-foreground: #E8E9F7;
+    --muted: #1B1D33;
+    --muted-foreground: #9A9EC4;
+    --accent: #212442;
+    --accent-foreground: #E8E9F7;
+    --border: #2D3052;
+    --border-subtle: #212442;
+    --input: #5A5F8C;
+    --ring: #818CF8;
+    --sidebar: #0A0B16;
+    --sidebar-foreground: #B4B8DC;
+    --sidebar-primary: #818CF8;
+    --sidebar-primary-foreground: #1E1B4B;
+    --sidebar-accent: rgba(129, 140, 248, 0.15);
+    --sidebar-accent-foreground: #E8E9F7;
+    --sidebar-border: #212442;
+    --sidebar-ring: #818CF8;
+    --sidebar-hover: #12142A;
+    --chart-1: #818CF8;
+    --chart-2: #2DD4BF;
+    --cta: #818CF8;
+    --cta-foreground: #1E1B4B;
+    --active-nav-bg: rgba(129, 140, 248, 0.15);
+    --surface: #151728;
+    --shadow-floating: 0 8px 24px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.35);
+    --shadow-dropdown: 0 4px 16px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.30);
+}
+
+/* ═══ SLATE MONO — neutral, black primary (Vercel / Notion feel) ════════════ */
+:root[data-theme="slate"] {
+    --background: #F8FAFC;
+    --foreground: #0F172A;
+    --card: #FFFFFF;
+    --card-foreground: #0F172A;
+    --popover: #FFFFFF;
+    --popover-foreground: #0F172A;
+    --primary: #0F172A;
+    --primary-foreground: #FFFFFF;
+    --secondary: #FFFFFF;
+    --secondary-foreground: #0F172A;
+    --muted: #F1F5F9;
+    --muted-foreground: #64748B;
+    --accent: #EEF2F6;
+    --accent-foreground: #0F172A;
+    --border: #E2E8F0;
+    --border-subtle: #EEF2F6;
+    --input: #94A3B8;
+    --ring: #334155;
+    --sidebar: #FFFFFF;
+    --sidebar-foreground: #475569;
+    --sidebar-primary: #0F172A;
+    --sidebar-primary-foreground: #FFFFFF;
+    --sidebar-accent: #F1F5F9;
+    --sidebar-accent-foreground: #0F172A;
+    --sidebar-border: #E2E8F0;
+    --sidebar-ring: #334155;
+    --sidebar-hover: #F8FAFC;
+    --chart-1: #0F172A;
+    --chart-2: #475569;
+    --cta: #0F172A;
+    --cta-foreground: #FFFFFF;
+    --active-nav-bg: rgba(15, 23, 42, 0.07);
+    --surface: #FFFFFF;
+    --radius: 0.5rem;
+    --shadow-floating: 0 8px 24px rgba(15, 23, 42, 0.10), 0 2px 6px rgba(15, 23, 42, 0.05);
+    --shadow-dropdown: 0 4px 16px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+:root[data-theme="slate"].dark {
+    --background: #0A0C10;
+    --foreground: #E6E9EF;
+    --card: #11141A;
+    --card-foreground: #E6E9EF;
+    --popover: #11141A;
+    --popover-foreground: #E6E9EF;
+    --primary: #F1F5F9;
+    --primary-foreground: #0F172A;
+    --secondary: #11141A;
+    --secondary-foreground: #E6E9EF;
+    --muted: #181C24;
+    --muted-foreground: #8A93A6;
+    --accent: #1D222C;
+    --accent-foreground: #E6E9EF;
+    --border: #272D39;
+    --border-subtle: #1D222C;
+    --input: #566074;
+    --ring: #CBD5E1;
+    --sidebar: #07090C;
+    --sidebar-foreground: #A5AEC0;
+    --sidebar-primary: #F1F5F9;
+    --sidebar-primary-foreground: #0F172A;
+    --sidebar-accent: rgba(241, 245, 249, 0.09);
+    --sidebar-accent-foreground: #F1F5F9;
+    --sidebar-border: #1D222C;
+    --sidebar-ring: #CBD5E1;
+    --sidebar-hover: #0F1218;
+    --chart-1: #F1F5F9;
+    --chart-2: #94A3B8;
+    --cta: #F1F5F9;
+    --cta-foreground: #0F172A;
+    --active-nav-bg: rgba(241, 245, 249, 0.09);
+    --surface: #11141A;
+    --shadow-floating: 0 8px 24px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.35);
+    --shadow-dropdown: 0 4px 16px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.30);
+}
+
+/* ═══ BURGUNDY — premium / enterprise, warm neutral base ════════════════════ */
+:root[data-theme="burgundy"] {
+    --background: #F7F2F1;
+    --foreground: #25181A;
+    --card: #FFFDFD;
+    --card-foreground: #25181A;
+    --popover: #FFFDFD;
+    --popover-foreground: #25181A;
+    --primary: #9F1239;
+    --primary-foreground: #FFFFFF;
+    --secondary: #FFFDFD;
+    --secondary-foreground: #25181A;
+    --muted: #EFE6E4;
+    --muted-foreground: #6E5A5C;
+    --accent: #F0E4E3;
+    --accent-foreground: #25181A;
+    --border: #DCCBC9;
+    --border-subtle: #EADDDB;
+    --input: #957F80;
+    --ring: #9F1239;
+    --sidebar: #2A1519;
+    --sidebar-foreground: #E3CFD1;
+    --sidebar-primary: #FB7185;
+    --sidebar-primary-foreground: #3B0714;
+    --sidebar-accent: rgba(255, 255, 255, 0.09);
+    --sidebar-accent-foreground: #FFFFFF;
+    --sidebar-border: #4A262C;
+    --sidebar-ring: #FB7185;
+    --sidebar-hover: rgba(255, 255, 255, 0.06);
+    --chart-1: #9F1239;
+    --chart-2: #1E4F9A;
+    --cta: #9F1239;
+    --cta-foreground: #FFFFFF;
+    --active-nav-bg: rgba(159, 18, 57, 0.09);
+    --surface: #FFFDFD;
+    --radius: 0.5rem;
+    --shadow-floating: 0 8px 24px rgba(37, 24, 26, 0.14), 0 2px 6px rgba(37, 24, 26, 0.08);
+    --shadow-dropdown: 0 4px 16px rgba(37, 24, 26, 0.10), 0 1px 3px rgba(37, 24, 26, 0.06);
+}
+
+:root[data-theme="burgundy"].dark {
+    --background: #151010;
+    --foreground: #F0E4E4;
+    --card: #1E1617;
+    --card-foreground: #F0E4E4;
+    --popover: #1E1617;
+    --popover-foreground: #F0E4E4;
+    --primary: #FB7185;
+    --primary-foreground: #3B0714;
+    --secondary: #1E1617;
+    --secondary-foreground: #F0E4E4;
+    --muted: #271D1E;
+    --muted-foreground: #B09A9C;
+    --accent: #2F2325;
+    --accent-foreground: #F0E4E4;
+    --border: #422E31;
+    --border-subtle: #2F2325;
+    --input: #7A6366;
+    --ring: #FB7185;
+    --sidebar: #0F0A0B;
+    --sidebar-foreground: #CDB8BA;
+    --sidebar-primary: #FB7185;
+    --sidebar-primary-foreground: #3B0714;
+    --sidebar-accent: rgba(251, 113, 133, 0.14);
+    --sidebar-accent-foreground: #F0E4E4;
+    --sidebar-border: #2F2325;
+    --sidebar-ring: #FB7185;
+    --sidebar-hover: #1A1213;
+    --chart-1: #FB7185;
+    --chart-2: #60A5FA;
+    --cta: #FB7185;
+    --cta-foreground: #3B0714;
+    --active-nav-bg: rgba(251, 113, 133, 0.14);
+    --surface: #1E1617;
+    --shadow-floating: 0 8px 24px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.35);
+    --shadow-dropdown: 0 4px 16px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.30);
+}

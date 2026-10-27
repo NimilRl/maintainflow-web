@@ -1,7 +1,8 @@
 "use client";
 
 import React, { Suspense, useState } from "react";
-import { FileText, Plus, Pencil } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { FileText, Plus, Pencil, Trash2 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -11,15 +12,24 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
+  Breadcrumb,
+  BreadcrumbList,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb";
+import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { PageShell, PageHeader, EmptyState } from "@/components/shared";
 import { FormSelect } from "@/components/shared/FormSelect";
 import { ErrorState } from "@/components/states/ErrorState";
-import { EmptyState } from "@/components/states/EmptyState";
 import { useWoTemplates } from "@/features/work-order-templates/hooks/useWoTemplates";
 import { useAuthStore } from "@/stores/authStore";
 import { canManageWorkOrders } from "@/lib/permissions";
@@ -44,9 +54,10 @@ interface TemplateFormProps {
   onCancel: () => void;
   isSubmitting: boolean;
   submitLabel: string;
+  serverError?: string | null;
 }
 
-function TemplateForm({ defaultValues, onSubmit, onCancel, isSubmitting, submitLabel }: TemplateFormProps) {
+function TemplateForm({ defaultValues, onSubmit, onCancel, isSubmitting, submitLabel, serverError }: TemplateFormProps) {
   const {
     register,
     handleSubmit,
@@ -54,6 +65,7 @@ function TemplateForm({ defaultValues, onSubmit, onCancel, isSubmitting, submitL
     setValue,
     formState: { errors },
   } = useForm<FormValues>({
+    mode: "onBlur",
     resolver: zodResolver(schema),
     defaultValues: { name: "", defaultTitle: "", defaultDescription: "", defaultPriority: "none", ...defaultValues },
   });
@@ -62,6 +74,14 @@ function TemplateForm({ defaultValues, onSubmit, onCancel, isSubmitting, submitL
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 pt-1">
+      {serverError && (
+        <div
+          role="alert"
+          className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive flex items-start justify-between gap-2"
+        >
+          <span>{serverError}</span>
+        </div>
+      )}
       <div className="space-y-1.5">
         <label className="text-xs font-medium">Template name <span className="text-danger">*</span></label>
         <Input {...register("name")} placeholder="e.g. Quarterly HVAC Inspection" disabled={isSubmitting} />
@@ -137,57 +157,100 @@ type WoTemplate = {
 };
 
 function TemplatesContent() {
+  const router = useRouter();
   const { user } = useAuthStore();
   const canManage = canManageWorkOrders({ role: user?.role ?? "viewer" as never });
 
-  const { templates, isLoading, isError, error, refetch, createTemplate, isCreating, updateTemplate, isUpdating } =
+  const { templates, isLoading, isError, error, refetch, createTemplate, isCreating, updateTemplate, isUpdating, deleteTemplate, isDeleting } =
     useWoTemplates();
 
   const [createOpen, setCreateOpen] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
   const [editTarget, setEditTarget] = useState<WoTemplate | null>(null);
+  const [updateError, setUpdateError] = useState<string | null>(null);
+  const [deletingTemplate, setDeletingTemplate] = useState<WoTemplate | null>(null);
 
   async function handleCreate(values: FormValues) {
-    const dto: CreateWoTemplateDto = {
-      name: values.name,
-      defaultTitle: values.defaultTitle || undefined,
-      defaultDescription: values.defaultDescription || undefined,
-      defaultPriority: values.defaultPriority !== "none" ? values.defaultPriority as never : undefined,
-    };
-    await createTemplate(dto);
-    setCreateOpen(false);
+    try {
+      setCreateError(null);
+      const dto: CreateWoTemplateDto = {
+        name: values.name.trim(),
+        defaultTitle: values.defaultTitle?.trim() || undefined,
+        defaultDescription: values.defaultDescription?.trim() || undefined,
+        defaultPriority: values.defaultPriority !== "none" ? values.defaultPriority as never : undefined,
+      };
+      await createTemplate(dto);
+      setCreateOpen(false);
+      setCreateError(null);
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : "An unexpected server error occurred. Please try again.";
+      setCreateError(message);
+    }
   }
 
   async function handleUpdate(values: FormValues) {
     if (!editTarget?.id) return;
-    const dto: UpdateWoTemplateDto = {
-      name: values.name,
-      defaultTitle: values.defaultTitle || undefined,
-      defaultDescription: values.defaultDescription || undefined,
-      defaultPriority: values.defaultPriority !== "none" ? values.defaultPriority as never : undefined,
-    };
-    await updateTemplate(editTarget.id, dto);
-    setEditTarget(null);
+    try {
+      setUpdateError(null);
+      const dto: UpdateWoTemplateDto = {
+        name: values.name.trim(),
+        defaultTitle: values.defaultTitle?.trim() || undefined,
+        defaultDescription: values.defaultDescription?.trim() || undefined,
+        defaultPriority: values.defaultPriority !== "none" ? values.defaultPriority as never : undefined,
+      };
+      await updateTemplate(editTarget.id, dto);
+      setEditTarget(null);
+      setUpdateError(null);
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : "Failed to update template. Please try again.";
+      setUpdateError(message);
+    }
   }
 
   const tplList = templates as WoTemplate[];
 
   return (
-    <div className="space-y-4 max-w-4xl mx-auto">
+    <PageShell>
       {/* Header */}
-      <div className="flex items-start justify-between">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight">Work order templates</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Templates pre-fill new work orders with default fields and checklists.
-          </p>
-        </div>
-        {canManage && (
-          <Button size="sm" className="gap-1.5" onClick={() => setCreateOpen(true)}>
-            <Plus className="h-4 w-4" />
-            New template
-          </Button>
-        )}
-      </div>
+      <PageHeader
+        breadcrumbs={
+          <Breadcrumb>
+            <BreadcrumbList>
+              <BreadcrumbItem>
+                <BreadcrumbLink
+                  href="/work-orders"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    router.push("/work-orders");
+                  }}
+                >
+                  Work Orders
+                </BreadcrumbLink>
+              </BreadcrumbItem>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem>
+                <BreadcrumbPage>Templates</BreadcrumbPage>
+              </BreadcrumbItem>
+            </BreadcrumbList>
+          </Breadcrumb>
+        }
+        title="Work order templates"
+        subtitle="Templates pre-fill new work orders with default fields and checklists."
+        primaryAction={
+          canManage
+            ? {
+                label: "New template",
+                onClick: () => setCreateOpen(true),
+              }
+            : undefined
+        }
+      />
 
       {/* States */}
       {isError ? (
@@ -228,15 +291,26 @@ function TemplatesContent() {
                 )}
               </div>
               {canManage && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity shrink-0"
-                  aria-label={`Edit ${tpl.name}`}
-                  onClick={() => setEditTarget(tpl)}
-                >
-                  <Pencil className="h-3.5 w-3.5" />
-                </Button>
+                <div className="flex items-center gap-1 opacity-70 hover:opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100 transition-opacity shrink-0">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-7 w-7"
+                    aria-label={`Edit ${tpl.name}`}
+                    onClick={() => setEditTarget(tpl)}
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-7 w-7 text-destructive/80 hover:text-destructive hover:bg-destructive/10 cursor-pointer"
+                    aria-label={`Delete ${tpl.name}`}
+                    onClick={() => setDeletingTemplate(tpl)}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
               )}
             </div>
           ))}
@@ -244,7 +318,13 @@ function TemplatesContent() {
       )}
 
       {/* Create dialog */}
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+      <Dialog
+        open={createOpen}
+        onOpenChange={(open) => {
+          setCreateOpen(open);
+          if (!open) setCreateError(null);
+        }}
+      >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>New template</DialogTitle>
@@ -252,15 +332,27 @@ function TemplatesContent() {
           </DialogHeader>
           <TemplateForm
             onSubmit={handleCreate}
-            onCancel={() => setCreateOpen(false)}
+            onCancel={() => {
+              setCreateOpen(false);
+              setCreateError(null);
+            }}
             isSubmitting={isCreating}
             submitLabel="Create template"
+            serverError={createError}
           />
         </DialogContent>
       </Dialog>
 
       {/* Edit dialog */}
-      <Dialog open={!!editTarget} onOpenChange={(v) => !v && setEditTarget(null)}>
+      <Dialog
+        open={!!editTarget}
+        onOpenChange={(v) => {
+          if (!v) {
+            setEditTarget(null);
+            setUpdateError(null);
+          }
+        }}
+      >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Edit template</DialogTitle>
@@ -274,19 +366,56 @@ function TemplatesContent() {
               defaultPriority: (editTarget?.defaultPriority as FormValues["defaultPriority"]) ?? "none",
             }}
             onSubmit={handleUpdate}
-            onCancel={() => setEditTarget(null)}
+            onCancel={() => {
+              setEditTarget(null);
+              setUpdateError(null);
+            }}
             isSubmitting={isUpdating}
             submitLabel="Save changes"
+            serverError={updateError}
           />
         </DialogContent>
       </Dialog>
-    </div>
+
+      {/* Delete Confirmation Dialog */}
+      <ConfirmDialog
+        isOpen={Boolean(deletingTemplate)}
+        onOpenChange={(open) => {
+          if (!open) setDeletingTemplate(null);
+        }}
+        title="Delete Template"
+        description={
+          <span>
+            Are you sure you want to delete{" "}
+            <strong className="font-semibold text-foreground">
+              {deletingTemplate?.name}
+            </strong>
+            ? This action cannot be undone.
+          </span>
+        }
+        confirmText="Delete template"
+        onConfirm={async () => {
+          if (deletingTemplate?.id) {
+            await deleteTemplate(deletingTemplate.id);
+            setDeletingTemplate(null);
+          }
+        }}
+        isLoading={isDeleting}
+      />
+    </PageShell>
   );
 }
 
 export default function WoTemplatesPage() {
   return (
-    <Suspense fallback={<div className="space-y-2 max-w-4xl mx-auto"><Skeleton className="h-8 w-48" /><TemplatesSkeleton /></div>}>
+    <Suspense
+      fallback={
+        <PageShell>
+          <Skeleton className="h-8 w-48" />
+          <TemplatesSkeleton />
+        </PageShell>
+      }
+    >
       <TemplatesContent />
     </Suspense>
   );

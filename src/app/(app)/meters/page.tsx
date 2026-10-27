@@ -16,9 +16,9 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
+import { PageShell, PageHeader, EmptyState } from "@/components/shared";
 import { FormSelect } from "@/components/shared/FormSelect";
 import { ErrorState } from "@/components/states/ErrorState";
-import { EmptyState } from "@/components/states/EmptyState";
 import { useMeters } from "@/features/meters/hooks/useMeters";
 import { useSiteStore } from "@/stores/siteStore";
 import { useAuthStore } from "@/stores/authStore";
@@ -238,22 +238,17 @@ function MetersContent() {
   }
 
   return (
-    <div className="space-y-4 max-w-4xl mx-auto">
+    <PageShell>
       {/* Header */}
-      <div className="flex items-start justify-between">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight">Meters</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Track equipment readings, hours, and sensor data.
-          </p>
-        </div>
-        {canManage && (
-          <Button size="sm" className="gap-1.5" onClick={() => setCreateOpen(true)}>
-            <Plus className="h-4 w-4" />
-            New meter
-          </Button>
-        )}
-      </div>
+      <PageHeader
+        title="Meters"
+        subtitle="Track equipment readings, hours, and sensor data."
+        primaryAction={
+          canManage
+            ? { label: "New meter", onClick: () => setCreateOpen(true) }
+            : undefined
+        }
+      />
 
       {/* States */}
       {isError ? (
@@ -337,13 +332,20 @@ function MetersContent() {
         onSubmit={handleReading}
         isSubmitting={isSubmittingReading}
       />
-    </div>
+    </PageShell>
   );
 }
 
 export default function MetersPage() {
   return (
-    <Suspense fallback={<div className="space-y-2 max-w-4xl mx-auto"><Skeleton className="h-8 w-48" /><MetersSkeleton /></div>}>
+    <Suspense
+      fallback={
+        <PageShell>
+          <Skeleton className="h-8 w-48" />
+          <MetersSkeleton />
+        </PageShell>
+      }
+    >
       <MetersContent />
     </Suspense>
   );

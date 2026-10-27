@@ -43,6 +43,7 @@ export function PartForm({
     control,
     formState: { errors },
   } = useForm<PartFormValues>({
+    mode: "onBlur",
     resolver: zodResolver(partSchema),
     defaultValues: {
       name: initialValues?.name ?? "",

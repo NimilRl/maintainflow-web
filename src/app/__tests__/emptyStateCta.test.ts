@@ -16,7 +16,8 @@ describe("Meters page", () => {
   it("hides the empty-state CTA and the header button from users who cannot manage", () => {
     expect(src).toMatch(/actionLabel=\{canManage \? "New meter" : undefined\}/);
     expect(src).toMatch(/onAction=\{canManage \? /);
-    expect(src).toMatch(/\{canManage && \(\s*<Button/);
+    // The header button is now PageHeader's primaryAction (merge with the ui-audit layout): still gated.
+    expect(src).toMatch(/primaryAction=\{\s*canManage\s*\?\s*\{ label: "New meter"/);
   });
 
   it("uses a permission helper that excludes operators and Viewer accounts", () => {

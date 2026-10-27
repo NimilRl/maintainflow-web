@@ -41,6 +41,7 @@ import {
   Bell,
   type LucideIcon,
 } from "lucide-react";
+import { isMessagesEnabled } from "@/features/messages/flag";
 
 export type NavSectionKey = "work" | "equipment" | "supply" | "insights" | "admin";
 
@@ -152,8 +153,8 @@ export const NAV_ITEMS: NavItemConfig[] = [
     icon: MessageSquare,
     href: "/messages",
     section: "work",
-    roles: ["owner", "admin", "manager", "technician", "viewer"],
-    status: "soon",
+    roles: ["owner", "admin", "manager", "technician", "requester", "operator", "viewer"],
+    status: "live",
   },
 
   // ─── Equipment ─────────────────────────────────────────────
@@ -341,7 +342,7 @@ export const NAV_ITEMS: NavItemConfig[] = [
     href: "/settings",
     section: "admin",
     roles: ["owner", "admin", "manager"],
-    status: "soon",
+    status: "live",
   },
 ];
 
@@ -411,6 +412,9 @@ export function getNavItemsForSection(
 ): NavItemConfig[] {
   return NAV_ITEMS.filter((item) => {
     if (item.section !== section) return false;
+
+    // Messages backend is not live yet: hide the nav item unless NEXT_PUBLIC_MESSAGES_ENABLED=true
+    if (item.id === "messages" && !isMessagesEnabled()) return false;
 
     // Role-aware visibility: if a userRole is present, gate items
     if (userRole && !item.roles.includes(userRole)) {

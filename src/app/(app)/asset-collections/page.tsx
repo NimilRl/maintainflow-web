@@ -16,7 +16,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { EmptyState } from "@/components/states/EmptyState";
+import { PageShell, PageHeader, EmptyState } from "@/components/shared";
 import { ErrorState } from "@/components/states/ErrorState";
 import { useAssetCollections } from "@/features/asset-collections/hooks/useAssetCollections";
 import { useAuthStore } from "@/stores/authStore";
@@ -315,21 +315,19 @@ function AssetCollectionsContent() {
   };
 
   return (
-    <div className="space-y-5 max-w-3xl mx-auto">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight">Asset collections</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Named groups of assets for bulk operations and reporting.
-          </p>
-        </div>
-        {canManage && (
-          <Button size="sm" className="gap-1.5 shrink-0" onClick={handleOpenCreate}>
-            <Plus className="h-4 w-4" />
-            New collection
-          </Button>
-        )}
-      </div>
+    <PageShell>
+      <PageHeader
+        title="Asset collections"
+        subtitle="Named groups of assets for bulk operations and reporting."
+        primaryAction={
+          canManage
+            ? {
+                label: "New collection",
+                onClick: handleOpenCreate,
+              }
+            : undefined
+        }
+      />
 
       {isError ? (
         <ErrorState
@@ -339,12 +337,12 @@ function AssetCollectionsContent() {
         />
       ) : isLoading ? (
         <div className="space-y-3">
-          {[1, 2].map((n) => <Skeleton key={n} className="h-24 w-full rounded-lg" />)}
+          {[1, 2].map((n) => <Skeleton key={n} className="h-24 w-full rounded-2xl" />)}
         </div>
       ) : collections.length === 0 ? (
         <EmptyState
           icon={FolderOpen}
-          title="No asset collections"
+          title="No asset collections yet"
           description="Create a collection to group assets for bulk management and reporting."
           actionLabel={canManage ? "New collection" : undefined}
           onAction={canManage ? handleOpenCreate : undefined}
@@ -381,7 +379,7 @@ function AssetCollectionsContent() {
         onSubmit={handleAddItem}
         isSubmitting={isAddingItem}
       />
-    </div>
+    </PageShell>
   );
 }
 
@@ -389,10 +387,10 @@ export default function AssetCollectionsPage() {
   return (
     <Suspense
       fallback={
-        <div className="space-y-3 max-w-3xl mx-auto">
+        <PageShell>
           <Skeleton className="h-8 w-52" />
-          {[1, 2].map((n) => <Skeleton key={n} className="h-24 w-full rounded-lg" />)}
-        </div>
+          {[1, 2].map((n) => <Skeleton key={n} className="h-24 w-full rounded-2xl" />)}
+        </PageShell>
       }
     >
       <AssetCollectionsContent />

@@ -15,10 +15,16 @@
 
 import React, { useState, useCallback, useEffect } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
-import { Plus, Boxes, FilterX, List, GitBranch } from "lucide-react";
+import { Plus, Boxes, List, GitBranch } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { FilterBar, FilterConfig } from "@/components/shared/FilterBar";
 import { Pagination } from "@/components/shared/Pagination";
+import {
+  PageShell,
+  PageHeader,
+  Toolbar,
+  EmptyState,
+  type ToolbarFilterConfig,
+} from "@/components/shared";
 import { AssetsTable } from "@/features/assets/components/AssetsTable";
 import { AssetDialog } from "@/features/assets/components/AssetDialog";
 import { AssetDetailDrawer } from "@/features/assets/components/AssetDetailDrawer";
@@ -27,8 +33,8 @@ import { useAssets } from "@/features/assets/hooks/useAssets";
 import { parseAssetStatus, parseAssetCriticality } from "@/features/assets/assetFilters";
 import { useCategories } from "@/features/categories/hooks/useCategories";
 import { useLocations } from "@/features/locations/hooks/useLocations";
-import { EmptyState } from "@/components/states/EmptyState";
 import { ErrorState } from "@/components/states/ErrorState";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { Asset, AssetFormValues } from "@/features/assets/types";
 
 export default function AssetsPage() {
@@ -99,6 +105,8 @@ export default function AssetsPage() {
     isCreating,
     updateAsset,
     isUpdating,
+    deleteAsset,
+    isDeleting,
   } = useAssets({
     search: urlSearch || undefined,
     status: statusFilter,
@@ -113,6 +121,9 @@ export default function AssetsPage() {
   // Asset edit dialog state
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingAsset, setEditingAsset] = useState<Asset | null>(null);
+
+  // Deletion state
+  const [deletingAsset, setDeletingAsset] = useState<Asset | null>(null);
 
   // Asset detail drawer state
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -189,7 +200,7 @@ export default function AssetsPage() {
   };
 
   // Status filter options — must match real backend enum values
-  const filters: FilterConfig[] = [
+  const filters: ToolbarFilterConfig[] = [
     {
       id: "status",
       label: "Status",
@@ -218,28 +229,20 @@ export default function AssetsPage() {
   ];
 
   return (
-    <div className="space-y-4 max-w-7xl mx-auto">
+    <PageShell>
       {/* Action Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-foreground">
-            Assets
-          </h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Register and monitor machinery, systems, and production equipment
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          {/* View toggle */}
-          <div className="flex items-center rounded-md border border-border overflow-hidden">
+      <PageHeader
+        title="Assets"
+        subtitle="Register and monitor machinery, systems, and production equipment"
+        actions={
+          <div className="flex items-center rounded-full border border-border overflow-hidden p-0.5 bg-card">
             <button
               type="button"
               onClick={() => setViewMode("list")}
-              className={`flex items-center gap-1 px-2.5 h-8 text-xs transition-colors ${
+              className={`flex items-center gap-1 px-3 h-8 text-xs rounded-full transition-colors ${
                 viewMode === "list"
                   ? "bg-primary text-primary-foreground font-medium"
-                  : "bg-card text-muted-foreground hover:bg-muted"
+                  : "text-muted-foreground hover:text-foreground"
               }`}
               aria-pressed={viewMode === "list"}
             >
@@ -249,10 +252,10 @@ export default function AssetsPage() {
             <button
               type="button"
               onClick={() => setViewMode("hierarchy")}
-              className={`flex items-center gap-1 px-2.5 h-8 text-xs transition-colors border-l border-border ${
+              className={`flex items-center gap-1 px-3 h-8 text-xs rounded-full transition-colors ${
                 viewMode === "hierarchy"
                   ? "bg-primary text-primary-foreground font-medium"
-                  : "bg-card text-muted-foreground hover:bg-muted"
+                  : "text-muted-foreground hover:text-foreground"
               }`}
               aria-pressed={viewMode === "hierarchy"}
             >
@@ -260,20 +263,15 @@ export default function AssetsPage() {
               Tree
             </button>
           </div>
-          <Button
-            variant="default"
-            size="sm"
-            onClick={handleOpenCreate}
-            className="gap-1.5 cursor-pointer font-semibold shadow-xs"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>New asset</span>
-          </Button>
-        </div>
-      </div>
+        }
+        primaryAction={{
+          label: "New asset",
+          onClick: handleOpenCreate,
+        }}
+      />
 
-      {/* Filter Bar */}
-      <FilterBar
+      {/* Toolbar */}
+      <Toolbar
         searchValue={searchInput}
         onSearchChange={setSearchInput}
         searchPlaceholder="Search by name, tag, model, or manufacturer..."
@@ -300,17 +298,17 @@ export default function AssetsPage() {
         ) : !isAssetsLoading && assets.length === 0 && !hasActiveFilters ? (
           <EmptyState
             icon={Boxes}
-            title="No assets registered"
+            title="No assets registered yet"
             description="Register machines, HVAC units, and equipment to track preventive maintenance schedules and downtime."
             actionLabel="New asset"
             onAction={handleOpenCreate}
           />
         ) : !isAssetsLoading && assets.length === 0 ? (
           <EmptyState
-            icon={FilterX}
-            title="No matching assets"
-            description="No equipment matches your current search and filter criteria. Try adjusting or resetting your filters."
-            actionLabel="Reset filters"
+            isFiltered
+            title="No results"
+            description="No equipment matches your current search and filter criteria."
+            actionLabel="Clear filters"
             onAction={handleResetFilters}
           />
         ) : (
@@ -319,6 +317,7 @@ export default function AssetsPage() {
               assets={assets}
               isLoading={isAssetsLoading}
               onEdit={handleOpenEdit}
+              onDelete={(asset) => setDeletingAsset(asset)}
               onRowClick={handleRowClick}
             />
             {meta.total > 0 && (
@@ -340,6 +339,7 @@ export default function AssetsPage() {
         open={drawerOpen}
         onOpenChange={setDrawerOpen}
         onEdit={handleOpenEdit}
+        onDelete={(asset) => setDeletingAsset(asset)}
         onStatusChanged={handleStatusChanged}
       />
 
@@ -354,6 +354,32 @@ export default function AssetsPage() {
         onSubmit={handleFormSubmit}
         isSubmitting={isCreating || isUpdating}
       />
-    </div>
+
+      {/* Delete Confirmation Dialog */}
+      <ConfirmDialog
+        isOpen={Boolean(deletingAsset)}
+        onOpenChange={(open) => {
+          if (!open) setDeletingAsset(null);
+        }}
+        title="Delete Asset"
+        description={
+          <span>
+            Are you sure you want to delete{" "}
+            <strong className="font-semibold text-foreground">
+              {deletingAsset?.name}
+            </strong>{" "}
+            ({deletingAsset?.assetTag})? This action cannot be undone.
+          </span>
+        }
+        confirmText="Delete asset"
+        onConfirm={async () => {
+          if (deletingAsset) {
+            await deleteAsset(deletingAsset.id);
+            setDeletingAsset(null);
+          }
+        }}
+        isLoading={isDeleting}
+      />
+    </PageShell>
   );
 }

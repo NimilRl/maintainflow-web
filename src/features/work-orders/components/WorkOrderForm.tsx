@@ -67,6 +67,7 @@ const RECURRENCE_OPTIONS = [
 export interface WorkOrderFormProps {
   /** Optional siteId (backend assigns site automatically from session) */
   siteId?: string;
+  initialValues?: Partial<CreateWorkOrderInput>;
   onSubmit: (values: CreateWorkOrderInput) => Promise<void> | void;
   onCancel: () => void;
   isSubmitting?: boolean;
@@ -77,6 +78,7 @@ export interface WorkOrderFormProps {
 
 export function WorkOrderForm({
   siteId,
+  initialValues,
   onSubmit,
   onCancel,
   isSubmitting = false,
@@ -145,29 +147,55 @@ export function WorkOrderForm({
     register,
     control,
     handleSubmit,
+    reset,
     formState: { errors },
   } = useForm<CreateWorkOrderInput>({
+    mode: "onBlur",
     resolver: zodResolver(createWorkOrderSchema),
     defaultValues: {
-      title: "",
-      description: "",
-      priority: "none",
-      workType: "corrective",
-      siteId: siteId ?? undefined,
-      categoryId: undefined,
-      locationId: undefined,
-      dueDate: undefined,
-      startDate: undefined,
-      estimatedHours: undefined,
-      estimatedMinutes: undefined,
-      assetIds: [],
-      assigneeUserIds: [],
-      vendorIds: [],
-      partIds: [],
-      recurrence: "none",
-      requiresApproval: false,
+      title: initialValues?.title ?? "",
+      description: initialValues?.description ?? "",
+      priority: initialValues?.priority ?? "none",
+      workType: initialValues?.workType ?? "corrective",
+      siteId: initialValues?.siteId ?? siteId ?? undefined,
+      categoryId: initialValues?.categoryId ?? undefined,
+      locationId: initialValues?.locationId ?? undefined,
+      dueDate: initialValues?.dueDate ?? undefined,
+      startDate: initialValues?.startDate ?? undefined,
+      estimatedHours: initialValues?.estimatedHours ?? undefined,
+      estimatedMinutes: initialValues?.estimatedMinutes ?? undefined,
+      assetIds: initialValues?.assetIds ?? [],
+      assigneeUserIds: initialValues?.assigneeUserIds ?? [],
+      vendorIds: initialValues?.vendorIds ?? [],
+      partIds: initialValues?.partIds ?? [],
+      recurrence: initialValues?.recurrence ?? "none",
+      requiresApproval: initialValues?.requiresApproval ?? false,
     },
   });
+
+  React.useEffect(() => {
+    if (initialValues) {
+      reset({
+        title: initialValues.title ?? "",
+        description: initialValues.description ?? "",
+        priority: initialValues.priority ?? "none",
+        workType: initialValues.workType ?? "corrective",
+        siteId: initialValues.siteId ?? siteId ?? undefined,
+        categoryId: initialValues.categoryId ?? undefined,
+        locationId: initialValues.locationId ?? undefined,
+        dueDate: initialValues.dueDate ?? undefined,
+        startDate: initialValues.startDate ?? undefined,
+        estimatedHours: initialValues.estimatedHours ?? undefined,
+        estimatedMinutes: initialValues.estimatedMinutes ?? undefined,
+        assetIds: initialValues.assetIds ?? [],
+        assigneeUserIds: initialValues.assigneeUserIds ?? [],
+        vendorIds: initialValues.vendorIds ?? [],
+        partIds: initialValues.partIds ?? [],
+        recurrence: initialValues.recurrence ?? "none",
+        requiresApproval: initialValues.requiresApproval ?? false,
+      });
+    }
+  }, [initialValues, reset, siteId]);
 
   const onInvalid = (formErrors: typeof errors) => {
     const errorKeys = Object.keys(formErrors);

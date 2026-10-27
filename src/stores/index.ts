@@ -5,3 +5,4 @@
 export * from "./authStore";
 export * from "./siteStore";
 export * from "./uiStore";
+export * from "./featureFlagsStore";

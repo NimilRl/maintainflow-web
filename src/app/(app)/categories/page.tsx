@@ -7,14 +7,19 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import { Plus, Tag, FilterX } from "lucide-react";
+import { Plus, Tag } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { FilterBar } from "@/components/shared/FilterBar";
+import {
+  PageShell,
+  PageHeader,
+  Toolbar,
+  EmptyState,
+} from "@/components/shared";
 import { CategoriesTable } from "@/features/categories/components/CategoriesTable";
 import { CategoryDialog } from "@/features/categories/components/CategoryDialog";
 import { useCategories } from "@/features/categories/hooks/useCategories";
-import { EmptyState } from "@/components/states/EmptyState";
 import { ErrorState } from "@/components/states/ErrorState";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { Category, CategoryFormValues } from "@/features/categories/types";
 
 export default function CategoriesPage() {
@@ -28,6 +33,8 @@ export default function CategoriesPage() {
     isCreating,
     updateCategory,
     isUpdating,
+    deleteCategory,
+    isDeleting,
   } = useCategories();
 
   // Search filter state
@@ -36,6 +43,9 @@ export default function CategoriesPage() {
   // Dialog state for create / edit
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
+
+  // Deletion state
+  const [deletingCategory, setDeletingCategory] = useState<Category | null>(null);
 
   // Filter categories client-side by search query
   const filteredCategories = useMemo(() => {
@@ -58,6 +68,10 @@ export default function CategoriesPage() {
     setDialogOpen(true);
   };
 
+  const handleOpenDelete = (category: Category) => {
+    setDeletingCategory(category);
+  };
+
   const handleFormSubmit = async (values: CategoryFormValues) => {
     if (editingCategory) {
       await updateCategory(editingCategory.id, {
@@ -78,31 +92,19 @@ export default function CategoriesPage() {
   const hasSearch = searchQuery.trim().length > 0;
 
   return (
-    <div className="space-y-4 max-w-7xl mx-auto">
+    <PageShell>
       {/* Action Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-foreground">
-            Categories
-          </h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Organize and classify work orders, assets, and procedures
-          </p>
-        </div>
+      <PageHeader
+        title="Categories"
+        subtitle="Organize and classify work orders, assets, and procedures"
+        primaryAction={{
+          label: "New category",
+          onClick: handleOpenCreate,
+        }}
+      />
 
-        <Button
-          variant="default"
-          size="sm"
-          onClick={handleOpenCreate}
-          className="gap-1.5 cursor-pointer font-semibold shadow-xs"
-        >
-          <Plus className="w-3.5 h-3.5" />
-          <span>New category</span>
-        </Button>
-      </div>
-
-      {/* Filter Bar */}
-      <FilterBar
+      {/* Toolbar */}
+      <Toolbar
         searchValue={searchQuery}
         onSearchChange={setSearchQuery}
         searchPlaceholder="Search categories by name or description..."
@@ -133,10 +135,10 @@ export default function CategoriesPage() {
       ) : !isLoading && filteredCategories.length === 0 ? (
         // Filtered Empty State (search returned 0 results)
         <EmptyState
-          icon={FilterX}
-          title="No matching categories"
+          isFiltered
+          title="No results"
           description={`No categories match your search "${searchQuery}". Try a different keyword.`}
-          actionLabel="Reset search"
+          actionLabel="Clear filters"
           onAction={() => setSearchQuery("")}
         />
       ) : (
@@ -145,6 +147,7 @@ export default function CategoriesPage() {
           categories={filteredCategories}
           isLoading={isLoading}
           onEdit={handleOpenEdit}
+          onDelete={handleOpenDelete}
         />
       )}
 
@@ -156,6 +159,32 @@ export default function CategoriesPage() {
         onSubmit={handleFormSubmit}
         isSubmitting={isCreating || isUpdating}
       />
-    </div>
+
+      {/* Delete Confirmation Dialog */}
+      <ConfirmDialog
+        isOpen={Boolean(deletingCategory)}
+        onOpenChange={(open) => {
+          if (!open) setDeletingCategory(null);
+        }}
+        title="Delete Category"
+        description={
+          <span>
+            Are you sure you want to delete{" "}
+            <strong className="font-semibold text-foreground">
+              {deletingCategory?.name}
+            </strong>
+            ? This action cannot be undone.
+          </span>
+        }
+        confirmText="Delete category"
+        onConfirm={async () => {
+          if (deletingCategory) {
+            await deleteCategory(deletingCategory.id);
+            setDeletingCategory(null);
+          }
+        }}
+        isLoading={isDeleting}
+      />
+    </PageShell>
   );
 }

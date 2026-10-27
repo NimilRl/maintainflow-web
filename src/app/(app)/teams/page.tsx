@@ -11,34 +11,26 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import { PageShell, PageHeader, Toolbar, EmptyState, DataTable, ColumnDef } from "@/components/shared";
 import { ErrorState } from "@/components/states/ErrorState";
-import { EmptyState } from "@/components/states/EmptyState";
 import { useTeams } from "@/features/teams/hooks/useTeams";
 import { TeamForm } from "@/features/teams/components/TeamForm";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { Team } from "@/features/teams/hooks/useTeams";
 import type { CreateTeamDto, UpdateTeamDto } from "@/lib/api/generated/model";
 import { useAuthStore } from "@/stores/authStore";
 import { canManageSettings } from "@/lib/permissions";
 
-function TeamsSkeleton() {
-  return (
-    <div className="space-y-2">
-      {[1, 2, 3].map((n) => (
-        <Skeleton key={n} className="h-16 w-full rounded-lg" />
-      ))}
-    </div>
-  );
-}
-
 function TeamsContent() {
   const { user } = useAuthStore();
   const canManage = canManageSettings({ role: user?.role ?? "viewer" as never });
 
-  const { teams, isLoading, isError, error, refetch, createTeam, isCreating, updateTeam, isUpdating, deleteTeam } =
+  const { teams, isLoading, isError, error, refetch, createTeam, isCreating, updateTeam, isUpdating, deleteTeam, isDeleting } =
     useTeams();
 
   const [createOpen, setCreateOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<Team | null>(null);
+  const [deletingTeam, setDeletingTeam] = useState<Team | null>(null);
   const [search, setSearch] = useState("");
 
   const filtered = useMemo(
@@ -60,30 +52,58 @@ function TeamsContent() {
     setEditTarget(null);
   }
 
-  return (
-    <div className="space-y-4 max-w-4xl mx-auto">
-      {/* Header */}
-      <div className="flex items-start justify-between">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight">Teams</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Organise people into teams for work order assignment.
-          </p>
-        </div>
-        {canManage && (
-          <Button size="sm" className="gap-1.5" onClick={() => setCreateOpen(true)}>
-            <Plus className="h-4 w-4" />
-            New team
-          </Button>
-        )}
-      </div>
+  const columns = useMemo<ColumnDef<Team>[]>(
+    () => [
+      {
+        id: "name",
+        header: "Team name",
+        sortable: true,
+        cell: (row) => (
+          <div className="flex items-center gap-2">
+            <Users className="h-4 w-4 text-muted-foreground shrink-0" />
+            <span className="font-medium text-foreground">{row.name}</span>
+          </div>
+        ),
+      },
+      {
+        id: "members",
+        header: "Members",
+        cell: (row) => {
+          const count = Array.isArray(row.members) ? row.members.length : 0;
+          return (
+            <span className="text-xs text-muted-foreground">
+              {count} {count === 1 ? "member" : "members"}
+            </span>
+          );
+        },
+      },
+    ],
+    []
+  );
 
-      {/* Search */}
-      <input
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        placeholder="Search teams…"
-        className="w-full h-9 rounded-md border border-border bg-background px-3 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+  return (
+    <PageShell>
+      {/* Header */}
+      <PageHeader
+        title="Teams"
+        subtitle="Organise people into teams for work order assignment."
+        primaryAction={
+          canManage
+            ? {
+                label: "New team",
+                onClick: () => setCreateOpen(true),
+              }
+            : undefined
+        }
+      />
+
+      {/* Toolbar Search */}
+      <Toolbar
+        searchValue={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Search teams…"
+        hasActiveFilters={Boolean(search)}
+        onResetAll={() => setSearch("")}
       />
 
       {/* States */}
@@ -93,63 +113,57 @@ function TeamsContent() {
           message={(error as unknown as Error)?.message ?? "An error occurred"}
           onRetry={() => refetch()}
         />
-      ) : isLoading ? (
-        <TeamsSkeleton />
-      ) : filtered.length === 0 ? (
+      ) : !isLoading && teams.length === 0 ? (
         <EmptyState
           icon={Users}
-          title={search ? "No teams match your search" : "No teams yet"}
+          title="No teams yet"
           description={
-            search
-              ? "Try a different search term."
-              : canManage
+            canManage
               ? "Create a team to organise technicians for work order assignment."
               : "No teams have been created yet."
           }
-          actionLabel={canManage && !search ? "Create team" : undefined}
-          onAction={canManage && !search ? () => setCreateOpen(true) : undefined}
+          actionLabel={canManage ? "New team" : undefined}
+          onAction={canManage ? () => setCreateOpen(true) : undefined}
+        />
+      ) : !isLoading && filtered.length === 0 ? (
+        <EmptyState
+          isFiltered
+          title="No results"
+          description="No teams match your search keyword. Try a different search term."
+          actionLabel="Clear filters"
+          onAction={() => setSearch("")}
         />
       ) : (
-        <div className="space-y-2">
-          {filtered.map((team) => (
-            <div
-              key={team.id}
-              className="flex items-center justify-between rounded-lg border border-border bg-card px-4 py-3 group"
-            >
-              <div className="space-y-0.5 min-w-0">
-                <p className="text-sm font-semibold truncate">{team.name}</p>
-                <p className="text-xs text-muted-foreground">
-                  {Array.isArray(team.members) ? team.members.length : 0} member
-                  {(Array.isArray(team.members) ? team.members.length : 0) !== 1 ? "s" : ""}
-                </p>
+        <DataTable
+          data={filtered}
+          columns={columns}
+          isLoading={isLoading}
+          keyExtractor={(team) => team.id}
+          actions={(row) =>
+            canManage ? (
+              <div className="flex items-center gap-1">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7"
+                  aria-label={`Edit ${row.name}`}
+                  onClick={() => setEditTarget(row)}
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7 text-danger hover:text-danger cursor-pointer"
+                  aria-label={`Delete ${row.name}`}
+                  onClick={() => setDeletingTeam(row)}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </Button>
               </div>
-              {canManage && (
-                <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-7 w-7"
-                    aria-label={`Edit ${team.name}`}
-                    onClick={() => setEditTarget(team)}
-                  >
-                    <Pencil className="h-3.5 w-3.5" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-7 w-7 text-danger hover:text-danger"
-                    aria-label={`Delete ${team.name}`}
-                    onClick={() => {
-                      if (confirm(`Delete team "${team.name}"?`)) deleteTeam(team.id);
-                    }}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
+            ) : null
+          }
+        />
       )}
 
       {/* Create dialog */}
@@ -184,13 +198,47 @@ function TeamsContent() {
           />
         </DialogContent>
       </Dialog>
-    </div>
+
+      {/* Delete Confirmation Dialog */}
+      <ConfirmDialog
+        isOpen={Boolean(deletingTeam)}
+        onOpenChange={(open) => {
+          if (!open) setDeletingTeam(null);
+        }}
+        title="Delete Team"
+        description={
+          <span>
+            Are you sure you want to delete{" "}
+            <strong className="font-semibold text-foreground">
+              {deletingTeam?.name}
+            </strong>
+            ? This action cannot be undone.
+          </span>
+        }
+        confirmText="Delete team"
+        onConfirm={async () => {
+          if (deletingTeam) {
+            await deleteTeam(deletingTeam.id);
+            setDeletingTeam(null);
+          }
+        }}
+        isLoading={isDeleting}
+      />
+    </PageShell>
   );
 }
 
 export default function TeamsPage() {
   return (
-    <Suspense fallback={<div className="space-y-2 max-w-4xl mx-auto"><Skeleton className="h-8 w-48" /><Skeleton className="h-9 w-full" /><Skeleton className="h-16 w-full" /></div>}>
+    <Suspense
+      fallback={
+        <PageShell>
+          <Skeleton className="h-8 w-48" />
+          <Skeleton className="h-9 w-full" />
+          <Skeleton className="h-16 w-full" />
+        </PageShell>
+      }
+    >
       <TeamsContent />
     </Suspense>
   );

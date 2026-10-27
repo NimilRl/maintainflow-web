@@ -12,21 +12,21 @@
 import React, { useState, useCallback, useEffect } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { UserPlus, Users as UsersIcon, FilterX } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { FilterBar } from "@/components/shared/FilterBar";
 import { Pagination } from "@/components/shared/Pagination";
+import { PageShell, PageHeader, Toolbar, EmptyState } from "@/components/shared";
 import { UsersTable } from "@/features/users/components/UsersTable";
 import { InviteUserDialog } from "@/features/users/components/InviteUserDialog";
 import { useUsers } from "@/features/users/hooks/useUsers";
-import { EmptyState } from "@/components/states/EmptyState";
 import { ErrorState } from "@/components/states/ErrorState";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useSiteStore } from "@/stores/siteStore";
-import type { InviteUserFormValues } from "@/features/users/types";
+import type { InviteUserFormValues, User } from "@/features/users/types";
 
 export default function UsersPage() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const [deletingUser, setDeletingUser] = useState<User | null>(null);
 
   // ─── URL search params ────────────────────────────────────
   const page = Math.max(1, Number(searchParams.get("page")) || 1);
@@ -89,6 +89,8 @@ export default function UsersPage() {
     refetch,
     inviteUser,
     isInviting,
+    deleteUser,
+    isDeleting,
   } = useUsers({ search: urlSearch || undefined, page, pageSize });
 
   const handleInviteSubmit = async (values: InviteUserFormValues) => {
@@ -100,44 +102,29 @@ export default function UsersPage() {
   const hasSearch = searchInput.trim().length > 0;
 
   return (
-    <div className="space-y-4 max-w-7xl mx-auto">
+    <PageShell>
       {/* Header with Title & Action */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-foreground">
-            People
-          </h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Manage teammate access, roles, and facility assignments
-          </p>
-        </div>
+      <PageHeader
+        title="People"
+        subtitle="Manage teammate access, roles, and facility assignments"
+        primaryAction={{
+          label: "Invite teammate",
+          icon: UserPlus,
+          onClick: () => setInviteDialogOpen(true),
+        }}
+      />
 
-        <Button
-          variant="default"
-          size="sm"
-          onClick={() => setInviteDialogOpen(true)}
-          className="gap-1.5 cursor-pointer font-semibold shadow-xs"
-        >
-          <UserPlus className="w-3.5 h-3.5" />
-          <span>Invite teammate</span>
-        </Button>
-      </div>
-
-      {/* Filter Toolbar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
-        <div className="flex-1">
-          <FilterBar
-            searchValue={searchInput}
-            onSearchChange={setSearchInput}
-            searchPlaceholder="Search teammates by name, email, role, or facility..."
-            hasActiveFilters={hasSearch}
-            onResetAll={() => {
-              setSearchInput("");
-              updateQueryParams({ search: null, page: 1 });
-            }}
-          />
-        </div>
-      </div>
+      {/* Filter Toolbar: server-side search, mirrored to the URL */}
+      <Toolbar
+        searchValue={searchInput}
+        onSearchChange={setSearchInput}
+        searchPlaceholder="Search teammates by name, email, role, or facility..."
+        hasActiveFilters={hasSearch}
+        onResetAll={() => {
+          setSearchInput("");
+          updateQueryParams({ search: null, page: 1 });
+        }}
+      />
 
       {/* 4-State UI Handling */}
       {isError ? (
@@ -155,7 +142,7 @@ export default function UsersPage() {
       ) : users.length === 0 && !urlSearch ? (
         <EmptyState
           icon={UsersIcon}
-          title="No teammates found"
+          title="No teammates found yet"
           description="Your organization has no registered users or pending invitations."
           actionLabel="Invite teammate"
           onAction={() => setInviteDialogOpen(true)}
@@ -173,7 +160,11 @@ export default function UsersPage() {
         />
       ) : (
         <>
-          <UsersTable users={users} isLoading={false} />
+          <UsersTable
+            users={users}
+            isLoading={false}
+            onDelete={(user) => setDeletingUser(user)}
+          />
           {total > 0 && (
             <Pagination
               total={total}
@@ -196,6 +187,34 @@ export default function UsersPage() {
         onSubmit={handleInviteSubmit}
         isSubmitting={isInviting}
       />
-    </div>
+
+      {/* Delete Confirmation Dialog */}
+      <ConfirmDialog
+        isOpen={Boolean(deletingUser)}
+        onOpenChange={(open) => {
+          if (!open) setDeletingUser(null);
+        }}
+        title="Remove Teammate"
+        description={
+          <span>
+            Are you sure you want to remove{" "}
+            <strong className="font-semibold text-foreground">
+              {deletingUser?.firstName
+                ? `${deletingUser.firstName} ${deletingUser.lastName || ""}`.trim()
+                : deletingUser?.email}
+            </strong>
+            ? This action will revoke their access to the workspace.
+          </span>
+        }
+        confirmText="Remove teammate"
+        onConfirm={async () => {
+          if (deletingUser) {
+            await deleteUser(deletingUser.id);
+            setDeletingUser(null);
+          }
+        }}
+        isLoading={isDeleting}
+      />
+    </PageShell>
   );
 }

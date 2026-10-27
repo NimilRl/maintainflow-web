@@ -12,6 +12,7 @@ import {
   useCategoriesControllerFindAll,
   useCategoriesControllerCreate,
   useCategoriesControllerUpdate,
+  useCategoriesControllerRemove,
   getCategoriesControllerFindAllQueryKey,
 } from "@/lib/api/generated/categories/categories";
 import type {
@@ -28,6 +29,7 @@ export function useCategories() {
 
   const createMutation = useCategoriesControllerCreate();
   const updateMutation = useCategoriesControllerUpdate();
+  const deleteMutation = useCategoriesControllerRemove();
 
   // Normalize response using centralized unwrapArray helper
   const categories = unwrapArray<Category>(query.data);
@@ -64,6 +66,21 @@ export function useCategories() {
     }
   };
 
+  const deleteCategory = async (id: string) => {
+    try {
+      await deleteMutation.mutateAsync({ id });
+      await queryClient.invalidateQueries({
+        queryKey: getCategoriesControllerFindAllQueryKey(),
+      });
+      toast.success("Category deleted successfully");
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error ? err.message : "Failed to delete category";
+      toast.error(message);
+      throw err;
+    }
+  };
+
   return {
     categories,
     isLoading: query.isLoading,
@@ -75,6 +92,8 @@ export function useCategories() {
     isCreating: createMutation.isPending,
     updateCategory,
     isUpdating: updateMutation.isPending,
+    deleteCategory,
+    isDeleting: deleteMutation.isPending,
   };
 }
 

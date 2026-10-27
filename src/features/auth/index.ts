@@ -10,5 +10,7 @@ export * from "./hooks/useAcceptInvite";
 export * from "./hooks/useSignup";
 export * from "./components/LoginForm";
 export * from "./components/SignupForm";
+export * from "./components/WorkspacePickerModal";
 export * from "./components/LoginBackground";
 export * from "./components/AuthGuard";
+export * from "./utils/workspaceStorage";

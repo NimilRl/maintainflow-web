@@ -1,0 +1,218 @@
+[
+  {
+    "route": "Work orders",
+    "path": "/work-orders",
+    "desktopStatus": "Pass",
+    "mobile375Status": "Pass",
+    "consoleErrors": 0,
+    "networkErrors": 0,
+    "status": "Healthy"
+  },
+  {
+    "route": "Requests",
+    "path": "/requests",
+    "desktopStatus": "Pass",
+    "mobile375Status": "Pass",
+    "consoleErrors": 0,
+    "networkErrors": 0,
+    "status": "Healthy"
+  },
+  {
+    "route": "Planned maintenance",
+    "path": "/plans",
+    "desktopStatus": "Pass",
+    "mobile375Status": "Pass",
+    "consoleErrors": 0,
+    "networkErrors": 0,
+    "status": "Healthy"
+  },
+  {
+    "route": "WO Templates",
+    "path": "/work-orders/templates",
+    "desktopStatus": "Pass",
+    "mobile375Status": "Pass",
+    "consoleErrors": 0,
+    "networkErrors": 0,
+    "status": "Healthy"
+  },
+  {
+    "route": "Automations (Soon)",
+    "path": "/automations",
+    "desktopStatus": "Pass",
+    "mobile375Status": "Pass",
+    "consoleErrors": 0,
+    "networkErrors": 0,
+    "status": "Healthy"
+  },
+  {
+    "route": "Messages (Soon)",
+    "path": "/messages",
+    "desktopStatus": "Pass",
+    "mobile375Status": "Pass",
+    "consoleErrors": 0,
+    "networkErrors": 0,
+    "status": "Healthy"
+  },
+  {
+    "route": "Asset collections",
+    "path": "/asset-collections",
+    "desktopStatus": "Pass",
+    "mobile375Status": "Pass",
+    "consoleErrors": 0,
+    "networkErrors": 0,
+    "status": "Healthy"
+  },
+  {
+    "route": "Assets",
+    "path": "/assets",
+    "desktopStatus": "Pass",
+    "mobile375Status": "Pass",
+    "consoleErrors": 0,
+    "networkErrors": 0,
+    "status": "Healthy"
+  },
+  {
+    "route": "Locations",
+    "path": "/locations",
+    "desktopStatus": "Pass",
+    "mobile375Status": "Pass",
+    "consoleErrors": 0,
+    "networkErrors": 0,
+    "status": "Healthy"
+  },
+  {
+    "route": "Meters",
+    "path": "/meters",
+    "desktopStatus": "Pass",
+    "mobile375Status": "Pass",
+    "consoleErrors": 0,
+    "networkErrors": 0,
+    "status": "Healthy"
+  },
+  {
+    "route": "Parts",
+    "path": "/parts",
+    "desktopStatus": "Pass",
+    "mobile375Status": "Pass",
+    "consoleErrors": 0,
+    "networkErrors": 0,
+    "status": "Healthy"
+  },
+  {
+    "route": "Vendors",
+    "path": "/vendors",
+    "desktopStatus": "Pass",
+    "mobile375Status": "Pass",
+    "consoleErrors": 0,
+    "networkErrors": 0,
+    "status": "Healthy"
+  },
+  {
+    "route": "Purchase orders",
+    "path": "/purchase-orders",
+    "desktopStatus": "Pass",
+    "mobile375Status": "Pass",
+    "consoleErrors": 0,
+    "networkErrors": 0,
+    "status": "Healthy"
+  },
+  {
+    "route": "Reporting",
+    "path": "/reporting",
+    "desktopStatus": "Pass",
+    "mobile375Status": "Pass",
+    "consoleErrors": 0,
+    "networkErrors": 0,
+    "status": "Healthy"
+  },
+  {
+    "route": "People",
+    "path": "/users",
+    "desktopStatus": "Pass",
+    "mobile375Status": "Pass",
+    "consoleErrors": 0,
+    "networkErrors": 0,
+    "status": "Healthy"
+  },
+  {
+    "route": "Teams",
+    "path": "/teams",
+    "desktopStatus": "Pass",
+    "mobile375Status": "Pass",
+    "consoleErrors": 0,
+    "networkErrors": 0,
+    "status": "Healthy"
+  },
+  {
+    "route": "Categories",
+    "path": "/categories",
+    "desktopStatus": "Pass",
+    "mobile375Status": "Pass",
+    "consoleErrors": 0,
+    "networkErrors": 0,
+    "status": "Healthy"
+  },
+  {
+    "route": "Roles",
+    "path": "/roles",
+    "desktopStatus": "Pass",
+    "mobile375Status": "Pass",
+    "consoleErrors": 0,
+    "networkErrors": 0,
+    "status": "Healthy"
+  },
+  {
+    "route": "Security",
+    "path": "/security",
+    "desktopStatus": "Pass",
+    "mobile375Status": "Pass",
+    "consoleErrors": 0,
+    "networkErrors": 0,
+    "status": "Healthy"
+  },
+  {
+    "route": "Audit log",
+    "path": "/audit-log",
+    "desktopStatus": "Pass",
+    "mobile375Status": "Pass",
+    "consoleErrors": 0,
+    "networkErrors": 0,
+    "status": "Healthy"
+  },
+  {
+    "route": "Company",
+    "path": "/company-settings",
+    "desktopStatus": "Pass",
+    "mobile375Status": "Pass",
+    "consoleErrors": 0,
+    "networkErrors": 0,
+    "status": "Healthy"
+  },
+  {
+    "route": "Webhooks",
+    "path": "/webhooks",
+    "desktopStatus": "Pass",
+    "mobile375Status": "Pass",
+    "consoleErrors": 0,
+    "networkErrors": 0,
+    "status": "Healthy"
+  },
+  {
+    "route": "Escalations",
+    "path": "/escalation-rules",
+    "desktopStatus": "Pass",
+    "mobile375Status": "Pass",
+    "consoleErrors": 0,
+    "networkErrors": 0,
+    "status": "Healthy"
+  },
+  {
+    "route": "Settings (Soon)",
+    "path": "/settings",
+    "desktopStatus": "Pass",
+    "mobile375Status": "Pass",
+    "consoleErrors": 0,
+    "networkErrors": 0,
+    "status": "Healthy"
+  }
+]

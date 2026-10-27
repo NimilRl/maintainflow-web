@@ -18,12 +18,12 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center p-4">
+    <div className="relative flex min-h-screen items-center justify-center px-4 py-8 sm:px-6">
       {/* Subtle ambient animated mesh background */}
       <LoginBackground />
 
       {/* Crisp centered login card */}
-      <div className="relative w-full max-w-sm rounded-lg border border-border/80 bg-card/95 backdrop-blur-md p-6 sm:p-8 shadow-xs">
+      <div className="relative w-full max-w-sm rounded-lg border border-border/80 bg-card/95 backdrop-blur-md px-4 py-6 sm:px-6 sm:py-8 shadow-xs">
         {/* Brand header */}
         <div className="flex flex-col items-center text-center space-y-2 mb-6">
           <div className="flex items-center justify-center w-9 h-9 rounded-lg bg-primary text-primary-foreground font-black text-base shadow-xs mb-1">

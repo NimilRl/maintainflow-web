@@ -7,20 +7,25 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import { Plus, Package, FilterX, AlertTriangle, ArrowRightLeft, List, Receipt } from "lucide-react";
+import { Plus, Package, AlertTriangle, ArrowRightLeft, List, Receipt } from "lucide-react";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { FilterBar } from "@/components/shared/FilterBar";
 import { Pagination } from "@/components/shared/Pagination";
 import { useUrlPagination, useStepBackFromEmptyPage } from "@/hooks/useUrlPagination";
+import {
+  PageShell,
+  PageHeader,
+  Toolbar,
+  EmptyState,
+} from "@/components/shared";
 import { PartsTable } from "@/features/parts/components/PartsTable";
 import { PartDialog } from "@/features/parts/components/PartDialog";
 import { TransferDialog } from "@/features/inventory/components/TransferDialog";
 import { useParts } from "@/features/parts/hooks/useParts";
 import { useInventory } from "@/features/inventory/hooks/useInventory";
 import { useLocations } from "@/features/locations/hooks/useLocations";
-import { EmptyState } from "@/components/states/EmptyState";
+import { isLowStock } from "@/features/parts/types";
 import { ErrorState } from "@/components/states/ErrorState";
 import { cn } from "@/lib/utils";
 import type { Part, PartFormValues } from "@/features/parts/types";
@@ -112,39 +117,27 @@ export default function PartsPage() {
   };
 
   return (
-    <div className="space-y-4 max-w-7xl mx-auto">
+    <PageShell>
       {/* Header with Title & Action */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-foreground">
-            Parts inventory
-          </h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Monitor stock levels, reorder thresholds, and equipment replacement parts
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
+      <PageHeader
+        title="Parts inventory"
+        subtitle="Monitor stock levels, reorder thresholds, and equipment replacement parts"
+        actions={
           <Button
             variant="outline"
             size="sm"
             onClick={() => setTransferOpen(true)}
-            className="gap-1.5 h-8 text-xs"
+            className="gap-1.5 h-9 rounded-full text-xs font-medium cursor-pointer"
           >
             <ArrowRightLeft className="w-3.5 h-3.5" />
-            Transfer
+            <span>Transfer</span>
           </Button>
-          <Button
-            variant="default"
-            size="sm"
-            onClick={handleOpenCreate}
-            className="gap-1.5 cursor-pointer font-semibold shadow-xs"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>New part</span>
-          </Button>
-        </div>
-      </div>
+        }
+        primaryAction={{
+          label: "New part",
+          onClick: handleOpenCreate,
+        }}
+      />
 
       {/* Tab selector */}
       <div className="flex items-center gap-1 border-b border-border pb-0">
@@ -167,50 +160,48 @@ export default function PartsPage() {
       </div>
 
       {/* Filter Toolbar: Search Bar + Low Stock Chip — parts tab only */}
-      {activeTab === "parts" && <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
-        <div className="flex-1">
-          <FilterBar
-            searchValue={searchQuery}
-            onSearchChange={setSearchQuery}
-            searchPlaceholder="Search parts by name, SKU, category, or location..."
-            hasActiveFilters={hasActiveFilters}
-            onResetAll={handleResetFilters}
-          />
-        </div>
-
-        {/* Low Stock Toggle Chip */}
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => {
-            setLowStockOnly((prev) => !prev);
-            setPage(1);
-          }}
-          className={cn(
-            "h-8 gap-1.5 text-xs font-medium cursor-pointer shrink-0 transition-colors border select-none",
-            lowStockOnly
-              ? "bg-destructive/15 text-destructive border-destructive/30 hover:bg-destructive/20"
-              : "text-muted-foreground hover:text-foreground border-border hover:bg-accent"
-          )}
-          aria-pressed={lowStockOnly}
-        >
-          <AlertTriangle className="w-3.5 h-3.5" />
-          <span>Low stock only</span>
-          {lowStockCount > 0 && (
-            <span
+      {activeTab === "parts" && (
+        <Toolbar
+          searchValue={searchQuery}
+          onSearchChange={setSearchQuery}
+          searchPlaceholder="Search parts by name, SKU, category, or location..."
+          hasActiveFilters={hasActiveFilters}
+          onResetAll={handleResetFilters}
+          actions={
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setLowStockOnly((prev) => !prev);
+                setPage(1);
+              }}
               className={cn(
-                "ml-0.5 px-1.5 py-0.2 rounded-full text-[10px] font-mono tabular-nums",
+                "h-9 rounded-full gap-1.5 text-xs font-medium cursor-pointer shrink-0 transition-colors border select-none px-3",
                 lowStockOnly
-                  ? "bg-destructive text-destructive-foreground"
-                  : "bg-muted text-muted-foreground"
+                  ? "bg-destructive/15 text-destructive border-destructive/30 hover:bg-destructive/20"
+                  : "text-muted-foreground hover:text-foreground border-border hover:bg-muted/40"
               )}
+              aria-pressed={lowStockOnly}
             >
-              {lowStockIsLowerBound ? `${lowStockCount}+` : lowStockCount}
-            </span>
-          )}
-        </Button>
-      </div>}
+              <AlertTriangle className="w-3.5 h-3.5" />
+              <span>Low stock only</span>
+              {lowStockCount > 0 && (
+                <span
+                  className={cn(
+                    "ml-0.5 px-1.5 py-0.2 rounded-full text-[10px] font-mono tabular-nums",
+                    lowStockOnly
+                      ? "bg-destructive text-destructive-foreground"
+                      : "bg-muted text-muted-foreground"
+                  )}
+                >
+                  {lowStockIsLowerBound ? `${lowStockCount}+` : lowStockCount}
+                </span>
+              )}
+            </Button>
+          }
+        />
+      )}
 
       {/* Main Content Area: 4 States — parts tab only */}
       {activeTab === "parts" && (isError ? (
@@ -249,10 +240,10 @@ export default function PartsPage() {
       ) : !isLoading && filteredParts.length === 0 ? (
         // Search Filter returned 0 results
         <EmptyState
-          icon={FilterX}
-          title="No matching parts"
+          isFiltered
+          title="No results"
           description={`No inventory parts match "${searchQuery}". Try a different keyword.`}
-          actionLabel="Reset filters"
+          actionLabel="Clear filters"
           onAction={handleResetFilters}
         />
       ) : (
@@ -336,6 +327,6 @@ export default function PartsPage() {
           )}
         </div>
       )}
-    </div>
+    </PageShell>
   );
 }

@@ -23,12 +23,15 @@ import {
   Package,
   PenLine,
   ClipboardList,
+  Pencil,
+  Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/states/ErrorState";
+import { PageShell } from "@/components/shared";
 import { WorkOrderStatusBadge } from "@/features/work-orders/components/WorkOrderStatusBadge";
 import { PriorityBadge } from "@/features/work-orders/components/PriorityBadge";
 import { StatusActions } from "@/features/work-orders/components/StatusActions";
@@ -38,6 +41,19 @@ import { CommentsSection } from "@/features/work-orders/components/CommentsSecti
 import { useWorkOrderDetail } from "@/features/work-orders/hooks/useWorkOrderDetail";
 import { ProcedureChecklist } from "@/features/work-orders/components/ProcedureChecklist";
 import { SignWorkOrderDialog } from "@/features/work-orders/components/SignWorkOrderDialog";
+import { WorkOrderEditDialog } from "@/features/work-orders/components/WorkOrderEditDialog";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { useWorkOrdersControllerRemove, getWorkOrdersControllerFindAllQueryKey } from "@/lib/api/generated/work-orders/work-orders";
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import {
+  Breadcrumb,
+  BreadcrumbList,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb";
 import type { InspectionResult } from "@/lib/api/generated/model";
 import { cn } from "@/lib/utils";
 
@@ -77,7 +93,12 @@ function formatDetailDate(
 
 function DetailSkeleton() {
   return (
-    <div className="space-y-6 max-w-5xl mx-auto">
+    <PageShell className="space-y-6">
+      <div className="flex items-center gap-2">
+        <Skeleton className="h-3.5 w-20" />
+        <span className="text-muted-foreground/40 text-xs">/</span>
+        <Skeleton className="h-3.5 w-16" />
+      </div>
       <div className="flex items-center gap-3">
         <Skeleton className="h-8 w-8 rounded" />
         <Skeleton className="h-6 w-48" />
@@ -93,7 +114,7 @@ function DetailSkeleton() {
           <Skeleton className="h-32 w-full" />
         </div>
       </div>
-    </div>
+    </PageShell>
   );
 }
 
@@ -144,6 +165,26 @@ export default function WorkOrderDetailPage() {
   const router = useRouter();
   const id = params.id;
   const [signOpen, setSignOpen] = React.useState(false);
+  const [editOpen, setEditOpen] = React.useState(false);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = React.useState(false);
+
+  const queryClient = useQueryClient();
+  const deleteMutation = useWorkOrdersControllerRemove();
+
+  const handleDelete = async () => {
+    try {
+      await deleteMutation.mutateAsync({ id });
+      await queryClient.invalidateQueries({
+        queryKey: getWorkOrdersControllerFindAllQueryKey(),
+      });
+      toast.success("Work order deleted successfully");
+      router.push("/work-orders");
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error ? err.message : "Failed to delete work order";
+      toast.error(msg);
+    }
+  };
 
   const {
     workOrder,
@@ -176,7 +217,7 @@ export default function WorkOrderDetailPage() {
   // ─── Error state ───────────────────────────────────────────
   if (isError) {
     return (
-      <div className="max-w-5xl mx-auto">
+      <PageShell>
         <Button
           variant="ghost"
           size="sm"
@@ -195,14 +236,14 @@ export default function WorkOrderDetailPage() {
           }
           onRetry={() => refetch()}
         />
-      </div>
+      </PageShell>
     );
   }
 
   // ─── Not found ─────────────────────────────────────────────
   if (!workOrder) {
     return (
-      <div className="max-w-5xl mx-auto">
+      <PageShell>
         <Button
           variant="ghost"
           size="sm"
@@ -217,7 +258,7 @@ export default function WorkOrderDetailPage() {
           message="This work order may have been deleted or you don't have access."
           onRetry={() => refetch()}
         />
-      </div>
+      </PageShell>
     );
   }
 
@@ -226,9 +267,32 @@ export default function WorkOrderDetailPage() {
   const isTerminal = wo.status === "complete" || wo.status === "cancelled";
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
+    <PageShell className="space-y-4">
+      {/* Breadcrumb Hierarchy Navigation */}
+      <Breadcrumb>
+        <BreadcrumbList>
+          <BreadcrumbItem>
+            <BreadcrumbLink
+              href="/work-orders"
+              onClick={(e) => {
+                e.preventDefault();
+                router.push("/work-orders");
+              }}
+            >
+              Work Orders
+            </BreadcrumbLink>
+          </BreadcrumbItem>
+          <BreadcrumbSeparator />
+          <BreadcrumbItem>
+            <BreadcrumbPage>
+              {wo.woNumber || "Work Order Detail"}
+            </BreadcrumbPage>
+          </BreadcrumbItem>
+        </BreadcrumbList>
+      </Breadcrumb>
+
       {/* Back + title bar */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <Button
             variant="ghost"
@@ -250,6 +314,28 @@ export default function WorkOrderDetailPage() {
               {wo.title}
             </h1>
           </div>
+        </div>
+
+        <div className="flex items-center gap-2 self-end sm:self-auto">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setEditOpen(true)}
+            className="gap-1.5 cursor-pointer font-medium"
+          >
+            <Pencil className="w-3.5 h-3.5" />
+            <span>Edit</span>
+          </Button>
+
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setDeleteConfirmOpen(true)}
+            className="gap-1.5 text-destructive/80 hover:text-destructive hover:bg-destructive/10 cursor-pointer font-medium"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            <span>Delete</span>
+          </Button>
         </div>
       </div>
 
@@ -528,6 +614,33 @@ export default function WorkOrderDetailPage() {
           </Card>
         </div>
       </div>
-    </div>
+
+      {/* Edit Work Order Dialog */}
+      <WorkOrderEditDialog
+        open={editOpen}
+        onOpenChange={setEditOpen}
+        workOrder={wo}
+      />
+
+      {/* Delete Confirmation Dialog */}
+      <ConfirmDialog
+        isOpen={deleteConfirmOpen}
+        onOpenChange={setDeleteConfirmOpen}
+        title="Delete Work Order"
+        description={
+          <span>
+            Are you sure you want to delete{" "}
+            <strong className="font-semibold text-foreground">
+              {wo.woNumber ? `${wo.woNumber} - ` : ""}
+              {wo.title}
+            </strong>
+            ? This action will archive this work order.
+          </span>
+        }
+        confirmText="Delete work order"
+        onConfirm={handleDelete}
+        isLoading={deleteMutation.isPending}
+      />
+    </PageShell>
   );
 }

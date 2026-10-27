@@ -7,15 +7,20 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import { Plus, Building2, FilterX } from "lucide-react";
+import { Plus, Building2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FilterBar } from "@/components/shared/FilterBar";
 import { Pagination } from "@/components/shared/Pagination";
 import { useUrlPagination, useStepBackFromEmptyPage } from "@/hooks/useUrlPagination";
+import {
+  PageShell,
+  PageHeader,
+  Toolbar,
+  EmptyState,
+} from "@/components/shared";
 import { VendorsTable } from "@/features/vendors/components/VendorsTable";
 import { VendorDialog } from "@/features/vendors/components/VendorDialog";
 import { useVendors } from "@/features/vendors/hooks/useVendors";
-import { EmptyState } from "@/components/states/EmptyState";
 import { ErrorState } from "@/components/states/ErrorState";
 import type { Vendor, VendorFormValues } from "@/features/vendors/types";
 
@@ -84,31 +89,19 @@ export default function VendorsPage() {
   const hasSearch = searchQuery.trim().length > 0;
 
   return (
-    <div className="space-y-4 max-w-7xl mx-auto">
+    <PageShell>
       {/* Action Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-foreground">
-            Vendors
-          </h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Manage parts suppliers, service contractors, and equipment vendors
-          </p>
-        </div>
+      <PageHeader
+        title="Vendors"
+        subtitle="Manage parts suppliers, service contractors, and equipment vendors"
+        primaryAction={{
+          label: "New vendor",
+          onClick: handleOpenCreate,
+        }}
+      />
 
-        <Button
-          variant="default"
-          size="sm"
-          onClick={handleOpenCreate}
-          className="gap-1.5 cursor-pointer font-semibold shadow-xs"
-        >
-          <Plus className="w-3.5 h-3.5" />
-          <span>New vendor</span>
-        </Button>
-      </div>
-
-      {/* Filter Bar */}
-      <FilterBar
+      {/* Toolbar */}
+      <Toolbar
         searchValue={searchQuery}
         onSearchChange={setSearchQuery}
         searchPlaceholder="Search vendors by name, contact, email, or phone..."
@@ -139,10 +132,10 @@ export default function VendorsPage() {
       ) : !isLoading && filteredVendors.length === 0 ? (
         // Filtered Empty State (search returned 0 results)
         <EmptyState
-          icon={FilterX}
-          title="No matching vendors"
+          isFiltered
+          title="No results"
           description={`No vendors match your search "${searchQuery}". Try a different keyword.`}
-          actionLabel="Reset search"
+          actionLabel="Clear filters"
           onAction={() => setSearchQuery("")}
         />
       ) : (
@@ -172,6 +165,6 @@ export default function VendorsPage() {
         onSubmit={handleFormSubmit}
         isSubmitting={isCreating || isUpdating}
       />
-    </div>
+    </PageShell>
   );
 }

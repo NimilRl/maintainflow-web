@@ -16,7 +16,7 @@ import { useAuthStore, AuthUser } from "@/stores/authStore";
 import { useSiteStore, Site } from "@/stores/siteStore";
 import type { SignupFormValues } from "../types";
 
-const COMPANY_SLUG_KEY = "maintainflow_last_company_slug";
+import { saveKnownWorkspace, COMPANY_SLUG_KEY } from "../utils/workspaceStorage";
 
 export function useSignup() {
   const router = useRouter();
@@ -52,10 +52,13 @@ export function useSignup() {
         throw new Error("Invalid response received from authentication server.");
       }
 
-      // Cache returned company slug to make future logins seamless
+      // Cache returned company slug & known workspace for seamless logins
       if (data.company?.slug && typeof window !== "undefined") {
         try {
-          localStorage.setItem(COMPANY_SLUG_KEY, data.company.slug);
+          saveKnownWorkspace(values.email, {
+            slug: data.company.slug,
+            name: data.company.name || data.company.slug,
+          });
         } catch {
           // ignore localStorage access limitations
         }

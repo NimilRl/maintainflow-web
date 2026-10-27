@@ -7,16 +7,21 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import { Plus, MapPin, FilterX } from "lucide-react";
+import { Plus, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { FilterBar } from "@/components/shared/FilterBar";
+import {
+  PageShell,
+  PageHeader,
+  Toolbar,
+  EmptyState,
+} from "@/components/shared";
 import { LocationsTable } from "@/features/locations/components/LocationsTable";
 import { LocationDialog } from "@/features/locations/components/LocationDialog";
 import { useLocations } from "@/features/locations/hooks/useLocations";
 import { Pagination } from "@/components/shared/Pagination";
 import { useUrlPagination, useStepBackFromEmptyPage } from "@/hooks/useUrlPagination";
-import { EmptyState } from "@/components/states/EmptyState";
 import { ErrorState } from "@/components/states/ErrorState";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { Location, LocationFormValues } from "@/features/locations/types";
 
 export default function LocationsPage() {
@@ -32,6 +37,8 @@ export default function LocationsPage() {
     isCreating,
     updateLocation,
     isUpdating,
+    deleteLocation,
+    isDeleting,
   } = useLocations({ page, pageSize });
   useStepBackFromEmptyPage(page, locations.length, isLoading, setPage);
   // Parent picker needs every location, not just this page (API max page size is 100).
@@ -43,6 +50,9 @@ export default function LocationsPage() {
   // Dialog state for create / edit
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingLocation, setEditingLocation] = useState<Location | null>(null);
+
+  // Deletion state
+  const [deletingLocation, setDeletingLocation] = useState<Location | null>(null);
 
   // Filter locations client-side by search query
   const filteredLocations = useMemo(() => {
@@ -67,6 +77,10 @@ export default function LocationsPage() {
     setDialogOpen(true);
   };
 
+  const handleOpenDelete = (location: Location) => {
+    setDeletingLocation(location);
+  };
+
   const handleFormSubmit = async (values: LocationFormValues) => {
     if (editingLocation) {
       await updateLocation(editingLocation.id, {
@@ -89,31 +103,19 @@ export default function LocationsPage() {
   const hasSearch = searchQuery.trim().length > 0;
 
   return (
-    <div className="space-y-4 max-w-7xl mx-auto">
+    <PageShell>
       {/* Action Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-foreground">
-            Locations
-          </h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Organize physical facilities, buildings, lines, and storage zones
-          </p>
-        </div>
+      <PageHeader
+        title="Locations"
+        subtitle="Organize physical facilities, buildings, lines, and storage zones"
+        primaryAction={{
+          label: "New location",
+          onClick: handleOpenCreate,
+        }}
+      />
 
-        <Button
-          variant="default"
-          size="sm"
-          onClick={handleOpenCreate}
-          className="gap-1.5 cursor-pointer font-semibold shadow-xs"
-        >
-          <Plus className="w-3.5 h-3.5" />
-          <span>New location</span>
-        </Button>
-      </div>
-
-      {/* Filter Bar */}
-      <FilterBar
+      {/* Toolbar */}
+      <Toolbar
         searchValue={searchQuery}
         onSearchChange={setSearchQuery}
         searchPlaceholder="Search locations by name, address, or parent..."
@@ -136,7 +138,7 @@ export default function LocationsPage() {
         // Completely Empty State (no locations in facility)
         <EmptyState
           icon={MapPin}
-          title="No locations configured"
+          title="No locations configured yet"
           description="Create physical spaces to track where equipment, work orders, and parts are assigned."
           actionLabel="New location"
           onAction={handleOpenCreate}
@@ -144,10 +146,10 @@ export default function LocationsPage() {
       ) : !isLoading && filteredLocations.length === 0 ? (
         // Filtered Empty State (search returned 0 results)
         <EmptyState
-          icon={FilterX}
-          title="No matching locations"
+          isFiltered
+          title="No results"
           description={`No locations match your search "${searchQuery}". Try a different keyword.`}
-          actionLabel="Reset search"
+          actionLabel="Clear filters"
           onAction={() => setSearchQuery("")}
         />
       ) : (
@@ -156,6 +158,7 @@ export default function LocationsPage() {
           locations={filteredLocations}
           isLoading={isLoading}
           onEdit={handleOpenEdit}
+          onDelete={handleOpenDelete}
         />
       )}
 
@@ -178,6 +181,32 @@ export default function LocationsPage() {
         onSubmit={handleFormSubmit}
         isSubmitting={isCreating || isUpdating}
       />
-    </div>
+
+      {/* Delete Confirmation Dialog */}
+      <ConfirmDialog
+        isOpen={Boolean(deletingLocation)}
+        onOpenChange={(open) => {
+          if (!open) setDeletingLocation(null);
+        }}
+        title="Delete Location"
+        description={
+          <span>
+            Are you sure you want to delete{" "}
+            <strong className="font-semibold text-foreground">
+              {deletingLocation?.name}
+            </strong>
+            ? This action cannot be undone.
+          </span>
+        }
+        confirmText="Delete location"
+        onConfirm={async () => {
+          if (deletingLocation) {
+            await deleteLocation(deletingLocation.id);
+            setDeletingLocation(null);
+          }
+        }}
+        isLoading={isDeleting}
+      />
+    </PageShell>
   );
 }

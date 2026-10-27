@@ -7,7 +7,7 @@
 
 import React, { useMemo } from "react";
 import { format } from "date-fns";
-import { Edit2 } from "lucide-react";
+import { Edit2, Trash2 } from "lucide-react";
 import { DataTable, ColumnDef } from "@/components/shared/DataTable";
 import { Button } from "@/components/ui/button";
 import { CategoryColorDot } from "./CategoryColorDot";
@@ -17,6 +17,7 @@ export interface CategoriesTableProps {
   categories: Category[];
   isLoading?: boolean;
   onEdit: (category: Category) => void;
+  onDelete?: (category: Category) => void;
   onRowClick?: (category: Category) => void;
   emptyState?: React.ReactNode;
   className?: string;
@@ -39,6 +40,7 @@ export function CategoriesTable({
   categories,
   isLoading = false,
   onEdit,
+  onDelete,
   onRowClick,
   emptyState,
   className = "",
@@ -77,26 +79,43 @@ export function CategoriesTable({
       {
         id: "actions",
         header: "",
-        width: "70px",
+        width: "90px",
         align: "right",
         cell: (row) => (
-          <Button
-            variant="ghost"
-            size="xs"
-            onClick={(e) => {
-              e.stopPropagation();
-              onEdit(row);
-            }}
-            className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground cursor-pointer"
-            aria-label={`Edit ${row.name}`}
-          >
-            <Edit2 className="w-3.5 h-3.5" />
-            <span className="sr-only sm:not-sr-only sm:ml-1">Edit</span>
-          </Button>
+          <div className="flex items-center justify-end gap-1">
+            <Button
+              variant="ghost"
+              size="xs"
+              onClick={(e) => {
+                e.stopPropagation();
+                onEdit(row);
+              }}
+              className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground cursor-pointer"
+              aria-label={`Edit ${row.name}`}
+            >
+              <Edit2 className="w-3.5 h-3.5" />
+              <span className="sr-only sm:not-sr-only sm:ml-1">Edit</span>
+            </Button>
+            {onDelete && (
+              <Button
+                variant="ghost"
+                size="xs"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onDelete(row);
+                }}
+                className="h-7 px-2 text-xs text-destructive/80 hover:text-destructive hover:bg-destructive/10 cursor-pointer"
+                aria-label={`Delete ${row.name}`}
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span className="sr-only sm:not-sr-only sm:ml-1">Delete</span>
+              </Button>
+            )}
+          </div>
         ),
       },
     ],
-    [onEdit]
+    [onEdit, onDelete]
   );
 
   return (

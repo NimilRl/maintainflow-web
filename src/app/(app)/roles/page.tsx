@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useState } from "react";
+import React, { Suspense, useState, useMemo } from "react";
 import { ShieldCheck, Plus, Pencil, Trash2, Lock } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -17,7 +17,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { EmptyState } from "@/components/states/EmptyState";
+import { PageShell, PageHeader, Toolbar, EmptyState, DataTable, ColumnDef, ToolbarFilterConfig } from "@/components/shared";
 import { ErrorState } from "@/components/states/ErrorState";
 import { useRoles } from "@/features/roles/hooks/useRoles";
 import { useAuthStore } from "@/stores/authStore";
@@ -141,25 +141,111 @@ function RolesContent() {
     await deleteRole(role.id);
   };
 
-  const systemRoles = roles.filter((r) => r.isSystemRole);
-  const customRoles = roles.filter((r) => !r.isSystemRole);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [typeFilter, setTypeFilter] = useState("all");
+
+  const filteredRoles = useMemo(() => {
+    return roles.filter((role) => {
+      if (typeFilter === "system" && !role.isSystemRole) return false;
+      if (typeFilter === "custom" && role.isSystemRole) return false;
+      if (searchQuery.trim().length > 0) {
+        const q = searchQuery.toLowerCase().trim();
+        return (
+          role.name.toLowerCase().includes(q) ||
+          role.rolePermissions.some(
+            (p) =>
+              p.permission.key.toLowerCase().includes(q) ||
+              p.permission.description.toLowerCase().includes(q)
+          )
+        );
+      }
+      return true;
+    });
+  }, [roles, typeFilter, searchQuery]);
+
+  const filterConfigs: ToolbarFilterConfig[] = [
+    {
+      id: "type",
+      label: "Type",
+      value: typeFilter,
+      onChange: setTypeFilter,
+      options: [
+        { label: "All types", value: "all" },
+        { label: "System", value: "system" },
+        { label: "Custom", value: "custom" },
+      ],
+    },
+  ];
+
+  const columns = useMemo<ColumnDef<RoleResponseDto>[]>(
+    () => [
+      {
+        id: "name",
+        header: "Role name",
+        sortable: true,
+        cell: (role) => (
+          <div className="flex items-center gap-2">
+            {role.isSystemRole ? (
+              <Lock className="h-4 w-4 text-muted-foreground shrink-0" />
+            ) : (
+              <ShieldCheck className="h-4 w-4 text-primary shrink-0" />
+            )}
+            <span className="font-medium text-foreground">{role.name}</span>
+          </div>
+        ),
+      },
+      {
+        id: "type",
+        header: "Type",
+        cell: (role) => (
+          <Badge
+            variant={role.isSystemRole ? "secondary" : "outline"}
+            className="text-[10px] h-4 font-normal"
+          >
+            {role.isSystemRole ? "System" : "Custom"}
+          </Badge>
+        ),
+      },
+      {
+        id: "permissions",
+        header: "Permissions",
+        cell: (role) => (
+          <span className="text-xs text-muted-foreground">
+            {role.rolePermissions.length} permission{role.rolePermissions.length !== 1 ? "s" : ""}
+          </span>
+        ),
+      },
+    ],
+    []
+  );
 
   return (
-    <div className="space-y-5 max-w-3xl mx-auto">
-      <div className="flex items-start justify-between">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight">Role management</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            System roles are read-only. Custom roles can be created and edited.
-          </p>
-        </div>
-        {canManage && (
-          <Button size="sm" className="gap-1.5" onClick={handleOpenCreate}>
-            <Plus className="h-4 w-4" />
-            New role
-          </Button>
-        )}
-      </div>
+    <PageShell>
+      <PageHeader
+        title="Roles"
+        subtitle="System roles are read-only. Custom roles can be created and edited."
+        primaryAction={
+          canManage
+            ? {
+                label: "New role",
+                onClick: handleOpenCreate,
+              }
+            : undefined
+        }
+      />
+
+      {/* Toolbar */}
+      <Toolbar
+        searchValue={searchQuery}
+        onSearchChange={setSearchQuery}
+        searchPlaceholder="Search roles by name or permission…"
+        filters={filterConfigs}
+        hasActiveFilters={Boolean(searchQuery || typeFilter !== "all")}
+        onResetAll={() => {
+          setSearchQuery("");
+          setTypeFilter("all");
+        }}
+      />
 
       {isError ? (
         <ErrorState
@@ -167,11 +253,7 @@ function RolesContent() {
           message={(error as unknown as Error)?.message ?? "An error occurred"}
           onRetry={() => refetch()}
         />
-      ) : isLoading ? (
-        <div className="space-y-2">
-          {[1, 2, 3].map((n) => <Skeleton key={n} className="h-14 w-full rounded-lg" />)}
-        </div>
-      ) : roles.length === 0 ? (
+      ) : !isLoading && roles.length === 0 ? (
         <EmptyState
           icon={ShieldCheck}
           title="No roles defined"
@@ -179,79 +261,48 @@ function RolesContent() {
           actionLabel={canManage ? "New role" : undefined}
           onAction={canManage ? handleOpenCreate : undefined}
         />
+      ) : !isLoading && filteredRoles.length === 0 ? (
+        <EmptyState
+          isFiltered
+          title="No results"
+          description="No roles match your search or filter criteria."
+          actionLabel="Clear filters"
+          onAction={() => {
+            setSearchQuery("");
+            setTypeFilter("all");
+          }}
+        />
       ) : (
-        <div className="space-y-4">
-          {systemRoles.length > 0 && (
-            <section>
-              <div className="flex items-center gap-2 mb-2">
-                <Lock className="h-3.5 w-3.5 text-muted-foreground" />
-                <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">System roles</h2>
+        <DataTable
+          data={filteredRoles}
+          columns={columns}
+          isLoading={isLoading}
+          keyExtractor={(role) => role.id}
+          actions={(role) =>
+            canManage && !role.isSystemRole ? (
+              <div className="flex items-center gap-1">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7"
+                  aria-label={`Edit ${role.name}`}
+                  onClick={() => handleOpenEdit(role)}
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7 text-danger hover:text-danger"
+                  aria-label={`Delete ${role.name}`}
+                  onClick={() => handleDelete(role)}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </Button>
               </div>
-              <div className="divide-y divide-border/60 rounded-lg border border-border bg-card overflow-hidden">
-                {systemRoles.map((role) => (
-                  <div key={role.id} className="flex items-center gap-3 px-4 py-2.5">
-                    <ShieldCheck className="h-4 w-4 text-muted-foreground shrink-0" />
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <p className="text-sm font-medium">{role.name}</p>
-                        <Badge variant="secondary" className="text-[10px] h-4">System</Badge>
-                      </div>
-                      {role.rolePermissions.length > 0 && (
-                        <p className="text-[10px] text-muted-foreground mt-0.5">
-                          {role.rolePermissions.length} permission{role.rolePermissions.length !== 1 ? "s" : ""}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
-
-          {customRoles.length > 0 && (
-            <section>
-              <div className="flex items-center gap-2 mb-2">
-                <ShieldCheck className="h-3.5 w-3.5 text-muted-foreground" />
-                <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Custom roles</h2>
-              </div>
-              <div className="divide-y divide-border/60 rounded-lg border border-border bg-card overflow-hidden">
-                {customRoles.map((role) => (
-                  <div key={role.id} className="flex items-center gap-3 px-4 py-2.5">
-                    <ShieldCheck className="h-4 w-4 text-primary shrink-0" />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium">{role.name}</p>
-                      {role.rolePermissions.length > 0 && (
-                        <p className="text-[10px] text-muted-foreground mt-0.5">
-                          {role.rolePermissions.length} permission{role.rolePermissions.length !== 1 ? "s" : ""}
-                        </p>
-                      )}
-                    </div>
-                    {canManage && (
-                      <div className="flex items-center gap-1">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-7 w-7"
-                          onClick={() => handleOpenEdit(role)}
-                        >
-                          <Pencil className="h-3.5 w-3.5" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-7 w-7 text-danger hover:text-danger"
-                          onClick={() => handleDelete(role)}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </Button>
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
-        </div>
+            ) : null
+          }
+        />
       )}
 
       <RoleDialog
@@ -261,7 +312,7 @@ function RolesContent() {
         onSubmit={handleSubmit}
         isSubmitting={isCreating || isUpdating}
       />
-    </div>
+    </PageShell>
   );
 }
 
@@ -269,10 +320,10 @@ export default function RolesPage() {
   return (
     <Suspense
       fallback={
-        <div className="space-y-2 max-w-3xl mx-auto">
+        <PageShell className="space-y-2">
           <Skeleton className="h-8 w-40" />
           {[1, 2, 3].map((n) => <Skeleton key={n} className="h-14 w-full rounded-lg" />)}
-        </div>
+        </PageShell>
       }
     >
       <RolesContent />

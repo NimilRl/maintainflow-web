@@ -4,17 +4,8 @@ import React, { Suspense, useState, useCallback } from "react";
 import { ScrollText, Search, RefreshCw, ChevronDown } from "lucide-react";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
-} from "@/components/ui/table";
-import { EmptyState } from "@/components/states/EmptyState";
+import { PageShell, PageHeader, Toolbar, EmptyState, DataTable, ColumnDef } from "@/components/shared";
 import { ErrorState } from "@/components/states/ErrorState";
 import { useAuditLogs } from "@/features/audit/hooks/useAuditLogs";
 import { useAuthStore } from "@/stores/authStore";
@@ -117,66 +108,117 @@ function AuditLogContent() {
 
   if (!canView) {
     return (
-      <EmptyState
-        icon={ScrollText}
-        title="Access restricted"
-        description="Only owners and admins can view the audit log."
-      />
+      <PageShell>
+        <PageHeader
+          title="Audit log"
+          subtitle="Full record of every change made in this organisation."
+        />
+        <EmptyState
+          icon={ScrollText}
+          title="Access restricted"
+          description="Only owners and admins can view the audit log."
+        />
+      </PageShell>
     );
   }
 
-  return (
-    <div className="space-y-4 max-w-5xl mx-auto">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight">Audit log</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Full record of every change made in this organisation.
-          </p>
-        </div>
-        <Button
-          variant="outline"
-          size="sm"
-          className="gap-1.5 h-8 text-xs shrink-0"
-          onClick={handleRefresh}
-          disabled={isLoading || isFetching}
-        >
-          <RefreshCw className={cn("h-3.5 w-3.5", (isLoading || isFetching) && "animate-spin")} />
-          Refresh
-        </Button>
-      </div>
+  const columns: ColumnDef<(typeof allLogs)[number]>[] = [
+    {
+      id: "action",
+      header: "Action",
+      cell: (entry) => <ActionBadge action={entry.action} />,
+    },
+    {
+      id: "entityType",
+      header: "Entity type",
+      cell: (entry) => (
+        <span className="text-xs font-mono font-medium text-foreground">
+          {entry.entityType}
+        </span>
+      ),
+    },
+    {
+      id: "entityId",
+      header: "Entity ID",
+      cell: (entry) => (
+        <span className="font-mono text-xs text-muted-foreground truncate max-w-[260px] block">
+          {entry.entityId}
+        </span>
+      ),
+    },
+    {
+      id: "user",
+      header: "User",
+      cell: (entry) => (
+        <span className="text-xs text-muted-foreground truncate max-w-[200px] block">
+          {entry.userEmail || "System"}
+        </span>
+      ),
+    },
+    {
+      id: "createdAt",
+      header: "Timestamp",
+      cell: (entry) => (
+        <span className="font-mono text-xs text-muted-foreground tabular-nums">
+          {format(new Date(entry.createdAt), "MMM d, yyyy HH:mm")}
+        </span>
+      ),
+    },
+  ];
 
-      {/* Filters */}
-      <div className="flex flex-col sm:flex-row gap-2">
-        <div className="relative flex-1">
-          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
-          <Input
-            value={entityType}
-            onChange={(e) => setEntityType(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && handleFilter()}
-            placeholder="Filter by entity type (e.g. work_order)…"
-            className="h-8 pl-8 text-xs"
-          />
-        </div>
-        <div className="relative flex-1 sm:max-w-[220px]">
-          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
-          <Input
-            value={action}
-            onChange={(e) => setAction(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && handleFilter()}
-            placeholder="Filter by action…"
-            className="h-8 pl-8 text-xs"
-          />
-        </div>
-        <Button
-          variant="outline"
-          size="sm"
-          className="h-8 text-xs shrink-0"
-          onClick={handleFilter}
-        >
-          Apply
-        </Button>
-      </div>
+  return (
+    <PageShell>
+      <PageHeader
+        title="Audit log"
+        subtitle="Full record of every change made in this organisation."
+        actions={
+          <Button
+            variant="outline"
+            size="sm"
+            className="gap-1.5 h-9 rounded-full px-3.5 text-xs shrink-0 cursor-pointer"
+            onClick={handleRefresh}
+            disabled={isLoading || isFetching}
+          >
+            <RefreshCw className={cn("h-3.5 w-3.5", (isLoading || isFetching) && "animate-spin")} />
+            Refresh
+          </Button>
+        }
+      />
+
+      <Toolbar
+        searchValue={entityType}
+        onSearchChange={(val) => {
+          setEntityType(val);
+          handleFilter();
+        }}
+        searchPlaceholder="Filter by entity type (e.g. work_order)..."
+        filters={[
+          {
+            id: "action",
+            label: "Action",
+            value: action,
+            onChange: (val) => {
+              setAction(val);
+              handleFilter();
+            },
+            options: [
+              { label: "All actions", value: "" },
+              { label: "Create", value: "create" },
+              { label: "Update", value: "update" },
+              { label: "Delete", value: "delete" },
+              { label: "Login", value: "login" },
+              { label: "Logout", value: "logout" },
+              { label: "Approve", value: "approve" },
+            ],
+          },
+        ]}
+        hasActiveFilters={Boolean(entityType || action)}
+        onResetAll={() => {
+          setEntityType("");
+          setAction("");
+          handleFilter();
+        }}
+      />
 
       {/* Content */}
       {isError ? (
@@ -185,65 +227,37 @@ function AuditLogContent() {
           message={(error as unknown as Error)?.message ?? "An error occurred"}
           onRetry={() => refetch()}
         />
-      ) : isLoading && allLogs.length === 0 ? (
-        <div className="space-y-2">
-          {[1, 2, 3, 4, 5].map((n) => (
-            <Skeleton key={n} className="h-14 w-full rounded-lg" />
-          ))}
-        </div>
-      ) : allLogs.length === 0 ? (
+      ) : !isLoading && allLogs.length === 0 ? (
         <EmptyState
           icon={ScrollText}
-          title="No audit log entries"
+          title={entityType || action ? "No results" : "No audit log entries"}
           description={
             entityType || action
               ? "No entries match the current filters."
               : "Changes to the system will appear here."
           }
+          isFiltered={Boolean(entityType || action)}
+          onClearFilters={() => {
+            setEntityType("");
+            setAction("");
+            handleFilter();
+          }}
         />
       ) : (
         <>
-          <div className="rounded-lg border border-border bg-card overflow-hidden">
-            <Table>
-              <TableHeader>
-                <TableRow className="hover:bg-transparent">
-                  <TableHead className="w-[120px]">Action</TableHead>
-                  <TableHead className="w-[160px]">Entity</TableHead>
-                  <TableHead>Target ID</TableHead>
-                  <TableHead className="w-[200px]">User</TableHead>
-                  <TableHead className="w-[160px] text-right">Timestamp</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {allLogs.map((entry) => (
-                  <TableRow key={entry.id} className="hover:bg-muted/40 transition-colors">
-                    <TableCell className="py-2.5">
-                      <ActionBadge action={entry.action} />
-                    </TableCell>
-                    <TableCell className="py-2.5 font-mono text-xs text-muted-foreground">
-                      {entry.entityType}
-                    </TableCell>
-                    <TableCell className="py-2.5 font-mono text-xs text-foreground truncate max-w-[260px]" title={entry.entityId}>
-                      {entry.entityId}
-                    </TableCell>
-                    <TableCell className="py-2.5 text-xs text-muted-foreground truncate max-w-[200px]">
-                      {entry.userEmail ?? entry.userId ?? "—"}
-                    </TableCell>
-                    <TableCell className="py-2.5 text-right text-[11px] font-mono text-muted-foreground">
-                      {format(new Date(entry.createdAt), "MMM d, yyyy HH:mm")}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+          <DataTable
+            data={allLogs}
+            columns={columns}
+            isLoading={isLoading && allLogs.length === 0}
+            keyExtractor={(entry) => entry.id}
+          />
 
           {hasNextPage && (
             <div className="flex justify-center pt-2">
               <Button
                 variant="outline"
                 size="sm"
-                className="gap-1.5 text-xs h-8"
+                className="gap-1.5 text-xs h-9 rounded-full px-4 cursor-pointer"
                 onClick={handleLoadMore}
                 disabled={isFetching}
               >
@@ -254,7 +268,7 @@ function AuditLogContent() {
           )}
         </>
       )}
-    </div>
+    </PageShell>
   );
 }
 
@@ -262,12 +276,12 @@ export default function AuditLogPage() {
   return (
     <Suspense
       fallback={
-        <div className="space-y-2 max-w-5xl mx-auto">
+        <PageShell className="space-y-2">
           <Skeleton className="h-8 w-48" />
           {[1, 2, 3].map((n) => (
             <Skeleton key={n} className="h-14 w-full rounded-lg" />
           ))}
-        </div>
+        </PageShell>
       }
     >
       <AuditLogContent />
