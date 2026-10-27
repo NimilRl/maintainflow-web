@@ -11,6 +11,7 @@ import { QueryClient, QueryClientProvider, MutationCache } from "@tanstack/react
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
 import { handleApiError, isHandledByCaller } from "@/lib/api/handleApiError";
+import { shouldRetryQuery } from "@/lib/api/retryPolicy";
 
 export interface ProvidersProps {
   children: React.ReactNode;
@@ -23,7 +24,7 @@ export function QueryProvider({ children }: ProvidersProps) {
         defaultOptions: {
           queries: {
             staleTime: 60 * 1000,
-            retry: 1,
+            retry: shouldRetryQuery,
             refetchOnWindowFocus: false,
           },
         },

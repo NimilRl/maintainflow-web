@@ -10,6 +10,8 @@ import React, { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/stores/authStore";
 import { LoadingState } from "@/components/states/LoadingState";
+import { ensureSession } from "@/lib/api/client";
+import { isSessionReady } from "../sessionReady";
 
 export interface AuthGuardProps {
   children: React.ReactNode;
@@ -17,11 +19,20 @@ export interface AuthGuardProps {
 
 export function AuthGuard({ children }: AuthGuardProps) {
   const router = useRouter();
-  const { isAuthenticated, isLoading, initAuth } = useAuthStore();
+  const { isAuthenticated, isLoading, accessToken, initAuth } = useAuthStore();
+  const sessionReady = isSessionReady({ isLoading, isAuthenticated, accessToken });
 
   useEffect(() => {
     initAuth();
   }, [initAuth]);
+
+  // After a reload only the refresh token is restored. Get an access token BEFORE any page mounts,
+  // so no data query is sent without one. ensureSession shares one refresh; failure logs out once.
+  useEffect(() => {
+    if (!isLoading && isAuthenticated && !accessToken) {
+      void ensureSession();
+    }
+  }, [isLoading, isAuthenticated, accessToken]);
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -29,7 +40,7 @@ export function AuthGuard({ children }: AuthGuardProps) {
     }
   }, [isLoading, isAuthenticated, router]);
 
-  if (isLoading) {
+  if (isLoading || (isAuthenticated && !sessionReady)) {
     return (
       <div className="flex h-screen w-full items-center justify-center bg-background p-8">
         <LoadingState rows={4} className="max-w-md" />

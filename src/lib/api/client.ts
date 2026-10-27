@@ -1,8 +1,15 @@
 /**
  * @file client.ts
  * @description Custom API client mutator for Orval-generated React Query hooks.
- * Handles base URL, Bearer token injection, X-Site-Id injection, and 401 refresh
- * with a singleton promise that serialises concurrent refresh calls.
+ * Handles base URL, Bearer token injection, X-Site-Id injection, and token refresh.
+ *
+ * Session rules (AUTH-401 fix):
+ *  - The access token lives in memory only; after a reload only the refresh token is restored.
+ *    A request that needs auth therefore WAITS for the session restore (`ensureSession`) instead of
+ *    being sent without a token, getting a 401, and being retried.
+ *  - Every refresh goes through ONE in-flight promise (`refreshSingleFlight`), shared by the restore
+ *    and by 401 handling. A 401 for a token that was replaced meanwhile just retries with the new one.
+ *  - A failed refresh logs out once; later requests fail locally with a 401 ApiError, no network, no loop.
  */
 import { useAuthStore } from "@/stores/authStore";
 import { useSiteStore } from "@/stores/siteStore";
@@ -162,6 +169,48 @@ async function refreshAccessToken(): Promise<string | null> {
   }
 }
 
+/** The one shared refresh. Every caller (session restore, any 401) awaits the same promise. */
+export function refreshSingleFlight(): Promise<string | null> {
+  if (!activeRefreshPromise) {
+    activeRefreshPromise = refreshAccessToken();
+  }
+  return activeRefreshPromise;
+}
+
+/** Auth state, after reading localStorage if AuthGuard's effect has not run yet (requests can fire first). */
+function readAuthState() {
+  const state = useAuthStore.getState();
+  if (state.isLoading && typeof state.initAuth === "function") {
+    state.initAuth();
+    return useAuthStore.getState();
+  }
+  return state;
+}
+
+/**
+ * Resolves with a usable access token, restoring the session from the stored refresh token if needed.
+ * Returns null when there is no session (never logged in) or the restore failed (user is logged out).
+ */
+export async function ensureSession(): Promise<string | null> {
+  const state = readAuthState();
+  if (state.accessToken) return state.accessToken;
+  if (!state.refreshToken) return null;
+  return refreshSingleFlight();
+}
+
+/** Endpoints that must never wait for, or trigger, a session restore. */
+const PUBLIC_AUTH_PATHS = [
+  "/auth/login",
+  "/auth/refresh",
+  "/auth/signup",
+  "/auth/forgot-password",
+  "/auth/reset-password",
+];
+
+export function isPublicAuthPath(rawUrl: string): boolean {
+  return PUBLIC_AUTH_PATHS.some((p) => rawUrl.includes(p));
+}
+
 // ─── URL builder ─────────────────────────────────────────────────────────────
 
 function getBaseUrl(): string {
@@ -282,8 +331,18 @@ export async function customInstance<T>(
       : configOrUrl.headers),
   };
 
-  // Inject Bearer token
-  const { accessToken } = useAuthStore.getState();
+  // Inject Bearer token. No token yet but a stored session: wait for the restore, never send blind.
+  const publicPath = isPublicAuthPath(rawUrl);
+  const authBefore = readAuthState();
+  const hadStoredSession = Boolean(authBefore.refreshToken);
+  let accessToken = authBefore.accessToken;
+  if (!accessToken && !publicPath) {
+    accessToken = await ensureSession();
+    if (!accessToken && hadStoredSession) {
+      // Restore failed (user already logged out once): fail locally instead of a 401 round trip.
+      throw new ApiError(401, ERROR_MESSAGES.UNAUTHORIZED, "UNAUTHORIZED");
+    }
+  }
   if (accessToken) {
     headers.Authorization = `Bearer ${accessToken}`;
   }
@@ -303,16 +362,16 @@ export async function customInstance<T>(
 
   let response = await fetch(url, { method, headers, body, signal });
 
-  // Handle 401 — attempt a single token refresh, then retry
-  if (
-    response.status === 401 &&
-    !rawUrl.includes("/auth/login") &&
-    !rawUrl.includes("/auth/refresh")
-  ) {
-    if (!activeRefreshPromise) {
-      activeRefreshPromise = refreshAccessToken();
+  // Handle 401 — one refresh (shared), then retry once
+  if (response.status === 401 && !publicPath) {
+    const current = useAuthStore.getState();
+    let newAccessToken: string | null = null;
+    if (current.accessToken && current.accessToken !== accessToken) {
+      // Another request already refreshed while this one was in flight: just use the new token.
+      newAccessToken = current.accessToken;
+    } else if (current.refreshToken) {
+      newAccessToken = await refreshSingleFlight();
     }
-    const newAccessToken = await activeRefreshPromise;
 
     if (newAccessToken) {
       headers.Authorization = `Bearer ${newAccessToken}`;
