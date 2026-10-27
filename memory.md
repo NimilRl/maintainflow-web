@@ -42,9 +42,18 @@ Kept **our** `WorkOrdersCalendar` (month grid, read-only). Why: it groups by due
 ### Binaries
 Deep's non-src additions: 265 files, 16.29 MB; images alone 184 files, **15.13 MB** (tests/screenshots 2.64, qa-evidence 9.37, qa-fix-report 3.16). Over the 15 MB limit, so **no image is committed** and they are git-ignored. Committed: `mobile/features/**` (57 md, 0.46 MB), `docs/audit`, AUDIT.md, MESSAGES_UI_DESIGN.md, qa-report.md, qa-fix-report/*.md|json, qa-evidence/*.json, Deep's scripts.
 
+### Gates (committed tree 6eb8777)
+`pnpm tsc --noEmit` exit 0; `pnpm lint` 0 errors, **40 warnings** (main had 7; the rest are in Deep's files); `pnpm vitest run` 45 files / **306 tests** passed (main had 220; none of ours deleted, 1 regex assertion updated, 1 Deep test disagreement documented); `pnpm build` exit 0. Routes added vs main: `/messages`, `/messages/[conversationId]`, `/settings`, `/automations`; none removed.
+
+### Live check: BLOCKED
+The API at `https://eliteserver.tail46b86c.ts.net:8443` answered **502 on every path** (checked for ~4 minutes, direct and through the dev proxy; the host is reachable over Tailscale, the backend process behind it is down). Login therefore failed, so no live request list exists.
+Fallback run (clearly **mocked**, `.scratch/merge-deep-1/mock.mjs`, every `/api/backend` call answered locally, empty lists): 11 pages loaded, 0 console errors, 0 x 401, exactly 1 `/auth/refresh` per full load, every data request carried a bearer, `/messages` showed the coming-soon state and made no `/conversations` or `/messages` call, `html.dark` toggles on `/` and `/work-orders`. This proves the auth gate and the flag survived the merge. It proves nothing about real data, footers/counts, or the calendar/workload with rows.
+Observed in a screenshot (1440px, mocked): the top bar's theme pills crowd the facility switcher ("Main Facilit" is clipped, "Warm Paper" wraps). Not changed; Deep's layout, owner to judge.
+
 ### UNVERIFIED
-- Nothing here has been seen in a browser by a human. Deep's layout/theme/responsive look is unreviewed on top of our pages.
-- Live results are in the next section once the Playwright run is recorded.
+- Everything against real data: pagination footers, counts, calendar/workload with work orders, assets filters, escalation rules names, request statuses.
+- Nobody has looked at Deep's layout on top of our pages (light, dark, 390px). Screenshots are in `.scratch/merge-deep-1/` (git-ignored).
+- Deep's workload cell drawer reassign (`POST /work-orders/:id/assign`) and his dormant calendar drag-to-reschedule (`PATCH`) were not exercised.
 
 ▶ RESUME HERE
 Next: owner reviews `merge/deep-ui` (visuals, light + dark, mobile), then decides the merge to main and when to flip `NEXT_PUBLIC_MESSAGES_ENABLED`.
