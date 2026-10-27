@@ -22,7 +22,10 @@ import type {
   AssetsControllerGetHierarchyParams,
   AssetsControllerLookupByQrParams,
 } from "@/lib/api/generated/model";
-import type { AssetCriticality as GeneratedAssetCriticality } from "@/lib/api/generated/model";
+import type {
+  AssetCriticality as GeneratedAssetCriticality,
+  AssetStatus,
+} from "@/lib/api/generated/model";
 import { unwrapData, unwrapPaginated } from "@/lib/api/unwrap";
 import type { Asset, AssetCriticality } from "../types";
 
@@ -56,6 +59,8 @@ export interface UpdateAssetInput {
 
 export function useAssets(params?: {
   search?: string;
+  status?: AssetStatus;
+  criticality?: GeneratedAssetCriticality;
   page?: number;
   pageSize?: number;
 }) {
