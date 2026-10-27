@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/states/EmptyState";
 import { ErrorState } from "@/components/states/ErrorState";
+import { PageShell, PageHeader } from "@/components/shared";
 import {
   useAnalytics,
   MaintenancePulse,
@@ -87,35 +88,29 @@ export default function ReportingPage() {
   const advancedLoading = isLoadingPmCompliance || isLoadingTechProductivity || isLoadingCostSummary;
 
   return (
-    <div className="space-y-4 max-w-7xl mx-auto">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-foreground">
-            Maintenance pulse &amp; reporting
-          </h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Operational signals, backlog pressure, and maintenance expenditure overview
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleRefresh}
-            disabled={isLoading || isRefreshing}
-            className="gap-1.5 cursor-pointer text-xs h-8"
-          >
-            <RotateCcw
-              className={`w-3.5 h-3.5 text-muted-foreground ${
-                isRefreshing ? "animate-spin" : ""
-              }`}
-            />
-            <span>Refresh</span>
-          </Button>
-        </div>
-      </div>
+    <PageShell>
+      <PageHeader
+        title="Maintenance pulse & reporting"
+        subtitle="Operational signals, backlog pressure, and maintenance expenditure overview"
+        actions={
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleRefresh}
+              disabled={isLoading || isRefreshing}
+              className="gap-1.5 cursor-pointer text-xs h-9 rounded-full px-3.5"
+            >
+              <RotateCcw
+                className={`w-3.5 h-3.5 text-muted-foreground ${
+                  isRefreshing ? "animate-spin" : ""
+                }`}
+              />
+              <span>Refresh</span>
+            </Button>
+          </div>
+        }
+      />
 
       {/* Tab selector */}
       <div className="flex items-center gap-1 border-b border-border pb-0">
@@ -253,6 +248,6 @@ export default function ReportingPage() {
           </div>
         )
       )}
-    </div>
+    </PageShell>
   );
 }

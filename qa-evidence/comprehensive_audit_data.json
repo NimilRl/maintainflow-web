@@ -1,0 +1,331 @@
+{
+  "pages": {
+    "locations": {
+      "create": "PASS",
+      "read": "PASS",
+      "update": "PASS",
+      "delete": "FAIL (No delete button in UI)"
+    },
+    "categories": {
+      "create": "PASS",
+      "read": "PASS",
+      "update": "PASS",
+      "delete": "FAIL (No delete button in UI)"
+    },
+    "assets": {
+      "create": "PASS",
+      "read": "PASS (List mode & Drawer)",
+      "update": "PASS (Status change to Offline)",
+      "delete": "FAIL (No delete button in UI)"
+    },
+    "meters": {
+      "create": "PASS",
+      "read": "PASS",
+      "update": "PASS (Reading recorded)"
+    },
+    "parts": {
+      "create": "PASS",
+      "read": "PASS",
+      "update": "PASS (Stock adjustment +5)"
+    },
+    "workOrders": {
+      "create": "PASS",
+      "read": "PASS (Table, Calendar, Workload, Detail)",
+      "update": "PASS (Start, Log Time, Comment, Complete)",
+      "delete": "FAIL (No delete button in UI)"
+    },
+    "woTemplates": {
+      "create": "FAIL (HTTP 500 Internal Server Error returned by backend POST /api/backend/v1/work-orders/templates)",
+      "read": "PASS",
+      "update": "PASS (Pencil icon)",
+      "delete": "FAIL (No delete button; hover-only edit)"
+    },
+    "requests": {
+      "create": "PASS",
+      "read": "PASS",
+      "update": "PASS (Approve / Decline workflow available)"
+    },
+    "users": {
+      "error": "locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('button:has-text(\"Invite member\"), button:has-text(\"Invite user\")').first()\u001b[22m\n"
+    },
+    "teams": {
+      "error": "locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('button:has-text(\"New team\")').first()\u001b[22m\n"
+    },
+    "roles": {
+      "read": "PASS"
+    },
+    "security": {
+      "error": "locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('button[type=\"submit\"]:has-text(\"Change password\"), button[type=\"submit\"]:has-text(\"Update password\")').first()\u001b[22m\n"
+    },
+    "auditLog": {
+      "read": "PASS"
+    },
+    "company": {
+      "read": "PASS",
+      "update": "PASS"
+    },
+    "webhooks": {
+      "error": "locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('button:has-text(\"New webhook\"), button:has-text(\"Add webhook\")').first()\u001b[22m\n"
+    },
+    "escalations": {
+      "error": "locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('button:has-text(\"New rule\")').first()\u001b[22m\n"
+    }
+  },
+  "technicalIssues": [
+    {
+      "page": "http://localhost:4000/locations",
+      "url": "http://localhost:4000/api/backend/v1/notifications",
+      "status": 401,
+      "statusText": "Unauthorized"
+    },
+    {
+      "page": "http://localhost:4000/locations",
+      "url": "http://localhost:4000/api/backend/v1/locations?siteId=32ce758d-d9f0-45a8-9fc0-5fd519860d42",
+      "status": 401,
+      "statusText": "Unauthorized"
+    },
+    {
+      "page": "http://localhost:4000/categories",
+      "url": "http://localhost:4000/api/backend/v1/notifications",
+      "status": 401,
+      "statusText": "Unauthorized"
+    },
+    {
+      "page": "http://localhost:4000/categories",
+      "url": "http://localhost:4000/api/backend/v1/categories",
+      "status": 401,
+      "statusText": "Unauthorized"
+    },
+    {
+      "page": "http://localhost:4000/work-orders/templates",
+      "url": "http://localhost:4000/api/backend/v1/notifications",
+      "status": 401,
+      "statusText": "Unauthorized"
+    },
+    {
+      "page": "http://localhost:4000/work-orders/templates",
+      "url": "http://localhost:4000/api/backend/v1/work-orders/templates",
+      "status": 401,
+      "statusText": "Unauthorized"
+    },
+    {
+      "page": "http://localhost:4000/work-orders/templates",
+      "url": "http://localhost:4000/api/backend/v1/work-orders/templates",
+      "status": 500,
+      "statusText": "Internal Server Error"
+    },
+    {
+      "page": "http://localhost:4000/users",
+      "url": "http://localhost:4000/api/backend/v1/notifications",
+      "status": 401,
+      "statusText": "Unauthorized"
+    },
+    {
+      "page": "http://localhost:4000/users",
+      "url": "http://localhost:4000/api/backend/v1/users",
+      "status": 401,
+      "statusText": "Unauthorized"
+    },
+    {
+      "page": "http://localhost:4000/users",
+      "url": "http://localhost:4000/api/backend/v1/users",
+      "status": 401,
+      "statusText": "Unauthorized"
+    },
+    {
+      "page": "http://localhost:4000/users",
+      "url": "http://localhost:4000/api/backend/v1/roles",
+      "status": 401,
+      "statusText": "Unauthorized"
+    },
+    {
+      "page": "http://localhost:4000/users",
+      "url": "http://localhost:4000/api/backend/v1/sites",
+      "status": 401,
+      "statusText": "Unauthorized"
+    },
+    {
+      "page": "http://localhost:4000/teams",
+      "url": "http://localhost:4000/api/backend/v1/notifications",
+      "status": 401,
+      "statusText": "Unauthorized"
+    },
+    {
+      "page": "http://localhost:4000/teams",
+      "url": "http://localhost:4000/api/backend/v1/teams",
+      "status": 401,
+      "statusText": "Unauthorized"
+    },
+    {
+      "page": "http://localhost:4000/roles",
+      "url": "http://localhost:4000/api/backend/v1/notifications",
+      "status": 401,
+      "statusText": "Unauthorized"
+    },
+    {
+      "page": "http://localhost:4000/roles",
+      "url": "http://localhost:4000/api/backend/v1/roles",
+      "status": 401,
+      "statusText": "Unauthorized"
+    },
+    {
+      "page": "http://localhost:4000/audit-log",
+      "url": "http://localhost:4000/api/backend/v1/notifications",
+      "status": 401,
+      "statusText": "Unauthorized"
+    },
+    {
+      "page": "http://localhost:4000/audit-log",
+      "url": "http://localhost:4000/api/backend/v1/audit-logs?limit=50",
+      "status": 401,
+      "statusText": "Unauthorized"
+    },
+    {
+      "page": "http://localhost:4000/company-settings",
+      "url": "http://localhost:4000/api/backend/v1/notifications",
+      "status": 401,
+      "statusText": "Unauthorized"
+    },
+    {
+      "page": "http://localhost:4000/company-settings",
+      "url": "http://localhost:4000/api/backend/v1/company",
+      "status": 401,
+      "statusText": "Unauthorized"
+    },
+    {
+      "page": "http://localhost:4000/webhooks",
+      "url": "http://localhost:4000/api/backend/v1/notifications",
+      "status": 401,
+      "statusText": "Unauthorized"
+    },
+    {
+      "page": "http://localhost:4000/webhooks",
+      "url": "http://localhost:4000/api/backend/v1/webhooks",
+      "status": 401,
+      "statusText": "Unauthorized"
+    },
+    {
+      "page": "http://localhost:4000/escalation-rules",
+      "url": "http://localhost:4000/api/backend/v1/notifications",
+      "status": 401,
+      "statusText": "Unauthorized"
+    },
+    {
+      "page": "http://localhost:4000/escalation-rules",
+      "url": "http://localhost:4000/api/backend/v1/escalation-rules",
+      "status": 401,
+      "statusText": "Unauthorized"
+    }
+  ],
+  "consoleErrors": [
+    {
+      "url": "http://localhost:4000/locations",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "url": "http://localhost:4000/locations",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "url": "http://localhost:4000/categories",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "url": "http://localhost:4000/categories",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "url": "http://localhost:4000/work-orders/templates",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "url": "http://localhost:4000/work-orders/templates",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "url": "http://localhost:4000/work-orders/templates",
+      "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    },
+    {
+      "url": "http://localhost:4000/work-orders/templates",
+      "text": "[API error] requestId=1792097376095-zsxrmac code=INTERNAL_ERROR ApiError: An unexpected server error occurred. Please try again.\n    at parseErrorResponse (http://localhost:4000/_next/static/chunks/src_1o-ps1o._.js:467:12)\n    at customInstance (http://localhost:4000/_next/static/chunks/src_1o-ps1o._.js:521:15)"
+    },
+    {
+      "url": "http://localhost:4000/work-orders/templates",
+      "text": "[API error] requestId=1792097376095-zsxrmac code=INTERNAL_ERROR ApiError: An unexpected server error occurred. Please try again.\n    at parseErrorResponse (http://localhost:4000/_next/static/chunks/src_1o-ps1o._.js:467:12)\n    at customInstance (http://localhost:4000/_next/static/chunks/src_1o-ps1o._.js:521:15)"
+    },
+    {
+      "url": "http://localhost:4000/users",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "url": "http://localhost:4000/users",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "url": "http://localhost:4000/users",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "url": "http://localhost:4000/users",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "url": "http://localhost:4000/users",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "url": "http://localhost:4000/teams",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "url": "http://localhost:4000/teams",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "url": "http://localhost:4000/roles",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "url": "http://localhost:4000/roles",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "url": "http://localhost:4000/audit-log",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "url": "http://localhost:4000/audit-log",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "url": "http://localhost:4000/company-settings",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "url": "http://localhost:4000/company-settings",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "url": "http://localhost:4000/webhooks",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "url": "http://localhost:4000/webhooks",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "url": "http://localhost:4000/escalation-rules",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "url": "http://localhost:4000/escalation-rules",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    }
+  ],
+  "slowRequests": [],
+  "crossModuleFlow": {},
+  "browserNavigation": {},
+  "rolePermissions": {},
+  "fatalError": "locator.getAttribute: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[data-nav-item=\"automations\"]').first()\u001b[22m\n"
+}

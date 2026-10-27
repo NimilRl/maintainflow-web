@@ -53,3 +53,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# scratch & test session artifacts
+scratch/
+tests/screenshots/auth_state.json

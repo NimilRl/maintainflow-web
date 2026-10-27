@@ -7,13 +7,17 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import { UserPlus, Users as UsersIcon, FilterX, Info } from "lucide-react";
+import { UserPlus, Users as UsersIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { FilterBar } from "@/components/shared/FilterBar";
+import {
+  PageShell,
+  PageHeader,
+  Toolbar,
+  EmptyState,
+} from "@/components/shared";
 import { UsersTable } from "@/features/users/components/UsersTable";
 import { InviteUserDialog } from "@/features/users/components/InviteUserDialog";
 import { useUsers } from "@/features/users/hooks/useUsers";
-import { EmptyState } from "@/components/states/EmptyState";
 import { ErrorState } from "@/components/states/ErrorState";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useSiteStore } from "@/stores/siteStore";
@@ -66,55 +70,26 @@ export default function UsersPage() {
   const hasSearch = searchQuery.trim().length > 0;
 
   return (
-    <div className="space-y-4 max-w-7xl mx-auto">
+    <PageShell>
       {/* Header with Title & Action */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-foreground">
-            People
-          </h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Manage teammate access, roles, and facility assignments
-          </p>
-        </div>
-
-        <Button
-          variant="default"
-          size="sm"
-          onClick={() => setInviteDialogOpen(true)}
-          className="gap-1.5 cursor-pointer font-semibold shadow-xs"
-        >
-          <UserPlus className="w-3.5 h-3.5" />
-          <span>Invite teammate</span>
-        </Button>
-      </div>
-
-      {/* Phase 7 Scope Notice Banner */}
-      <div className="flex items-start gap-2.5 p-3 rounded-lg border border-border/80 bg-muted/30 text-xs text-muted-foreground">
-        <Info className="w-4 h-4 shrink-0 text-info mt-0.5" />
-        <div className="space-y-0.5">
-          <p className="font-medium text-foreground">
-            Phase 7 settings scope note
-          </p>
-          <p>
-            Custom Role & Permission matrices, Teams groupings, labor rates, and user suspension
-            actions are scheduled for implementation in Phase 7 (Settings & Org Config).
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        title="People"
+        subtitle="Manage teammate access, roles, and facility assignments"
+        primaryAction={{
+          label: "Invite teammate",
+          icon: UserPlus,
+          onClick: () => setInviteDialogOpen(true),
+        }}
+      />
 
       {/* Filter Toolbar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
-        <div className="flex-1">
-          <FilterBar
-            searchValue={searchQuery}
-            onSearchChange={setSearchQuery}
-            searchPlaceholder="Search teammates by name, email, role, or facility..."
-            hasActiveFilters={hasSearch}
-            onResetAll={() => setSearchQuery("")}
-          />
-        </div>
-      </div>
+      <Toolbar
+        searchValue={searchQuery}
+        onSearchChange={setSearchQuery}
+        searchPlaceholder="Search teammates by name, email, role, or facility..."
+        hasActiveFilters={hasSearch}
+        onResetAll={() => setSearchQuery("")}
+      />
 
       {/* 4-State UI Handling */}
       {isError ? (
@@ -132,17 +107,17 @@ export default function UsersPage() {
       ) : users.length === 0 ? (
         <EmptyState
           icon={UsersIcon}
-          title="No teammates found"
+          title="No teammates found yet"
           description="Your organization has no registered users or pending invitations."
           actionLabel="Invite teammate"
           onAction={() => setInviteDialogOpen(true)}
         />
       ) : filteredUsers.length === 0 ? (
         <EmptyState
-          icon={FilterX}
-          title="No matching teammates"
+          isFiltered
+          title="No results"
           description={`No users found matching "${searchQuery}". Try adjusting your search query.`}
-          actionLabel="Clear search"
+          actionLabel="Clear filters"
           onAction={() => setSearchQuery("")}
         />
       ) : (
@@ -191,6 +166,6 @@ export default function UsersPage() {
         }}
         isLoading={isDeleting}
       />
-    </div>
+    </PageShell>
   );
 }

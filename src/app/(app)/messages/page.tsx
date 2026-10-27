@@ -1,16 +1,12 @@
+/**
+ * @file page.tsx
+ * @description Main Messages inbox route (/messages).
+ */
 "use client";
 
 import React from "react";
-import { MessageSquare } from "lucide-react";
-import { SoonRoutePlaceholder } from "@/components/shared/SoonRoutePlaceholder";
+import { MessagesShell } from "@/features/messages";
 
 export default function MessagesPage() {
-  return (
-    <SoonRoutePlaceholder
-      icon={MessageSquare}
-      title="Messages"
-      description="In-app real-time technician chat, shift handoffs, and work order comment threads."
-      roadmapQuarter="Q3 2026"
-    />
-  );
+  return <MessagesShell />;
 }

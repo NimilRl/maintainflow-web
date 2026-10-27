@@ -9,10 +9,15 @@
 
 import React, { Suspense, useState, useMemo } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
-import { Plus, Inbox, FilterX, ShieldAlert } from "lucide-react";
+import { Plus, Inbox, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { FilterBar, FilterConfig } from "@/components/shared/FilterBar";
-import { EmptyState } from "@/components/states/EmptyState";
+import {
+  PageShell,
+  PageHeader,
+  Toolbar,
+  EmptyState,
+  type ToolbarFilterConfig,
+} from "@/components/shared";
 import { ErrorState } from "@/components/states/ErrorState";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuthStore } from "@/stores/authStore";
@@ -124,8 +129,8 @@ function RequestsContent() {
     }
   };
 
-  // Filter definitions for FilterBar
-  const filters: FilterConfig[] = [
+  // Filter definitions for Toolbar
+  const filters: ToolbarFilterConfig[] = [
     {
       id: "status",
       label: "Status",
@@ -137,7 +142,7 @@ function RequestsContent() {
         { label: "Declined", value: "declined" },
         { label: "Cancelled", value: "cancelled" },
       ],
-      onChange: (val) => updateQueryParams({ status: val }),
+      onChange: (val: string) => updateQueryParams({ status: val }),
     },
   ];
 
@@ -159,33 +164,19 @@ function RequestsContent() {
     !user?.role;
 
   return (
-    <div className="space-y-4 max-w-7xl mx-auto">
+    <PageShell>
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-foreground">
-            Work requests
-          </h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Intake and review maintenance requests before converting to work orders
-          </p>
-        </div>
+      <PageHeader
+        title="Work requests"
+        subtitle="Intake and review maintenance requests before converting to work orders"
+        primaryAction={{
+          label: "New request",
+          onClick: () => setCreateDialogOpen(true),
+        }}
+      />
 
-        <div className="flex items-center gap-2">
-          <Button
-            variant="default"
-            size="sm"
-            className="gap-1.5 cursor-pointer font-semibold shadow-xs"
-            onClick={() => setCreateDialogOpen(true)}
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>New request</span>
-          </Button>
-        </div>
-      </div>
-
-      {/* Filter Bar */}
-      <FilterBar
+      {/* Toolbar */}
+      <Toolbar
         searchValue={searchInput}
         onSearchChange={(val) => {
           setSearchInput(val);
@@ -199,38 +190,13 @@ function RequestsContent() {
 
       {/* Content Area according to 4 states */}
       {isPermissionDenied ? (
-        <div className="rounded-xl border border-warning/30 bg-warning/5 p-8 text-center max-w-2xl mx-auto space-y-3">
-          <div className="mx-auto w-10 h-10 rounded-full bg-warning/10 text-warning flex items-center justify-center">
-            <ShieldAlert className="w-5 h-5" />
-          </div>
-          <div>
-            <h3 className="text-sm font-semibold text-foreground">
-              Permission required for work requests
-            </h3>
-            <p className="text-xs text-muted-foreground mt-1 max-w-md mx-auto leading-relaxed">
-              Your account currently lacks the <code className="font-mono text-xs px-1 py-0.5 rounded bg-muted">work_requests.read</code> permission on the backend.
-              Once permissions are granted by your system administrator, live requests will display here automatically.
-            </p>
-          </div>
-          <div className="pt-2 flex justify-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => refetch()}
-              className="text-xs cursor-pointer"
-            >
-              Retry connection
-            </Button>
-            <Button
-              variant="default"
-              size="sm"
-              onClick={() => setCreateDialogOpen(true)}
-              className="text-xs cursor-pointer font-semibold shadow-xs"
-            >
-              Submit new request
-            </Button>
-          </div>
-        </div>
+        <EmptyState
+          icon={ShieldAlert}
+          title="Permission required for work requests"
+          description="Your account currently lacks the work_requests.read permission on the backend. Once permissions are granted by your system administrator, live requests will display here automatically."
+          actionLabel="Submit new request"
+          onAction={() => setCreateDialogOpen(true)}
+        />
       ) : isError ? (
         <ErrorState
           title="Failed to load work requests"
@@ -244,10 +210,10 @@ function RequestsContent() {
       ) : !isLoading && filteredRequests.length === 0 ? (
         hasActiveFilters ? (
           <EmptyState
-            icon={FilterX}
-            title="No matching work requests"
-            description="No requests match your current filters. Try changing or clearing your search criteria."
-            actionLabel="Reset filters"
+            isFiltered
+            title="No results"
+            description="No requests match your current search and filter criteria."
+            actionLabel="Clear filters"
             onAction={handleResetFilters}
           />
         ) : (
@@ -286,20 +252,20 @@ function RequestsContent() {
         onConfirm={handleDeclineConfirm}
         isSubmitting={Boolean(processingId)}
       />
-    </div>
+    </PageShell>
   );
 }
 
 function RequestsFallback() {
   return (
-    <div className="space-y-4 max-w-7xl mx-auto">
+    <PageShell>
       <div className="flex items-center justify-between">
         <Skeleton className="h-8 w-40" />
         <Skeleton className="h-8 w-28" />
       </div>
       <Skeleton className="h-9 w-full" />
       <Skeleton className="h-64 w-full" />
-    </div>
+    </PageShell>
   );
 }
 

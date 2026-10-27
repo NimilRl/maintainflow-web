@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/states/EmptyState";
 import { ErrorState } from "@/components/states/ErrorState";
+import { PageShell, PageHeader } from "@/components/shared";
 import {
   useCompanyControllerGetProfile,
   useCompanyControllerUpdateProfile,
@@ -103,10 +104,10 @@ function CompanySettingsContent() {
 
   if (profileQuery.isLoading) {
     return (
-      <div className="space-y-3 max-w-2xl mx-auto">
+      <PageShell className="space-y-3">
         <Skeleton className="h-8 w-56" />
         {[1, 2, 3, 4, 5].map((n) => <Skeleton key={n} className="h-10 w-full rounded-md" />)}
-      </div>
+      </PageShell>
     );
   }
 
@@ -122,110 +123,127 @@ function CompanySettingsContent() {
 
   if (!canManage) {
     return (
-      <EmptyState
-        icon={Building2}
-        title="Access restricted"
-        description="Only owners and admins can edit company settings."
-      />
+      <PageShell>
+        <PageHeader
+          title="Company settings"
+          subtitle="Organisation name, branding, and locale defaults."
+        />
+        <EmptyState
+          icon={Building2}
+          title="Access restricted"
+          description="Only owners and admins can edit company settings."
+        />
+      </PageShell>
     );
   }
 
   return (
-    <div className="space-y-5 max-w-2xl mx-auto">
-      <div>
-        <h1 className="text-xl font-bold tracking-tight">Company settings</h1>
-        <p className="text-xs text-muted-foreground mt-0.5">
-          Organisation name, branding, and locale defaults.
-        </p>
-      </div>
+    <PageShell>
+      <PageHeader
+        title="Company"
+        subtitle="Organisation name, branding, and locale defaults."
+        primaryAction={
+          canManage
+            ? {
+                label: updateMutation.isPending ? "Saving…" : "Save changes",
+                onClick: () => {
+                  handleSubmit(handleSave)();
+                },
+                disabled: updateMutation.isPending || !isDirty,
+              }
+            : undefined
+        }
+      />
 
-      {profile && (
-        <div className="rounded-lg border border-border bg-card px-4 py-2.5 flex items-center gap-3">
-          <Building2 className="h-4 w-4 text-muted-foreground shrink-0" />
-          <div className="text-xs">
-            <span className="font-medium">{profile.name}</span>
-            {profile.plan && <span className="text-muted-foreground ml-2">Plan: {String(profile.plan)}</span>}
-            {profile.slug && <span className="font-mono text-muted-foreground ml-2">/{profile.slug}</span>}
-          </div>
-        </div>
-      )}
-
-      <form onSubmit={handleSubmit(handleSave)} className="space-y-4">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="space-y-1.5">
-            <label className="text-xs font-medium">Company name</label>
-            <Input
-              {...register("name")}
-              placeholder="Acme Facilities Inc."
-              className="h-9 text-sm"
-              disabled={updateMutation.isPending}
-              maxLength={255}
-            />
-            {errors.name && <p className="text-xs text-danger">{errors.name.message}</p>}
-          </div>
-          <div className="space-y-1.5">
-            <label className="text-xs font-medium">Brand color</label>
-            <div className="relative">
-              <Input
-                {...register("brandColor")}
-                placeholder="#FF5500"
-                className="h-9 text-sm pr-10"
-                disabled={updateMutation.isPending}
-                maxLength={20}
-              />
+      <div className="rounded-2xl border border-border bg-card p-6 shadow-xs space-y-6">
+        {profile && (
+          <div className="flex items-center gap-3.5 pb-4 border-b border-border/60">
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary shrink-0 ring-1 ring-primary/20">
+              <Building2 className="h-6 w-6" />
             </div>
-            {errors.brandColor && <p className="text-xs text-danger">{errors.brandColor.message}</p>}
+            <div className="space-y-0.5 min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="text-base font-semibold text-foreground truncate">{profile.name}</h2>
+                {profile.plan && (
+                  <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold border bg-primary/10 text-primary border-primary/30 uppercase">
+                    {String(profile.plan)}
+                  </span>
+                )}
+              </div>
+              {profile.slug && (
+                <p className="font-mono text-xs text-muted-foreground">/{profile.slug}</p>
+              )}
+            </div>
           </div>
-        </div>
+        )}
 
-        <div className="space-y-1.5">
-          <label className="text-xs font-medium">Logo URL</label>
-          <Input
-            {...register("logoUrl")}
-            placeholder="https://cdn.example.com/logo.png"
-            className="h-9 text-sm"
-            disabled={updateMutation.isPending}
-            type="url"
-          />
-          {errors.logoUrl && <p className="text-xs text-danger">{errors.logoUrl.message}</p>}
-        </div>
+        <form onSubmit={handleSubmit(handleSave)} className="space-y-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-foreground">Company name</label>
+              <Input
+                {...register("name")}
+                placeholder="Acme Facilities Inc."
+                className="h-9 text-sm"
+                disabled={updateMutation.isPending}
+                maxLength={255}
+              />
+              {errors.name && <p className="text-xs text-danger">{errors.name.message}</p>}
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-foreground">Brand color</label>
+              <div className="relative">
+                <Input
+                  {...register("brandColor")}
+                  placeholder="#FF5500"
+                  className="h-9 text-sm pr-10"
+                  disabled={updateMutation.isPending}
+                  maxLength={20}
+                />
+              </div>
+              {errors.brandColor && <p className="text-xs text-danger">{errors.brandColor.message}</p>}
+            </div>
+          </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-1.5">
-            <label className="text-xs font-medium">Default timezone</label>
+            <label className="text-xs font-medium text-foreground">Logo URL</label>
             <Input
-              {...register("defaultTimezone")}
-              placeholder="America/New_York"
+              {...register("logoUrl")}
+              placeholder="https://cdn.example.com/logo.png"
               className="h-9 text-sm"
               disabled={updateMutation.isPending}
-              maxLength={50}
+              type="url"
             />
-            {errors.defaultTimezone && <p className="text-xs text-danger">{errors.defaultTimezone.message}</p>}
+            {errors.logoUrl && <p className="text-xs text-danger">{errors.logoUrl.message}</p>}
           </div>
-          <div className="space-y-1.5">
-            <label className="text-xs font-medium">Default locale</label>
-            <Input
-              {...register("defaultLocale")}
-              placeholder="en-US"
-              className="h-9 text-sm"
-              disabled={updateMutation.isPending}
-              maxLength={10}
-            />
-            {errors.defaultLocale && <p className="text-xs text-danger">{errors.defaultLocale.message}</p>}
-          </div>
-        </div>
 
-        <div className="flex justify-end pt-2">
-          <Button
-            type="submit"
-            size="sm"
-            disabled={updateMutation.isPending || !isDirty}
-          >
-            {updateMutation.isPending ? "Saving…" : "Save changes"}
-          </Button>
-        </div>
-      </form>
-    </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-foreground">Default timezone</label>
+              <Input
+                {...register("defaultTimezone")}
+                placeholder="America/New_York"
+                className="h-9 text-sm"
+                disabled={updateMutation.isPending}
+                maxLength={50}
+              />
+              {errors.defaultTimezone && <p className="text-xs text-danger">{errors.defaultTimezone.message}</p>}
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-foreground">Default locale</label>
+              <Input
+                {...register("defaultLocale")}
+                placeholder="en-US"
+                className="h-9 text-sm"
+                disabled={updateMutation.isPending}
+                maxLength={10}
+              />
+              {errors.defaultLocale && <p className="text-xs text-danger">{errors.defaultLocale.message}</p>}
+            </div>
+          </div>
+        </form>
+      </div>
+    </PageShell>
   );
 }
 
@@ -233,10 +251,10 @@ export default function CompanySettingsPage() {
   return (
     <Suspense
       fallback={
-        <div className="space-y-3 max-w-2xl mx-auto">
+        <PageShell className="space-y-3">
           <Skeleton className="h-8 w-56" />
           {[1, 2, 3].map((n) => <Skeleton key={n} className="h-10 w-full rounded-md" />)}
-        </div>
+        </PageShell>
       }
     >
       <CompanySettingsContent />

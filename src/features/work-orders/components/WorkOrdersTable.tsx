@@ -8,7 +8,7 @@
 
 import React, { useMemo } from "react";
 import { format, isPast, isToday } from "date-fns";
-import { Trash2 } from "lucide-react";
+import { Trash2, Pencil } from "lucide-react";
 import { DataTable, ColumnDef } from "@/components/shared/DataTable";
 import { Button } from "@/components/ui/button";
 import { WorkOrderStatusBadge } from "./WorkOrderStatusBadge";
@@ -20,6 +20,7 @@ export interface WorkOrdersTableProps {
   workOrders: WorkOrderSummary[];
   isLoading?: boolean;
   onRowClick?: (workOrder: WorkOrderSummary) => void;
+  onEdit?: (workOrder: WorkOrderSummary) => void;
   onDelete?: (workOrder: WorkOrderSummary) => void;
   sortColumn?: string;
   sortDirection?: "asc" | "desc";
@@ -110,6 +111,7 @@ export function WorkOrdersTable({
   workOrders,
   isLoading = false,
   onRowClick,
+  onEdit,
   onDelete,
   sortColumn,
   sortDirection,
@@ -209,28 +211,47 @@ export function WorkOrdersTable({
       {
         id: "actions",
         header: "",
-        width: "60px",
+        width: "80px",
         cell: (row) =>
-          onDelete ? (
-            <div className="flex items-center justify-end">
-              <Button
-                variant="ghost"
-                size="xs"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onDelete(row);
-                }}
-                className="h-7 px-2 text-xs text-destructive/80 hover:text-destructive hover:bg-destructive/10 cursor-pointer"
-                aria-label={`Delete ${row.title}`}
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-                <span className="sr-only">Delete</span>
-              </Button>
+          onEdit || onDelete ? (
+            <div className="flex items-center justify-end gap-1">
+              {onEdit && (
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onEdit(row);
+                  }}
+                  className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
+                  aria-label={`Edit ${row.title}`}
+                  title="Edit work order"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                  <span className="sr-only">Edit</span>
+                </Button>
+              )}
+              {onDelete && (
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onDelete(row);
+                  }}
+                  className="h-7 w-7 p-0 text-destructive/80 hover:text-destructive hover:bg-destructive/10 cursor-pointer"
+                  aria-label={`Delete ${row.title}`}
+                  title="Delete work order"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span className="sr-only">Delete</span>
+                </Button>
+              )}
             </div>
           ) : null,
       },
     ],
-    [onDelete]
+    [onEdit, onDelete]
   );
 
   return (

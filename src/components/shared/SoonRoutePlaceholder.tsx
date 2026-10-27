@@ -4,6 +4,7 @@ import React from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Clock, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PageShell } from "./PageShell";
 
 export interface SoonRoutePlaceholderProps {
   icon: LucideIcon;
@@ -23,7 +24,7 @@ export function SoonRoutePlaceholder({
   const router = useRouter();
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-[60vh] max-w-xl mx-auto px-4 py-12 text-center">
+    <PageShell className="items-center justify-center min-h-[60vh] py-12 text-center">
       <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-muted/60 border border-border/80 shadow-xs mb-6 text-primary">
         <Icon className="h-8 w-8" aria-hidden="true" />
       </div>
@@ -52,7 +53,7 @@ export function SoonRoutePlaceholder({
           <span>Return to Work orders</span>
         </Button>
       </div>
-    </div>
+    </PageShell>
   );
 }
 

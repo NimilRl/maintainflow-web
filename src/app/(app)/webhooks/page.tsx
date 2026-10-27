@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useState } from "react";
+import React, { Suspense, useState, useMemo } from "react";
 import { Webhook, Plus, Trash2, ChevronDown, ChevronRight, Copy, CheckCircle, AlertTriangle } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -18,7 +18,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { EmptyState } from "@/components/states/EmptyState";
+import { PageShell, PageHeader, Toolbar, EmptyState, DataTable, ColumnDef, ToolbarFilterConfig } from "@/components/shared";
 import { ErrorState } from "@/components/states/ErrorState";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
@@ -346,22 +346,115 @@ function WebhooksContent() {
     setDeletingWebhook(webhook);
   }
 
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+
+  const filteredWebhooks = useMemo(() => {
+    return webhooks.filter((w) => {
+      if (statusFilter === "active" && !w.isActive) return false;
+      if (statusFilter === "inactive" && w.isActive) return false;
+      if (searchQuery.trim().length > 0) {
+        const q = searchQuery.toLowerCase().trim();
+        return (
+          w.url.toLowerCase().includes(q) ||
+          Boolean(w.description?.toLowerCase().includes(q)) ||
+          w.events.some((ev) => ev.toLowerCase().includes(q))
+        );
+      }
+      return true;
+    });
+  }, [webhooks, statusFilter, searchQuery]);
+
+  const filterConfigs: ToolbarFilterConfig[] = [
+    {
+      id: "status",
+      label: "Status",
+      value: statusFilter,
+      onChange: setStatusFilter,
+      options: [
+        { label: "All statuses", value: "all" },
+        { label: "Active", value: "active" },
+        { label: "Inactive", value: "inactive" },
+      ],
+    },
+  ];
+
+  const columns = useMemo<ColumnDef<WebhookResponseDto>[]>(
+    () => [
+      {
+        id: "url",
+        header: "Webhook URL",
+        sortable: true,
+        cell: (w) => (
+          <div className="space-y-0.5 min-w-[220px]">
+            <p className="text-xs font-mono font-medium text-foreground truncate">{w.url}</p>
+            {w.description && (
+              <p className="text-[11px] text-muted-foreground truncate max-w-[360px]">{w.description}</p>
+            )}
+          </div>
+        ),
+      },
+      {
+        id: "status",
+        header: "Status",
+        cell: (w) => (
+          <Badge
+            variant={w.isActive ? "default" : "secondary"}
+            className="text-[10px] h-4 font-normal"
+          >
+            {w.isActive ? "Active" : "Inactive"}
+          </Badge>
+        ),
+      },
+      {
+        id: "events",
+        header: "Subscribed events",
+        cell: (w) => (
+          <div className="flex flex-wrap gap-1 max-w-[320px]">
+            {w.events.slice(0, 3).map((ev) => (
+              <Badge key={ev} variant="outline" className="text-[10px] h-4 font-mono">
+                {ev}
+              </Badge>
+            ))}
+            {w.events.length > 3 && (
+              <span className="text-[10px] text-muted-foreground self-center">
+                +{w.events.length - 3} more
+              </span>
+            )}
+          </div>
+        ),
+      },
+    ],
+    []
+  );
+
   return (
-    <div className="space-y-5 max-w-3xl mx-auto">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight">Webhooks</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Push event notifications to external services via HTTP callbacks.
-          </p>
-        </div>
-        {canManage && (
-          <Button size="sm" className="gap-1.5 shrink-0" onClick={() => setCreateDialogOpen(true)}>
-            <Plus className="h-4 w-4" />
-            New webhook
-          </Button>
-        )}
-      </div>
+    <PageShell>
+      <PageHeader
+        title="Webhooks"
+        subtitle="Push event notifications to external services via HTTP callbacks."
+        primaryAction={
+          canManage
+            ? {
+                label: "New webhook",
+                onClick: () => setCreateDialogOpen(true),
+              }
+            : undefined
+        }
+      />
+
+      {/* Toolbar */}
+      <Toolbar
+        searchValue={searchQuery}
+        onSearchChange={setSearchQuery}
+        searchPlaceholder="Search webhooks by URL, event, or description…"
+        filters={filterConfigs}
+        hasActiveFilters={Boolean(searchQuery || statusFilter !== "all")}
+        onResetAll={() => {
+          setSearchQuery("");
+          setStatusFilter("all");
+        }}
+      />
 
       {/* One-time secret reveal panel — dismissed by user, never persisted */}
       {revealedSecret && (
@@ -377,11 +470,7 @@ function WebhooksContent() {
           message={(error as unknown as Error)?.message ?? "An error occurred"}
           onRetry={() => refetch()}
         />
-      ) : isLoading ? (
-        <div className="space-y-3">
-          {[1, 2].map((n) => <Skeleton key={n} className="h-20 w-full rounded-lg" />)}
-        </div>
-      ) : webhooks.length === 0 ? (
+      ) : !isLoading && webhooks.length === 0 ? (
         <EmptyState
           icon={Webhook}
           title="No webhooks configured"
@@ -389,18 +478,38 @@ function WebhooksContent() {
           actionLabel={canManage ? "New webhook" : undefined}
           onAction={canManage ? () => setCreateDialogOpen(true) : undefined}
         />
+      ) : !isLoading && filteredWebhooks.length === 0 ? (
+        <EmptyState
+          isFiltered
+          title="No results"
+          description="No webhooks match your search or filter criteria."
+          actionLabel="Clear filters"
+          onAction={() => {
+            setSearchQuery("");
+            setStatusFilter("all");
+          }}
+        />
       ) : (
-        <div className="space-y-3">
-          {webhooks.map((webhook) => (
-            <WebhookRow
-              key={webhook.id}
-              webhook={webhook}
-              canManage={canManage}
-              onDelete={() => handleDelete(webhook)}
-              isDeleting={isDeleting}
-            />
-          ))}
-        </div>
+        <DataTable
+          data={filteredWebhooks}
+          columns={columns}
+          isLoading={isLoading}
+          keyExtractor={(w) => w.id}
+          actions={(w) =>
+            canManage ? (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7 text-danger hover:text-danger cursor-pointer"
+                onClick={() => handleDelete(w)}
+                disabled={isDeleting}
+                aria-label={`Delete webhook ${w.url}`}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </Button>
+            ) : null
+          }
+        />
       )}
 
       <CreateWebhookDialog
@@ -434,7 +543,7 @@ function WebhooksContent() {
         }}
         isLoading={isDeleting}
       />
-    </div>
+    </PageShell>
   );
 }
 
@@ -442,10 +551,10 @@ export default function WebhooksPage() {
   return (
     <Suspense
       fallback={
-        <div className="space-y-3 max-w-3xl mx-auto">
+        <PageShell className="space-y-3">
           <Skeleton className="h-8 w-40" />
           {[1, 2].map((n) => <Skeleton key={n} className="h-20 w-full rounded-lg" />)}
-        </div>
+        </PageShell>
       }
     >
       <WebhooksContent />

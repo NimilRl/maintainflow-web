@@ -10,6 +10,7 @@ import React from "react";
 import { usePathname } from "next/navigation";
 import { motion, useReducedMotion } from "motion/react";
 import { Sidebar } from "./Sidebar";
+import { MobileNavDrawer } from "./MobileNavDrawer";
 import { Topbar } from "./Topbar";
 import { KeyboardShortcutsDialog } from "./KeyboardShortcutsDialog";
 import { getSectionForPath } from "./navConfig";
@@ -24,7 +25,8 @@ export function AppShell({ children }: AppShellProps) {
   const section = getSectionForPath(pathname);
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-background text-foreground">
+    <div className="flex h-[100dvh] min-h-[100dvh] w-full overflow-hidden bg-background text-foreground">
+      <MobileNavDrawer />
       <Sidebar />
       <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
         <Topbar />
@@ -34,7 +36,7 @@ export function AppShell({ children }: AppShellProps) {
           initial={shouldReduceMotion ? false : { opacity: 0, y: 3 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.18, ease: "easeOut" }}
-          className="flex-1 overflow-y-auto p-6 bg-background"
+          className="flex-1 overflow-y-auto px-4 pt-4 pb-6 sm:px-6 sm:pt-6 sm:pb-8 lg:px-8 lg:pt-8 lg:pb-10 safe-pb bg-background"
         >
           {children}
         </motion.main>

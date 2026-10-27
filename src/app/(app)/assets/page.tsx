@@ -10,9 +10,15 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import { Plus, Boxes, FilterX, List, GitBranch } from "lucide-react";
+import { Plus, Boxes, List, GitBranch } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { FilterBar, FilterConfig } from "@/components/shared/FilterBar";
+import {
+  PageShell,
+  PageHeader,
+  Toolbar,
+  EmptyState,
+  type ToolbarFilterConfig,
+} from "@/components/shared";
 import { AssetsTable } from "@/features/assets/components/AssetsTable";
 import { AssetDialog } from "@/features/assets/components/AssetDialog";
 import { AssetDetailDrawer } from "@/features/assets/components/AssetDetailDrawer";
@@ -20,7 +26,6 @@ import { AssetHierarchyView } from "@/features/assets/components/AssetHierarchyV
 import { useAssets } from "@/features/assets/hooks/useAssets";
 import { useCategories } from "@/features/categories/hooks/useCategories";
 import { useLocations } from "@/features/locations/hooks/useLocations";
-import { EmptyState } from "@/components/states/EmptyState";
 import { ErrorState } from "@/components/states/ErrorState";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { Asset, AssetFormValues } from "@/features/assets/types";
@@ -179,7 +184,7 @@ export default function AssetsPage() {
   };
 
   // Status filter options — must match real backend enum values
-  const filters: FilterConfig[] = [
+  const filters: ToolbarFilterConfig[] = [
     {
       id: "status",
       label: "Status",
@@ -208,28 +213,20 @@ export default function AssetsPage() {
   ];
 
   return (
-    <div className="space-y-4 max-w-7xl mx-auto">
+    <PageShell>
       {/* Action Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-foreground">
-            Assets
-          </h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Register and monitor machinery, systems, and production equipment
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {/* View toggle */}
-          <div className="flex items-center rounded-md border border-border overflow-hidden">
+      <PageHeader
+        title="Assets"
+        subtitle="Register and monitor machinery, systems, and production equipment"
+        actions={
+          <div className="flex items-center rounded-full border border-border overflow-hidden p-0.5 bg-card">
             <button
               type="button"
               onClick={() => setViewMode("list")}
-              className={`flex items-center gap-1 px-2.5 h-8 text-xs transition-colors ${
+              className={`flex items-center gap-1 px-3 h-8 text-xs rounded-full transition-colors ${
                 viewMode === "list"
                   ? "bg-primary text-primary-foreground font-medium"
-                  : "bg-card text-muted-foreground hover:bg-muted"
+                  : "text-muted-foreground hover:text-foreground"
               }`}
               aria-pressed={viewMode === "list"}
             >
@@ -239,10 +236,10 @@ export default function AssetsPage() {
             <button
               type="button"
               onClick={() => setViewMode("hierarchy")}
-              className={`flex items-center gap-1 px-2.5 h-8 text-xs transition-colors border-l border-border ${
+              className={`flex items-center gap-1 px-3 h-8 text-xs rounded-full transition-colors ${
                 viewMode === "hierarchy"
                   ? "bg-primary text-primary-foreground font-medium"
-                  : "bg-card text-muted-foreground hover:bg-muted"
+                  : "text-muted-foreground hover:text-foreground"
               }`}
               aria-pressed={viewMode === "hierarchy"}
             >
@@ -250,20 +247,15 @@ export default function AssetsPage() {
               Tree
             </button>
           </div>
-          <Button
-            variant="default"
-            size="sm"
-            onClick={handleOpenCreate}
-            className="gap-1.5 cursor-pointer font-semibold shadow-xs"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>New asset</span>
-          </Button>
-        </div>
-      </div>
+        }
+        primaryAction={{
+          label: "New asset",
+          onClick: handleOpenCreate,
+        }}
+      />
 
-      {/* Filter Bar */}
-      <FilterBar
+      {/* Toolbar */}
+      <Toolbar
         searchValue={searchQuery}
         onSearchChange={setSearchQuery}
         searchPlaceholder="Search by name, tag, model, or manufacturer..."
@@ -290,17 +282,17 @@ export default function AssetsPage() {
         ) : !isAssetsLoading && assets.length === 0 ? (
           <EmptyState
             icon={Boxes}
-            title="No assets registered"
+            title="No assets registered yet"
             description="Register machines, HVAC units, and equipment to track preventive maintenance schedules and downtime."
             actionLabel="New asset"
             onAction={handleOpenCreate}
           />
         ) : !isAssetsLoading && filteredAssets.length === 0 ? (
           <EmptyState
-            icon={FilterX}
-            title="No matching assets"
-            description="No equipment matches your current search and filter criteria. Try adjusting or resetting your filters."
-            actionLabel="Reset filters"
+            isFiltered
+            title="No results"
+            description="No equipment matches your current search and filter criteria."
+            actionLabel="Clear filters"
             onAction={handleResetFilters}
           />
         ) : (
@@ -361,6 +353,6 @@ export default function AssetsPage() {
         }}
         isLoading={isDeleting}
       />
-    </div>
+    </PageShell>
   );
 }

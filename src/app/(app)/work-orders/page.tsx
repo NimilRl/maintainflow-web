@@ -6,20 +6,34 @@
  */
 "use client";
 
-import React, { Suspense, useState, useEffect, useCallback } from "react";
+import React, { Suspense, useState, useEffect, useCallback, useMemo } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
-import { Plus, ClipboardList, FilterX } from "lucide-react";
+import { Plus, ClipboardList } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ViewSwitcher } from "@/components/shared/ViewSwitcher";
-import { FilterBar, FilterConfig } from "@/components/shared/FilterBar";
+import {
+  PageShell,
+  PageHeader,
+  Toolbar,
+  EmptyState,
+  type ToolbarFilterConfig,
+} from "@/components/shared";
 import { Pagination } from "@/components/shared/Pagination";
 import { WorkOrdersTable } from "@/features/work-orders/components/WorkOrdersTable";
 import { useWorkOrdersList } from "@/features/work-orders/hooks/useWorkOrdersList";
-import { EmptyState } from "@/components/states/EmptyState";
+import {
+  WorkOrderCalendarView,
+  WorkOrderWorkloadView,
+  parseAnchorDate,
+  formatDateKey,
+  CalendarMode,
+  WorkloadPeriod,
+} from "@/features/work-orders";
 import { ErrorState } from "@/components/states/ErrorState";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useUiStore } from "@/stores/uiStore";
+import { useUiStore, ViewMode } from "@/stores/uiStore";
 import { WorkOrderCreateDialog } from "@/features/work-orders/components/WorkOrderCreateDialog";
+import { WorkOrderEditDialog } from "@/features/work-orders/components/WorkOrderEditDialog";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { WorkOrderSummary } from "@/features/work-orders/types";
 
@@ -29,9 +43,24 @@ function WorkOrdersContent() {
   const searchParams = useSearchParams();
   const { activeViewMode, setViewMode } = useUiStore();
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
+  const [editingWorkOrder, setEditingWorkOrder] = useState<WorkOrderSummary | null>(null);
   const [deletingWorkOrder, setDeletingWorkOrder] = useState<WorkOrderSummary | null>(null);
 
   // ─── Read state from URL search params ─────────────────────
+  const urlView = (searchParams.get("view") as ViewMode) || "table";
+  const urlDate = searchParams.get("date") || "";
+  const urlCalendarMode = (searchParams.get("calendarMode") as CalendarMode) || "month";
+  const urlWorkloadPeriod = (searchParams.get("workloadPeriod") as WorkloadPeriod) || "week";
+
+  const currentDate = useMemo(() => parseAnchorDate(urlDate), [urlDate]);
+
+  // Synchronize store view mode with URL param
+  useEffect(() => {
+    if (urlView && urlView !== activeViewMode) {
+      setViewMode(urlView);
+    }
+  }, [urlView, activeViewMode, setViewMode]);
+
   const page = Math.max(1, Number(searchParams.get("page")) || 1);
   const pageSize = Math.max(5, Number(searchParams.get("pageSize")) || 25);
   const urlSearch = searchParams.get("search") || "";
@@ -86,6 +115,8 @@ function WorkOrdersContent() {
   }, [searchInput, urlSearch, updateQueryParams]);
 
   // ─── Query Real Live Backend ───────────────────────────────
+  const queryPageSize = activeViewMode === "table" ? pageSize : 100;
+
   const {
     workOrders,
     meta,
@@ -96,8 +127,8 @@ function WorkOrdersContent() {
     deleteWorkOrder,
     isDeleting,
   } = useWorkOrdersList({
-    page,
-    pageSize,
+    page: activeViewMode === "table" ? page : 1,
+    pageSize: queryPageSize,
     search: urlSearch,
     status,
     priority,
@@ -112,8 +143,8 @@ function WorkOrdersContent() {
     router.push(pathname, { scroll: false });
   };
 
-  // Filter definitions for FilterBar
-  const filters: FilterConfig[] = [
+  // Filter definitions for Toolbar
+  const filters: ToolbarFilterConfig[] = [
     {
       id: "status",
       label: "Status",
@@ -126,7 +157,7 @@ function WorkOrdersContent() {
         { label: "Complete", value: "complete" },
         { label: "Cancelled", value: "cancelled" },
       ],
-      onChange: (val) => updateQueryParams({ status: val, page: 1 }),
+      onChange: (val: string) => updateQueryParams({ status: val, page: 1 }),
     },
     {
       id: "priority",
@@ -139,40 +170,33 @@ function WorkOrdersContent() {
         { label: "Low", value: "low" },
         { label: "None", value: "none" },
       ],
-      onChange: (val) => updateQueryParams({ priority: val, page: 1 }),
+      onChange: (val: string) => updateQueryParams({ priority: val, page: 1 }),
     },
   ];
 
   return (
-    <div className="space-y-4 max-w-7xl mx-auto">
+    <PageShell>
       {/* Action Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-foreground">
-            Work orders
-          </h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Manage, schedule, and track maintenance assignments
-          </p>
-        </div>
+      <PageHeader
+        title="Work orders"
+        subtitle="Manage, schedule, and track maintenance assignments"
+        actions={
+          <ViewSwitcher
+            value={activeViewMode}
+            onChange={(mode) => {
+              setViewMode(mode);
+              updateQueryParams({ view: mode === "table" ? null : mode, page: 1 });
+            }}
+          />
+        }
+        primaryAction={{
+          label: "New work order",
+          onClick: () => setCreateDialogOpen(true),
+        }}
+      />
 
-        <div className="flex flex-wrap items-center gap-2">
-          <ViewSwitcher />
-
-          <Button
-            variant="default"
-            size="sm"
-            className="gap-1.5 cursor-pointer font-semibold shadow-xs"
-            onClick={() => setCreateDialogOpen(true)}
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>New work order</span>
-          </Button>
-        </div>
-      </div>
-
-      {/* Filter Bar */}
-      <FilterBar
+      {/* Toolbar */}
+      <Toolbar
         searchValue={searchInput}
         onSearchChange={setSearchInput}
         searchPlaceholder="Search by title, number, or description..."
@@ -182,24 +206,52 @@ function WorkOrdersContent() {
       />
 
       {/* Content Area according to view and 4 states */}
-      {activeViewMode !== "table" ? (
-        <div className="p-12 text-center rounded-xl border border-dashed border-border bg-card/40">
-          <h3 className="text-sm font-semibold text-foreground capitalize mb-1">
-            {activeViewMode} view
-          </h3>
-          <p className="text-xs text-muted-foreground max-w-sm mx-auto mb-4 leading-relaxed">
-            The {activeViewMode} view will be available in Task 3.2. Please switch
-            back to Table view to explore real server-side records.
-          </p>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setViewMode("table")}
-            className="cursor-pointer text-xs"
-          >
-            Switch to table view
-          </Button>
-        </div>
+      {activeViewMode === "calendar" ? (
+        <WorkOrderCalendarView
+          workOrders={workOrders}
+          isLoading={isLoading}
+          isError={isError}
+          error={error}
+          onRetry={() => refetch()}
+          onSelectWorkOrder={(wo) => router.push(`/work-orders/${wo.id}`)}
+          onEditWorkOrder={(wo) => setEditingWorkOrder(wo)}
+          currentDate={currentDate}
+          onDateChange={(newDate) =>
+            updateQueryParams({ date: formatDateKey(newDate) })
+          }
+          mode={urlCalendarMode}
+          onModeChange={(newCalMode) =>
+            updateQueryParams({
+              calendarMode: newCalMode === "month" ? null : newCalMode,
+            })
+          }
+          hasActiveFilters={hasActiveFilters}
+          onResetFilters={handleResetFilters}
+          onCreateWorkOrder={() => setCreateDialogOpen(true)}
+        />
+      ) : activeViewMode === "workload" ? (
+        <WorkOrderWorkloadView
+          workOrders={workOrders}
+          isLoading={isLoading}
+          isError={isError}
+          error={error}
+          onRetry={() => refetch()}
+          onSelectWorkOrder={(wo) => router.push(`/work-orders/${wo.id}`)}
+          onEditWorkOrder={(wo) => setEditingWorkOrder(wo)}
+          currentDate={currentDate}
+          onDateChange={(newDate) =>
+            updateQueryParams({ date: formatDateKey(newDate) })
+          }
+          period={urlWorkloadPeriod}
+          onPeriodChange={(newPeriod) =>
+            updateQueryParams({
+              workloadPeriod: newPeriod === "week" ? null : newPeriod,
+            })
+          }
+          hasActiveFilters={hasActiveFilters}
+          onResetFilters={handleResetFilters}
+          onCreateWorkOrder={() => setCreateDialogOpen(true)}
+        />
       ) : isError ? (
         // Error State with Retry
         <ErrorState
@@ -215,10 +267,10 @@ function WorkOrdersContent() {
         // Empty State (differentiates filtered vs zero records)
         hasActiveFilters ? (
           <EmptyState
-            icon={FilterX}
-            title="No matching work orders"
-            description="No work orders match your current filter and search criteria. Try loosening your filters or resetting them."
-            actionLabel="Reset filters"
+            isFiltered
+            title="No results"
+            description="No work orders match your current filter and search criteria."
+            actionLabel="Clear filters"
             onAction={handleResetFilters}
           />
         ) : (
@@ -236,6 +288,7 @@ function WorkOrdersContent() {
           workOrders={workOrders}
           isLoading={isLoading}
           onRowClick={(wo) => router.push(`/work-orders/${wo.id}`)}
+          onEdit={(wo) => setEditingWorkOrder(wo)}
           onDelete={(wo) => setDeletingWorkOrder(wo)}
           pagination={
             <Pagination
@@ -253,6 +306,15 @@ function WorkOrdersContent() {
       <WorkOrderCreateDialog
         open={createDialogOpen}
         onOpenChange={setCreateDialogOpen}
+      />
+
+      {/* Edit Work Order dialog */}
+      <WorkOrderEditDialog
+        open={Boolean(editingWorkOrder)}
+        onOpenChange={(open) => {
+          if (!open) setEditingWorkOrder(null);
+        }}
+        workOrder={editingWorkOrder}
       />
 
       {/* Delete Confirmation Dialog */}
@@ -281,20 +343,20 @@ function WorkOrdersContent() {
         }}
         isLoading={isDeleting}
       />
-    </div>
+    </PageShell>
   );
 }
 
 function WorkOrdersFallback() {
   return (
-    <div className="space-y-4 max-w-7xl mx-auto">
+    <PageShell>
       <div className="flex items-center justify-between">
         <Skeleton className="h-8 w-40" />
         <Skeleton className="h-8 w-32" />
       </div>
       <Skeleton className="h-9 w-full" />
       <Skeleton className="h-64 w-full" />
-    </div>
+    </PageShell>
   );
 }
 

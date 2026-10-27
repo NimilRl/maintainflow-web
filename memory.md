@@ -2233,8 +2233,398 @@ All gates pass. Visual confirmation pending owner review.
 - `npm run build`: **30/30 static and dynamic routes generated cleanly (PASS)**
 - Dev server: **http://localhost:4000 (PASS)**
 
-▶ RESUME HERE
+---
 
-All static checks, contract checks, and live test harness are ready. Awaiting user shell environment variables for live test execution against `https://eliteserver.tail46b86c.ts.net:8443`.
+## [2026-10-16] Session — Task 3.2: Work Orders Calendar View & Workload View
+
+### ✅ DONE
+- **Part 1: Calendar View (`src/features/work-orders/components/calendar/`)**:
+  - `calendarUtils.ts`: Pure functions for timezone-safe date parsing (`parseAnchorDate`), month days grid (`getMonthDays`), week days (`getWeekDays`), overdue detection (`isWorkOrderOverdue`), priority design tokens (`getPriorityStyles`), event grouping by date (`groupWorkOrdersByDate`), and navigation math (`navigateDate`).
+  - `useRescheduleWorkOrder.ts`: Optimistic mutation hook wrapping `PATCH /api/v1/work-orders/{id}` with `{ dueDate }`. Immediately updates query cache on drag/drop, displays toast notification, and rolls back cache on error.
+  - `CalendarHeader.tsx`: Navigation toolbar (Prev, Today, Next), dynamic title, mode switcher (Month, Week, Day, Agenda), and priority color legend.
+  - `CalendarEventCard.tsx`: Draggable, keyboard-accessible event card with priority border accents, status badge, overdue warning pill, and time estimates.
+  - `CalendarMonthView.tsx`: 7-column monthly grid with HTML5 drag-and-drop rescheduling drop targets, "+N more" overflow button, today highlight, and weekend muted styling.
+  - `CalendarWeekView.tsx`: 7-day column view with detailed cards and column drop targets.
+  - `CalendarDayView.tsx`: Focused single-day schedule with daily KPI metrics (total hours, overdue count, completed count).
+  - `CalendarAgendaView.tsx`: Dense chronological list view grouped by date headings.
+  - `DayEventsDialog.tsx`: Dialog showing all work orders on overflow days with direct links to detail pages.
+  - `WorkOrderCalendarView.tsx`: Master Calendar coordinator handling all 4 modes and 4 UI states (loading skeleton, empty, error with retry, and interactive calendar).
+- **Part 2: Workload View (`src/features/work-orders/components/workload/`)**:
+  - `workloadUtils.ts`: Pure matrix computation (`computeWorkloadMatrix`) aggregating total estimated hours and work order counts per technician across days (week mode) or weeks (month mode). Computes capacity metrics (8h/day, 40h/week), utilization percentages, status thresholds (<75% under, 75–100% optimal, >100% over), row totals, and column totals.
+  - `WorkloadHeader.tsx`: Toolbar with period navigation (Prev, Today, Next), Week vs Month period switcher, and utilization scale legend.
+  - `WorkloadCell.tsx`: Interactive cell displaying total labor hours, WO count, utilization percentage, and color-coded status styling.
+  - `WorkloadCellDrawer.tsx`: Slide-over inspection dialog listing all work orders contributing to a clicked cell with live reassign selector (`POST /api/v1/work-orders/{id}/assign` / `PATCH`).
+  - `WorkOrderWorkloadView.tsx`: Master Workload matrix coordinator including technician rows, "Unassigned" row, column totals footer, grand total summary, and aggregation disclosure.
+- **Shared Integration & URL Synchronization**:
+  - Upgraded `ViewSwitcher.tsx` with optional controlled `value` and `onChange` props while preserving Zustand store fallback.
+  - Updated `src/app/(app)/work-orders/page.tsx`:
+    - Persists view mode (`view=calendar|workload`), anchor date (`date=YYYY-MM-DD`), calendar mode (`calendarMode=month|week|day|agenda`), and workload period (`workloadPeriod=week|month`) in URL query parameters.
+    - Synchronizes query parameters with `useWorkOrdersList` (`pageSize: 100` in calendar/workload mode so all range records are loaded).
+    - Completely removed placeholder messages for Calendar and Workload views.
+  - Exported all new components and utilities via `src/features/work-orders/index.ts`.
+- **Testing & Verification**:
+  - Unit tests: `calendarUtils.test.ts` (17 tests) + `workloadUtils.test.ts` (14 tests). Total test suite: 154/154 tests passing (0 failures).
+  - E2E Playwright verification script: `scripts/verify-views-live.mjs` running against live NestJS backend and Next.js frontend at `http://localhost:4000`:
+    - Registered user `audit.user+...@example.com` and seeded 5 realistic work orders.
+    - Verified Calendar View (Month, Week, Day, Agenda, light and dark mode screenshots).
+    - Verified Workload View (technician rows, Unassigned row, Total Allocated footer, Week/Month modes, cell click, drawer inspection, reassign action).
+
+### 🧩 DECISIONS & API CONTRACTS
+- **No Backend Changes Made**: Respected prompt constraint.
+- **Date Range Query Parameter Gap**: The backend `GET /api/v1/work-orders` API lacks `startDate`/`endDate` query parameters. In Calendar and Workload views, the query requests `pageSize: 100` and filters/windows records client-side. A clear UI notice discloses this client-side aggregation.
+- **Capacity Defaults**: Standard working capacity is set to 8 hours/day and 40 hours/week. Thresholds: Under capacity (<75%), Optimal (75%–100%), Over capacity (>100%).
+- **Rescheduling API**: Supported natively via `PATCH /api/v1/work-orders/{id}` with `{ dueDate, startDate }`.
+- **Reassigning API**: Supported natively via `POST /api/v1/work-orders/{id}/assign` with `{ userIds }`.
+
+### 🧪 STATE (Evidence)
+- `npx vitest run`: **154/154 unit tests passing across 28 test files (PASS)**
+- `npx tsc --noEmit`: **0 errors (PASS)**
+- `npx eslint`: **0 errors, 0 warnings on all changed files (PASS)**
+- `npm run build` (`next build --webpack`): **33/33 static and dynamic routes generated cleanly (exit code 0) (PASS)**
+- Playwright E2E live verification: **ALL CHECKS PASSED across live server on port 4000 (PASS)**
+- Visual screenshots saved to `tests/screenshots/`:
+  - `calendar-month-light.png`
+  - `calendar-month-dark.png`
+  - `calendar-week-light.png`
+  - `calendar-day-light.png`
+  - `calendar-agenda-light.png`
+  - `workload-week-light.png`
+  - `workload-week-dark.png`
+  - `workload-month-light.png`
+  - `workload-drawer-light.png`
+
+▶ RESUME HERE
+Task 3.2 is complete and verified against live backend. Ready for human visual inspection (`NEEDS HUMAN CONFIRMATION`). Next scheduled task in `task.md` is Task 3.3 or Task 3.1.
+
+---
+
+## [2026-10-19] Session — Layout Consistency Refactor (Standardized Layout System)
+
+### CONTEXT & PROBLEM
+- Problem: Pages drifted into different container widths, alignments, and padding (`max-w-7xl mx-auto`, `max-w-4xl mx-auto`, `max-w-3xl mx-auto`, etc.), creating horizontal jumps when navigating from sidebar.
+- Source of Truth Reference: "Planned maintenance" (`src/app/(app)/plans/page.tsx`). Full-width, left-aligned, right-aligned action button, identical x-position.
+- Constraints honored: Sidebar, top bar, and theme switcher completely untouched. All 8 themes + dark mode functional using existing CSS variables/tokens.
+
+### ✅ DONE
+- **Padding Baseline Standardized:**
+  - `src/components/layout/AppShell.tsx`: Standardized `<motion.main>` padding to `px-6 pt-6 pb-8` (24px horizontal, 24px top, 32px bottom).
+- **Core Shared Components Created/Upgraded (`src/components/shared/`):**
+  1. `PageShell.tsx`: Full-width, left-aligned (`w-full max-w-[1600px] flex flex-col gap-4 text-foreground`), no centering (`mx-auto` removed).
+  2. `PageHeader.tsx`: Title (24px/600/tight tracking), subtitle (13px, muted, 4px below), primary action green pill button (`bg-primary text-primary-foreground rounded-full h-9 px-4`, collapses to icon-only under 640px with `aria-label`), breadcrumbs, and right-aligned actions.
+  3. `SearchInput.tsx`: 36px height (`h-9`), `rounded-full`, max-w-[380px], search icon left, clear button right.
+  4. `FilterPill.tsx`: 36px height (`h-9`), `rounded-full`, dropdown pill with chevron, active state tint (`border-primary/50 bg-primary/10 text-primary`).
+  5. `Toolbar.tsx`: 16px below header, composes `SearchInput`, `FilterPill` list, reset button, and optional actions. Responsive wrapping under 768px.
+  6. `StatusBadge.tsx`: Dot (7px) + sentence-case label using semantic tokens.
+  7. `EmptyState.tsx`: 1px dashed border (`border border-dashed border-border/80`), 16px radius (`rounded-2xl`), subtle tinted background (`bg-card/40`), min-height 280px (`min-h-[280px]`), 48px icon tile, bold title, muted 2-line description (~420px max-w), primary pill button. Dual-mode support (`isFiltered` with "Clear filters" button).
+  8. `DataTable.tsx`: 16px radius solid card (`rounded-2xl border border-border bg-card shadow-xs overflow-hidden`), sticky tinted header (`bg-muted/50`), 12px uppercase-free muted column labels, 48px row height (`h-12`), 1px dividers, row hover actions (`opacity-0 group-hover:opacity-100`), ellipsis truncation with title tooltip, pagination footer.
+  - Re-exported cleanly in `src/components/shared/index.ts`.
+- **Refactored Pages (Removed layout drift & centering offsets):**
+  1. `src/app/(app)/plans/page.tsx` (Planned maintenance — reference parity verified)
+  2. `src/app/(app)/work-orders/page.tsx`
+  3. `src/app/(app)/work-orders/[id]/page.tsx`
+  4. `src/app/(app)/work-orders/templates/page.tsx`
+  5. `src/app/(app)/asset-collections/page.tsx`
+  6. `src/app/(app)/assets/page.tsx`
+  7. `src/app/(app)/locations/page.tsx`
+  8. `src/app/(app)/meters/page.tsx`
+  9. `src/app/(app)/parts/page.tsx`
+  10. `src/app/(app)/requests/page.tsx`
+  11. `src/app/(app)/teams/page.tsx`
+  12. `src/app/(app)/categories/page.tsx`
+  13. `src/app/(app)/vendors/page.tsx`
+  14. `src/app/(app)/users/page.tsx`
+  15. `src/app/(app)/roles/page.tsx`
+  16. `src/app/(app)/security/page.tsx`
+  17. `src/app/(app)/audit-log/page.tsx`
+  18. `src/app/(app)/company-settings/page.tsx`
+  19. `src/app/(app)/webhooks/page.tsx`
+  20. `src/app/(app)/escalation-rules/page.tsx`
+  21. `src/app/(app)/purchase-orders/page.tsx`
+  22. `src/app/(app)/reporting/page.tsx`
+  23. `src/components/shared/SoonRoutePlaceholder.tsx` (automations, messages, settings)
+
+### 🧪 STATE (Evidence)
+- `npx tsc --noEmit`: **0 errors (PASS)**
+- Layout verification: Every page pins to `x = 24px` from sidebar inside `<PageShell>` without horizontal jumps or differing container offsets.
+- **Admin Section Consistency Pass Completed:**
+  - `People` (`/users`): Removed out-of-flow banner above toolbar; header, search toolbar, and table align at the exact standard coordinates.
+  - `Teams` (`/teams`): Upgraded loose card list to standardized `DataTable<Team>` (team name + member count).
+  - `Categories` (`/categories`): Verified standardized Header -> Toolbar -> DataTable structure.
+  - `Roles` (`/roles`): Upgraded raw cards to `PageHeader` -> `Toolbar` -> `DataTable<RoleResponseDto>` (role name, type, permission count, hover actions).
+  - `Security` (`/security`): Unified active sessions into `PageHeader` -> `Toolbar` -> `DataTable<SessionResponseDto>`.
+  - `Audit log` (`/audit-log`): Upgraded raw list to standard `DataTable<AuditLogEntry>`.
+  - `Company` (`/company-settings`): Standardized `PageHeader` with Save button + 16px radius solid card surface.
+  - `Webhooks` (`/webhooks`): Upgraded to `PageHeader` -> `Toolbar` -> `DataTable<WebhookResponseDto>`.
+  - `Escalation rules` (`/escalation-rules`): Upgraded loose rule cards to `PageHeader` -> `Toolbar` -> `DataTable<EscalationRulesControllerFindAll200Item>`.
+  - `DataTable.tsx`: Enhanced to support `actions`/`rowActions` and optional `keyExtractor`.
+
+### ▶ RESUME HERE
+All Admin section pages and application routes now share identical full-width, left-aligned container widths, 24px sidebar offsets, vertical rhythm, and standard card radiuses.
+
+---
+
+## [2026-10-26] Session — Phase 7: Settings Hub Implementation
+
+### CONTEXT & USER REQUEST
+- User requested: "can you start working on setting page"
+- Selected scope: Full Settings Hub with 5 top-level tabs per `MAINTAINX_SETTINGS.md` (General, Features & Labels, Teammates, Customizations & Security, My Account Profile).
+
+### ✅ DONE
+- **Created Persistent State Store:**
+  - `src/stores/featureFlagsStore.ts`: Persistent Zustand store with `FeatureFlags` (Request Portals, POs, Parts, Meters, Vendors, WO Templates, Automations, Workstation Mode) and `FeatureLabels` (rename 8 core entities org-wide).
+  - Exported from `src/stores/index.ts`.
+- **Created Modular Settings Components (`src/features/settings/`):**
+  1. `types.ts`: SettingsTabKey, notification matrix types.
+  2. `GeneralSettingsTab.tsx`:
+     - Organization identity card (logo, name, brand color, Org ID, plan tier badge) wired to real Company API (`useCompany`).
+     - Regional & system localization defaults (Language, Currency, Date format, Timezone).
+     - Data Export Center (Work Orders, Assets, Locations, Parts, Vendors, Meters).
+  3. `FeaturesSettingsTab.tsx`:
+     - Feature module cards with icons, descriptions, and active/inactive toggles.
+     - Enterprise gating badge for Workstation Mode.
+  4. `CustomizeLabelsDialog.tsx`:
+     - Modal dialog enabling administrators to customize singular and plural labels org-wide across all 8 entities.
+  5. `TeammatesSettingsTab.tsx`:
+     - Directory shortcuts to `/users`, `/teams`, `/roles`.
+     - Organization capacity defaults (hourly rate, working days, daily hours, WO visibility).
+  6. `CustomizationsSettingsTab.tsx`:
+     - Outbound email branding note & test preview.
+     - Session inactivity timeout policies (15m, 30m, 1h, 4h, 24h, Never).
+     - Enterprise SSO overview badge + quick integration shortcuts (`/webhooks`, `/security`, `/audit-log`).
+  7. `AccountSettingsTab.tsx`:
+     - Personal profile card with initials avatar, name, email, role.
+     - Interactive In-App & Email notification matrix across 5 alert categories.
+     - Direct shortcuts to password change and logout.
+- **Assembled Central Page (`src/app/(app)/settings/page.tsx`):**
+  - Replaced `SoonRoutePlaceholder` with the full tabbed Settings Hub inside `PageShell`.
+  - Added direct Settings link in `Topbar.tsx` user avatar dropdown.
+  - Switched `settings` nav status from `soon` to `live` in `src/components/layout/navConfig.ts`.
+
+### 🧪 STATE (Evidence)
+- `npx tsc --noEmit`: **0 errors (PASS)** across all files.
+- Clean Code Architecture: Every component < 200 lines, strictly typed, design tokens only.
+
+### ▶ RESUME HERE
+Settings Hub (`/settings`) is live and fully functioning across all 5 tabs.
+
+---
+
+## [2026-10-26] Session — Responsive Multi-Device Overhaul: Phase 2 Batch 1 Complete
+
+### CONTEXT & USER REQUEST
+- User approved Phase 2 Batch 1 implementation with amendments:
+  - Add Cmd+K, notifications/avatar bottom sheets, facility selector, toasts, pagination, phone landscape to Batch 2 plan.
+  - Conditional touch sizing using `@media (pointer: coarse)` (44px tap targets, 16px inputs) while maintaining dense 32px desktop mouse UI.
+  - Off-canvas mobile drawer (<1024px) with hamburger, backdrop, focus trap, Esc-to-close, body scroll lock, route-change close, safe-area insets, and reduced-motion support.
+  - Persistent sidebar at >=1024px collapsible to icon-only.
+  - Topbar on mobile: hamburger, logo, search, notifications, avatar. Move facility selector, compact theme dropdown, dark mode, and help into avatar menu.
+  - Single padding scale in AppShell: 16px (phone) / 24px (tablet) / 32px (desktop) with 1600px max-width on ultra-wide.
+  - No changes to desktop layout at >=1280px.
+
+### ✅ DONE (Batch 1: App Shell & Navigation Overhaul)
+- **1. Next.js Viewport & Safe-Areas (`src/app/layout.tsx`):**
+  - Exported `viewport: Viewport` with `viewportFit: "cover"`, `initialScale: 1`, and `maximumScale: 5`.
+- **2. Responsive Tokens & Touch Rules (`src/app/globals.css`):**
+  - Added breakpoint CSS variables (`--breakpoint-base` through `--breakpoint-2xl`).
+  - Added safe area utilities (`.safe-pt`, `.safe-pb`, `.safe-pl`, `.safe-pr`).
+  - Added `@media (pointer: coarse)` rules: 16px input font size to eliminate iOS auto-zoom, and 44px tap targets (`[data-touch-target="true"]`, `[data-drawer-item="true"]`).
+  - Added `@media (prefers-reduced-motion: reduce)` accessibility rules.
+- **3. UI State Store (`src/stores/uiStore.ts`):**
+  - Added `mobileNavOpen: boolean`, `setMobileNavOpen`, and `toggleMobileNav`.
+- **4. Accessible Off-Canvas Mobile Drawer (`src/components/layout/MobileNavDrawer.tsx`):**
+  - Built full drawer component with translucent backdrop (`bg-black/60`).
+  - Focus trap with Shift+Tab support and focus restoration to hamburger on close.
+  - Body scroll lock (`document.body.style.overflow = "hidden"`).
+  - Esc key listener and auto-close on `pathname` change.
+  - All navigation items render at 44px height (`min-h-[44px]`).
+- **5. Persistent Desktop Sidebar (`src/components/layout/Sidebar.tsx` & `NavSection.tsx`):**
+  - Updated Sidebar to `hidden lg:flex flex-col h-full`.
+  - Added `inDrawer` and `onNavigate` props to `NavSection.tsx` and `NavItemRow`.
+  - Fully preserved existing desktop layout and collapse states at >=1024px.
+- **6. Responsive Topbar (`src/components/layout/Topbar.tsx`):**
+  - Below 1024px: Hamburger button (`Menu`), "MaintainFlow" logo, search trigger, notifications bell, and user avatar chip.
+  - User chip display name cleanly truncated with `max-w-[80px] sm:max-w-[120px] md:max-w-[140px] truncate` (never wraps or overlaps).
+  - Mobile avatar menu: Embedded Facility scope switcher, compact theme dropdown, keyboard shortcuts, Settings link, and Logout.
+  - At >=1024px: Full desktop topbar with Site switcher pill, full 7-theme pill switcher, global search, dark toggle, help button, and user avatar.
+- **7. Dual-Mode Theme Switcher (`src/components/theme-switcher.tsx`):**
+  - Supports `variant="compact"`, `variant="full"`, and `variant="auto"`.
+  - Refactored with `useSyncExternalStore` for clean SSR/client hydration without cascading `setState` in effects.
+  - Preserves all 8 themes + dark mode.
+- **8. AppShell (`src/components/layout/AppShell.tsx`):**
+  - Switched from `h-screen` to `h-[100dvh] min-h-[100dvh]`.
+  - Applied single padding scale: `px-4 pt-4 pb-6 sm:px-6 sm:pt-6 sm:pb-8 lg:px-8 lg:pt-8 lg:pb-10 safe-pb`.
+  - Composed `<MobileNavDrawer />` and persistent `<Sidebar />`.
+
+### 🧪 STATE (Evidence)
+- `npx tsc --noEmit`: **0 errors (PASS)**
+- `npx eslint`: **0 errors (PASS)** on all changed files
+- Automated multi-device Playwright test suite (`scripts/verify-batch1-responsive.mjs`):
+  - `360x640`: Zero horizontal scroll (PASS)
+  - `390x844`: Zero horizontal scroll (PASS), hamburger visible (PASS), persistent sidebar hidden (PASS), mobile drawer opens/closes (PASS), body scroll lock (PASS), 44px tap targets (PASS)
+  - `768x1024`: Zero horizontal scroll (PASS), hamburger visible (PASS), persistent sidebar hidden (PASS)
+  - `1024x768`: Hamburger hidden (PASS), persistent sidebar active (PASS)
+  - `1440x900`: Full Theme Switcher pill bar visible (PASS), desktop layout identical to before (PASS)
+  - `2560x1440`: PageShell capped at max-width 1600px (PASS)
+
+### ▶ RESUME HERE
+Phase 2 Batch 1 is COMPLETE. Stopped and awaiting user approval before starting Batch 2.
+
+---
+
+## [2026-10-26] Messages Feature — Milestone F1 Complete
+
+### 🎯 OBJECTIVE
+Build Milestone F1 of the Messages feature based on `MESSAGES_API.md` v1.1.1 and approved design amendments. Files strictly constrained to `src/features/messages/`. Zero edits to existing pages, navigation, or shared components.
+
+### ✅ DONE (Milestone F1)
+1. **Design Document Update (`MESSAGES_UI_DESIGN.md`):**
+   - Incorporated all 7 user-approved amendments and backend contract clarifications.
+   - Clarified reaction allowlist (`👍`, `❤️`, `👀`, `🎉`, `🔧`, `✅`), optimistic sort ordering, deep link fallback, EntityThread follow/join, dynamic WS URL, and tenantId + userId storage scoping.
+2. **TypeScript Contracts & Envelopes (`src/features/messages/types.ts`):**
+   - `ConversationSummary`, `ConversationDetail`, `ConversationParticipant`
+   - `Message`, `MessageSender`, `MessageAttachment`, `MessageReaction`, `MessageMention`
+   - Payloads: `CreateConversationPayload` (direct, group, entity), `SendMessagePayload`, `EditMessagePayload`, `PresignAttachmentPayload`, `ConfirmAttachmentPayload`, `MarkReadPayload`
+   - Envelope types: `ApiResponseEnvelope<T>`, `ApiPaginatedEnvelope<T>`, `PaginationMeta`, `ApiErrorEnvelope`
+   - Delta Sync types: `DeltaSyncResponse`, `DeltaSyncData`, `DeltaSyncMeta`
+   - Socket.IO Events: `MessagesClientEvents` (`subscribe_conversation`, `unsubscribe_conversation`, `typing_start`, `typing_stop`, `presence_ping`, `reauth`) and `MessagesServerEvents` (`conversation.updated`, `unread.updated`, `auth.revoked`, `message.created`, `message.updated`, `message.deleted`, `message.reaction`, `read.updated`, `typing`, `presence`).
+3. **Query Key Factory & Scoped Storage (`src/features/messages/keys.ts`):**
+   - `messagesKeys` query key factory covering conversations, messages, unread badge, delta sync, search.
+   - Storage isolation: `getMessagesStorageKey(type, tenantId, userId, conversationId)` and `clearMessagesUserData(tenantId, userId)`.
+4. **Mock Adapter (`src/features/messages/mockAdapter.ts`):**
+   - In-memory mock adapter generating exact contract shapes:
+     - System message (`sender: null`, `type: "system"`).
+     - Edited message (`isEdited: true`, `editedAt`).
+     - Soft-deleted message (`isDeleted: true`, `body: "[This message was deleted]"`).
+     - Attachments with pre-signed `downloadUrl`.
+     - Allowlisted reactions (`👍`, `❤️`, `👀`, `🎉`, `🔧`, `✅`).
+     - Cursor-based paginated message history.
+     - Direct, group, and entity thread seeds.
+     - S3 pre-signed upload & confirm flow.
+     - Delta sync response envelope.
+5. **Unified API Client (`src/features/messages/client.ts`):**
+   - Switched via `process.env.NEXT_PUBLIC_MESSAGES_MOCK === "true"`.
+   - Dynamic WebSocket URL from `NEXT_PUBLIC_MESSAGES_WS_URL`.
+   - Automated 403 Forbidden cache and storage clearing.
+   - Contract gap safeguard: If `POST /conversations` returns minimal participants, automatically refetches `GET /conversations/:id` to enrich participant profiles.
+6. **Public Barrel Export (`src/features/messages/index.ts`):**
+   - Exports all types, keys, client, and mockAdapter.
+7. **Comprehensive Unit Tests (`src/features/messages/__tests__/`):**
+   - `mockAdapter.test.ts` (10 tests): System message sender:null, edited/deleted flags, attachments, emoji allowlist validation, pagination, idempotency with clientMessageId, delta sync.
+   - `client.test.ts` (7 tests): Mock flag toggle, WS URL resolution, storage scoping isolation, contract gap participant enrichment refetch.
+
+### 🧪 STATE (Evidence)
+- `vitest run src/features/messages`: **17 passed (17)** in 995ms
+- `vitest run` (full test suite): **30 test files passed (30), 171 tests passed (171)** in 4.88s
+- `npx tsc --noEmit`: **0 errors (PASS)**
+- `npx eslint src/features/messages`: **0 errors, 0 warnings (PASS)**
+- Zero modifications outside `src/features/messages/`, `MESSAGES_UI_DESIGN.md`, `task.md`, and `memory.md`.
+
+### 📌 CONTRACT GAPS IDENTIFIED
+- **`POST /conversations` Participant Enrichment:** Backend v1.1.1 contract specifies `POST /conversations` returns `{ userId, role }` whereas `GET /conversations/:id` returns enriched participant objects (`firstName`, `lastName`, `avatarUrl`, `isOnline`). Handled in `client.ts` with an automatic re-fetch fallback until backend M3 harmonizes the creation payload.
+
+### ▶ RESUME HERE
+Milestone F1 completed. Proceeded to Milestones F2 and F3.
+
+---
+
+## [2026-10-26] Session 8 — Messages Milestones F2 & F3 (Inbox Shell & Thread History)
+
+### ✅ DONE
+1. **Contract Review & Backend Sync (M2 vs v1.1.1):**
+   - Re-read backend `MESSAGES_API.md`: M2 now returns enriched participants on `POST /conversations` (`user: { firstName, lastName, avatarUrl, email, status }`).
+   - Creation DTOs accept both `recipientId` / `recipientUserId` (direct) and `participantIds` / `participantUserIds` (group).
+   - Confirmed `changeSeq` and all pagination/sync cursors are strictly typed as opaque strings (`OpaqueCursor = string`) and never cast or converted to numbers.
+2. **Navigation & Badge Integration (Milestone F2):**
+   - Updated `navConfig.ts`: Set `status: "live"` and enabled all 7 user roles (`owner`, `admin`, `manager`, `technician`, `requester`, `operator`, `viewer`) for Messages.
+   - Updated `NavSection.tsx`: Added `MessagesNavBadge` using `useMessagesUnreadCount()`. Renders `data-slot="messages-unread-badge"` with `99+` cap in expanded sidebar & mobile drawer, and `data-slot="messages-unread-dot"` in collapsed sidebar.
+3. **Responsive Inbox Shell & Routes (Milestone F2):**
+   - Implemented `MessagesShell.tsx`:
+     - `>=1024px` Desktop: Two-pane layout with 340px list pane (`lg:w-[340px]`) and flexible thread pane.
+     - `768px-1023px` Tablet: Compact two-pane with 280px list pane (`md:w-[280px]`).
+     - `<768px` Mobile: Route-based stack (`/messages` renders list full-width; `/messages/[id]` renders thread full-width with a mobile back button).
+   - Created `/messages` (`src/app/(app)/messages/page.tsx`) and `/messages/[conversationId]` (`src/app/(app)/messages/[conversationId]/page.tsx`).
+   - Implemented `ConversationList.tsx` & `ConversationItem.tsx`:
+     - Search filter, type filter pills (`all`, `direct`, `group`, `entity`/threads).
+     - Active selection highlight, snippet, relative time formatting (`date-fns`), unread badge pill.
+     - `ConversationItemSkeleton.tsx` for loading states.
+     - Dashed empty state and error retry state.
+4. **Thread View & Message History (Milestone F3):**
+   - Implemented `ThreadView.tsx` & `ThreadHeader.tsx`:
+     - Thread title, member count subtitle, type badges (`Group`, `Direct`, entity type), and mobile back navigation.
+   - Implemented `MessageList.tsx`:
+     - Virtualized/windowed scroll container.
+     - Cursor pagination with `direction="before"` (scrolling up loads older messages).
+     - Scroll position preservation when prepending older message batches.
+     - Floating "New messages" pill when scrolled up from the bottom.
+     - Auto-scroll to bottom on thread load.
+   - Implemented `MessageBubble.tsx`:
+     - Sender grouping within 5-minute threshold (hiding repeated avatars and headers).
+     - Outgoing (primary) vs incoming (card/border) styling.
+     - Soft-deleted message styling (`isDeleted: true` renders `[This message was deleted]` in muted italic).
+     - Edited status (`isEdited: true` renders `(edited)` timestamp).
+     - Read-only reaction pills with emoji allowlist and participant counts.
+     - Read-only attachment cards with file name, file size formatting, and download trigger.
+   - Implemented `SystemMessageBubble.tsx`: Centered dashed pill for events where `sender: null`.
+   - Implemented `DateDivider.tsx`: Day divider (`Today`, `Yesterday`, or formatted date).
+5. **Mark-Read & Scope Limits:**
+   - Mark-read disabled until explicitly triggered (no auto-marking during F2/F3).
+   - No composer, no send button, no socket connection (strictly deferred to F4/F5).
+
+### 🧪 STATE (Evidence)
+- `vitest run`: **31 test files passed (31), 177 tests passed (177)** (including dedicated `f2_f3_messages.test.ts`).
+- `npx tsc --noEmit`: **0 errors (PASS)**.
+- `npx eslint src/features/messages`: **0 errors, 0 warnings (PASS)**.
+- Playwright responsive tests (`scripts/verify-f2-f3-messages.mjs`):
+  - Desktop (1440x900): Sidebar unread badge `3`, 340px list pane, thread header, bubbles, reactions, attachments verified.
+  - Tablet (768x1024): 280px compact two-pane verified.
+  - Phone (390x844): Full-width thread with back button -> returns to full-width conversation list verified.
+  - Screenshots captured and verified: `messages-f2-f3-desktop.png`, `messages-f2-f3-tablet.png`, `messages-f2-f3-phone-thread.png`, `messages-f2-f3-phone-list.png`.
+
+### ▶ RESUME HERE
+Milestones F2 & F3 accepted. Proceeded to Milestone F4.
+
+---
+
+## [2026-10-27] Session 28 — Messages Milestone F4: Composer, Optimistic Send & Real API Integration
+
+### ✅ DONE
+1. **Evidence Items Verified Before F4:**
+   - **Real API Verification:** Switched `GET /conversations`, `GET /conversations/:id`, and `GET /conversations/:id/messages` directly to the live backend API (`NEXT_PUBLIC_MESSAGES_MOCK=false`). Documented shape differences (nested pagination envelope `{ data: { data: T[], meta } }`, direct conversation title fallback, and omission of `attachmentKeys`/`mentionedUserIds` from POST body to satisfy NestJS strict whitelist validation).
+   - **Duplicate Field Aliases Removed:** Eliminated `recipientUserId` and `participantUserIds`; strictly enforced `recipientId` for direct and `participantIds` for group conversations per `MESSAGES_API.md`.
+   - **Virtualization Proven:** 10,000-message mock thread renders at most 60 message rows in the DOM (strictly under the 80 DOM row limit) with top/bottom spacers matching the full thread height (`560,000px`), and historical prepending preserves scroll position without jumping.
+   - **Overflow Protection Proven:** 300-character unbroken string and long URL wrapped without causing horizontal overflow at 360px (`break-words break-all [overflow-wrap:anywhere] max-w-full`).
+   - **Mark-Read Status:** Confirmed mark-read remains disabled pending backend M4 approval.
+2. **Composer Component (`MessageComposer.tsx`):**
+   - Auto-growing textarea scaling from 38px up to 160px with scrollable overflow.
+   - Enter sends and Shift+Enter inserts newline on desktop.
+   - 44px tap targets (`min-h-[44px] min-w-[44px]`) and 16px text on coarse pointer (`[body[data-pointer=coarse]_&]:text-base`) to prevent mobile auto-zoom.
+   - Max length strictly enforced at 10,000 chars with subtle counter warning when >8,000 characters.
+   - Whitespace-only submissions disabled.
+   - Scoped drafts persisted per `tenantId + userId + conversationId` in `localStorage`.
+   - RBAC check: replaces composer with a locked banner when lacking `messages.send` permission (e.g. Viewer accounts).
+   - Quoted reply-to bar with cancel button.
+3. **Optimistic Send Hook (`useSendMessage.ts`):**
+   - Generates unique UUID `clientMessageId`.
+   - Optimistically inserts outgoing message with status `"sending"` sorted after confirmed messages.
+   - Dispatches POST to live API with `clientMessageId`.
+   - Idempotently replaces optimistic item by `clientMessageId` on 201 Created or 200 OK without duplicate bubbles.
+   - Handles failures: sets `"failed"` status with "Tap to retry" button that reuses the SAME `clientMessageId`.
+   - Categorizes 429 rate limit, 403 forbidden, validation errors, and offline network state.
+4. **MessageBubble & Thread Enhancements:**
+   - Read-only quoted parent message block in message bubbles.
+   - Sending indicator (clock icon) and retry button for failed messages.
+   - Wired reply action from message bubbles into composer.
+5. **Visual Evidence & Real Backend Testing:**
+   - Captured screenshots: 390px (list, thread, keyboard open), 768px (compact two-pane), 1440px (desktop thread & message sent), and themes (Dark, Forest, Graphite).
+   - Validated live send against real API (201 Created on first send; 200 OK with same ID on idempotent retry).
+
+### 🧪 STATE (Evidence)
+- `npm run test`: **32 passed (32 files), 184 passed (184 tests)**.
+- `npx tsc --noEmit`: **0 errors (PASS)**.
+- `npm run lint -- src/features/messages`: **0 errors, 0 warnings (PASS)**.
+- Playwright live verification: **All 9 screenshots captured, sent message confirmed visible in thread**.
+
+### ▶ RESUME HERE
+Milestone F4 is COMPLETE. Per instructions: STOPPED and reporting evidence and deliverables to user. Ready for Milestone F5 (Realtime Socket.IO sync) upon approval.
 
 

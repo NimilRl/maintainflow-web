@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useState } from "react";
+import React, { Suspense, useState, useMemo } from "react";
 import { Bell, Plus, Pencil, Trash2, ToggleLeft, ToggleRight } from "lucide-react";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -22,7 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { EmptyState } from "@/components/states/EmptyState";
+import { PageShell, PageHeader, EmptyState, Toolbar, DataTable, ColumnDef, ToolbarFilterConfig } from "@/components/shared";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ErrorState } from "@/components/states/ErrorState";
 import { useAuthStore } from "@/stores/authStore";
@@ -286,16 +286,7 @@ function RuleDialog({ open, onOpenChange, rule, onSubmit, isSubmitting }: RuleDi
   );
 }
 
-/* ─── Rule card ───────────────────────────────────────────── */
-
-interface RuleCardProps {
-  rule: EscalationRulesControllerFindAll200Item;
-  canManage: boolean;
-  onEdit: () => void;
-  onDelete: () => void;
-  onToggle: () => void;
-  isToggling: boolean;
-}
+/* ─── Helpers ─────────────────────────────────────────────── */
 
 function conditionSummary(rule: EscalationRulesControllerFindAll200Item): string {
   const conditions = (rule.condition ?? []).map((c) => {
@@ -303,69 +294,6 @@ function conditionSummary(rule: EscalationRulesControllerFindAll200Item): string
     return `${FIELD_LABELS[raw.field ?? ""] ?? raw.field} ${OP_LABELS[raw.op ?? ""] ?? raw.op} ${raw.value}`;
   });
   return conditions.join(" AND ");
-}
-
-function RuleCard({ rule, canManage, onEdit, onDelete, onToggle, isToggling }: RuleCardProps) {
-  return (
-    <div className={`rounded-lg border bg-card overflow-hidden ${rule.isActive ? "border-border" : "border-border/40 opacity-60"}`}>
-      <div className="flex items-start gap-3 px-4 py-3">
-        <Bell className={`h-4 w-4 shrink-0 mt-0.5 ${rule.isActive ? "text-primary" : "text-muted-foreground"}`} />
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <Badge variant="outline" className="text-[10px] h-4 font-medium">
-              {rule.appliesTo === "work_order" ? "Work order" : "Purchase order"}
-            </Badge>
-            <Badge
-              variant={rule.isActive ? "default" : "secondary"}
-              className="text-[10px] h-4"
-            >
-              {rule.isActive ? "Active" : "Inactive"}
-            </Badge>
-          </div>
-          <p className="text-xs text-muted-foreground mt-1 font-mono">
-            {conditionSummary(rule) || "No conditions defined"}
-          </p>
-          <div className="flex items-center gap-3 mt-1 text-[10px] text-muted-foreground">
-            {rule.escalateToUserId && <span>User: <code className="font-mono">{rule.escalateToUserId}</code></span>}
-            {rule.escalateToRoleId && <span>Role: <code className="font-mono">{rule.escalateToRoleId}</code></span>}
-          </div>
-        </div>
-        {canManage && (
-          <div className="flex items-center gap-1 shrink-0">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-7 w-7 text-muted-foreground"
-              onClick={onToggle}
-              disabled={isToggling}
-              title={rule.isActive ? "Deactivate" : "Activate"}
-            >
-              {rule.isActive
-                ? <ToggleRight className="h-4 w-4 text-primary" />
-                : <ToggleLeft className="h-4 w-4" />
-              }
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-7 w-7"
-              onClick={onEdit}
-            >
-              <Pencil className="h-3.5 w-3.5" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-7 w-7 text-danger hover:text-danger"
-              onClick={onDelete}
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-            </Button>
-          </div>
-        )}
-      </div>
-    </div>
-  );
 }
 
 /* ─── Main content ─────────────────────────────────────────── */
@@ -390,6 +318,116 @@ function EscalationRulesContent() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingRule, setEditingRule] = useState<EscalationRulesControllerFindAll200Item | null>(null);
   const [deletingRule, setDeletingRule] = useState<EscalationRulesControllerFindAll200Item | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [targetFilter, setTargetFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState("all");
+
+  const filteredRules = useMemo(() => {
+    return rules.filter((r) => {
+      if (targetFilter !== "all" && r.appliesTo !== targetFilter) return false;
+      if (statusFilter === "active" && !r.isActive) return false;
+      if (statusFilter === "inactive" && r.isActive) return false;
+      if (searchQuery.trim().length > 0) {
+        const q = searchQuery.toLowerCase().trim();
+        const summary = conditionSummary(r).toLowerCase();
+        const userMatch = r.escalateToUserId?.toLowerCase().includes(q);
+        const roleMatch = r.escalateToRoleId?.toLowerCase().includes(q);
+        const targetMatch = (r.appliesTo === "work_order" ? "work order" : "purchase order").includes(q);
+        return summary.includes(q) || Boolean(userMatch) || Boolean(roleMatch) || targetMatch;
+      }
+      return true;
+    });
+  }, [rules, targetFilter, statusFilter, searchQuery]);
+
+  const filterConfigs: ToolbarFilterConfig[] = [
+    {
+      id: "target",
+      label: "Applies to",
+      value: targetFilter,
+      onChange: setTargetFilter,
+      options: [
+        { label: "All targets", value: "all" },
+        { label: "Work orders", value: "work_order" },
+        { label: "Purchase orders", value: "purchase_order" },
+      ],
+    },
+    {
+      id: "status",
+      label: "Status",
+      value: statusFilter,
+      onChange: setStatusFilter,
+      options: [
+        { label: "All statuses", value: "all" },
+        { label: "Active", value: "active" },
+        { label: "Inactive", value: "inactive" },
+      ],
+    },
+  ];
+
+  const columns = useMemo<ColumnDef<EscalationRulesControllerFindAll200Item>[]>(
+    () => [
+      {
+        id: "appliesTo",
+        header: "Target entity",
+        sortable: true,
+        cell: (r) => (
+          <div className="flex items-center gap-2">
+            <Bell className={`h-4 w-4 shrink-0 ${r.isActive ? "text-primary" : "text-muted-foreground"}`} />
+            <Badge variant="outline" className="text-[11px] h-5 font-medium">
+              {r.appliesTo === "work_order" ? "Work order" : "Purchase order"}
+            </Badge>
+          </div>
+        ),
+      },
+      {
+        id: "condition",
+        header: "Conditions",
+        cell: (r) => (
+          <div className="min-w-[180px] max-w-[420px]">
+            <p className="text-xs font-mono text-foreground truncate">
+              {conditionSummary(r) || "No conditions defined"}
+            </p>
+          </div>
+        ),
+      },
+      {
+        id: "escalateTo",
+        header: "Escalate to",
+        cell: (r) => (
+          <div className="space-y-0.5 text-xs text-muted-foreground">
+            {r.escalateToUserId && (
+              <div className="flex items-center gap-1.5">
+                <span className="text-[10px] uppercase font-semibold text-muted-foreground/80">User</span>
+                <code className="text-[11px] font-mono bg-muted/50 px-1 py-0.5 rounded">{r.escalateToUserId}</code>
+              </div>
+            )}
+            {r.escalateToRoleId && (
+              <div className="flex items-center gap-1.5">
+                <span className="text-[10px] uppercase font-semibold text-muted-foreground/80">Role</span>
+                <code className="text-[11px] font-mono bg-muted/50 px-1 py-0.5 rounded">{r.escalateToRoleId}</code>
+              </div>
+            )}
+            {!r.escalateToUserId && !r.escalateToRoleId && (
+              <span className="text-[11px] italic text-muted-foreground">None specified</span>
+            )}
+          </div>
+        ),
+      },
+      {
+        id: "status",
+        header: "Status",
+        cell: (r) => (
+          <Badge
+            variant={r.isActive ? "default" : "secondary"}
+            className="text-[10px] h-4 font-normal"
+          >
+            {r.isActive ? "Active" : "Inactive"}
+          </Badge>
+        ),
+      },
+    ],
+    []
+  );
 
   const handleOpenCreate = () => {
     setEditingRule(null);
@@ -435,21 +473,33 @@ function EscalationRulesContent() {
   };
 
   return (
-    <div className="space-y-5 max-w-3xl mx-auto">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight">Escalation rules</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Automatically notify users or roles when work orders or purchase orders match defined conditions.
-          </p>
-        </div>
-        {canManage && (
-          <Button size="sm" className="gap-1.5 shrink-0" onClick={handleOpenCreate}>
-            <Plus className="h-4 w-4" />
-            New rule
-          </Button>
-        )}
-      </div>
+    <PageShell>
+      <PageHeader
+        title="Escalation rules"
+        subtitle="Automatically notify users or roles when work orders or purchase orders match defined conditions."
+        primaryAction={
+          canManage
+            ? {
+                label: "New rule",
+                onClick: handleOpenCreate,
+              }
+            : undefined
+        }
+      />
+
+      {/* Toolbar */}
+      <Toolbar
+        searchValue={searchQuery}
+        onSearchChange={setSearchQuery}
+        searchPlaceholder="Search escalation rules by condition, user, role…"
+        filters={filterConfigs}
+        hasActiveFilters={Boolean(searchQuery || targetFilter !== "all" || statusFilter !== "all")}
+        onResetAll={() => {
+          setSearchQuery("");
+          setTargetFilter("all");
+          setStatusFilter("all");
+        }}
+      />
 
       {isError ? (
         <ErrorState
@@ -457,32 +507,74 @@ function EscalationRulesContent() {
           message={(error as unknown as Error)?.message ?? "An error occurred"}
           onRetry={() => refetch()}
         />
-      ) : isLoading ? (
-        <div className="space-y-3">
-          {[1, 2, 3].map((n) => <Skeleton key={n} className="h-20 w-full rounded-lg" />)}
-        </div>
-      ) : rules.length === 0 ? (
+      ) : !isLoading && rules.length === 0 ? (
         <EmptyState
           icon={Bell}
           title="No escalation rules"
-          description="Create rules to automatically notify teams when work orders exceed thresholds."
+          description="Create rules to automatically notify teams when work orders or purchase orders exceed thresholds."
           actionLabel={canManage ? "New rule" : undefined}
           onAction={canManage ? handleOpenCreate : undefined}
         />
+      ) : !isLoading && filteredRules.length === 0 ? (
+        <EmptyState
+          isFiltered
+          title="No results"
+          description="No escalation rules match your search or filter criteria."
+          actionLabel="Clear filters"
+          onAction={() => {
+            setSearchQuery("");
+            setTargetFilter("all");
+            setStatusFilter("all");
+          }}
+        />
       ) : (
-        <div className="space-y-3">
-          {rules.map((rule) => (
-            <RuleCard
-              key={rule.id}
-              rule={rule}
-              canManage={canManage}
-              onEdit={() => handleOpenEdit(rule)}
-              onDelete={() => handleDelete(rule)}
-              onToggle={() => handleToggle(rule)}
-              isToggling={isSubmitting}
-            />
-          ))}
-        </div>
+        <DataTable
+          data={filteredRules}
+          columns={columns}
+          isLoading={isLoading}
+          keyExtractor={(r) => r.id ?? Math.random().toString()}
+          actions={(r) =>
+            canManage ? (
+              <div className="flex items-center gap-1">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7 text-muted-foreground hover:text-foreground cursor-pointer"
+                  onClick={() => handleToggle(r)}
+                  disabled={isSubmitting}
+                  title={r.isActive ? "Deactivate" : "Activate"}
+                  aria-label={r.isActive ? "Deactivate rule" : "Activate rule"}
+                >
+                  {r.isActive ? (
+                    <ToggleRight className="h-4 w-4 text-primary" />
+                  ) : (
+                    <ToggleLeft className="h-4 w-4" />
+                  )}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7 text-muted-foreground hover:text-foreground cursor-pointer"
+                  onClick={() => handleOpenEdit(r)}
+                  title="Edit rule"
+                  aria-label="Edit rule"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7 text-danger hover:text-danger cursor-pointer"
+                  onClick={() => handleDelete(r)}
+                  title="Delete rule"
+                  aria-label="Delete rule"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </Button>
+              </div>
+            ) : null
+          }
+        />
       )}
 
       <RuleDialog
@@ -510,7 +602,7 @@ function EscalationRulesContent() {
         }}
         isLoading={isSubmitting}
       />
-    </div>
+    </PageShell>
   );
 }
 
@@ -518,10 +610,10 @@ export default function EscalationRulesPage() {
   return (
     <Suspense
       fallback={
-        <div className="space-y-3 max-w-3xl mx-auto">
+        <PageShell className="space-y-3">
           <Skeleton className="h-8 w-48" />
           {[1, 2, 3].map((n) => <Skeleton key={n} className="h-20 w-full rounded-lg" />)}
-        </div>
+        </PageShell>
       }
     >
       <EscalationRulesContent />

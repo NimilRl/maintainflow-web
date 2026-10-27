@@ -1,0 +1,52 @@
+{
+  "signupEmptyValidation": [
+    "firstName",
+    "First name is required",
+    "lastName",
+    "Last name is required",
+    "email",
+    "Please enter a valid email address",
+    "password",
+    "Password must be at least 8 characters",
+    "companyName",
+    "Company name is required"
+  ],
+  "signupInvalidEmail": [
+    "Please enter a valid email address",
+    "Password must be at least 8 characters"
+  ],
+  "signupWeakPassword": null,
+  "signupDuplicateEmail": null,
+  "signupSuccess": {
+    "email": "qa.tester_1792096202116@maintainflow-qa.test",
+    "postSignupUrl": "http://localhost:4000/work-orders"
+  },
+  "onboardingDetected": null,
+  "logoutSuccess": true,
+  "loginWrongPassword": "Authentication FailedYour session has expired. Please log in again.",
+  "forgotPasswordFlow": "Computerized Maintenance Management System",
+  "loginSuccess": "http://localhost:4000/work-orders",
+  "responsiveCheck": {},
+  "consoleErrors": [
+    {
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    }
+  ],
+  "networkErrors": [
+    {
+      "url": "http://localhost:4000/api/backend/v1/work-orders?page=1&pageSize=25&siteId=4d8af859-03f3-4eb2-9d10-a4d72802140d",
+      "failure": "net::ERR_ABORTED",
+      "method": "GET"
+    },
+    {
+      "url": "http://localhost:4000/api/backend/v1/work-orders?page=1&pageSize=25&siteId=8ba5621c-366e-4a3f-b94d-69a52cd5a9a6",
+      "failure": "net::ERR_ABORTED",
+      "method": "GET"
+    }
+  ]
+}

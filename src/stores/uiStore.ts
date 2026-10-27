@@ -12,6 +12,7 @@ export interface UiState {
   adminCollapsed: boolean;
   activeViewMode: ViewMode;
   shortcutsModalOpen: boolean;
+  mobileNavOpen: boolean;
   toggleSidebar: () => void;
   setSidebarCollapsed: (collapsed: boolean) => void;
   toggleAdminCollapsed: () => void;
@@ -19,6 +20,8 @@ export interface UiState {
   setViewMode: (mode: ViewMode) => void;
   setShortcutsModalOpen: (open: boolean) => void;
   toggleShortcutsModal: () => void;
+  setMobileNavOpen: (open: boolean) => void;
+  toggleMobileNav: () => void;
 }
 
 export const useUiStore = create<UiState>((set) => ({
@@ -26,6 +29,7 @@ export const useUiStore = create<UiState>((set) => ({
   adminCollapsed: false,
   activeViewMode: "table",
   shortcutsModalOpen: false,
+  mobileNavOpen: false,
 
   toggleSidebar: () =>
     set((state) => ({
@@ -60,5 +64,15 @@ export const useUiStore = create<UiState>((set) => ({
   toggleShortcutsModal: () =>
     set((state) => ({
       shortcutsModalOpen: !state.shortcutsModalOpen,
+    })),
+
+  setMobileNavOpen: (open) =>
+    set({
+      mobileNavOpen: open,
+    }),
+
+  toggleMobileNav: () =>
+    set((state) => ({
+      mobileNavOpen: !state.mobileNavOpen,
     })),
 }));

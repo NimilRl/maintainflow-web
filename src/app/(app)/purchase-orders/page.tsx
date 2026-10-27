@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/dialog";
 import { FormSelect } from "@/components/shared/FormSelect";
 import { ErrorState } from "@/components/states/ErrorState";
-import { EmptyState } from "@/components/states/EmptyState";
+import { PageShell, PageHeader, EmptyState } from "@/components/shared";
 import { useProcurement } from "@/features/procurement/hooks/useProcurement";
 import { useVendors } from "@/features/vendors/hooks/useVendors";
 import { useParts } from "@/features/parts/hooks/useParts";
@@ -367,19 +367,19 @@ function PurchaseOrdersContent() {
   }
 
   return (
-    <div className="space-y-4 max-w-5xl mx-auto">
-      <div className="flex items-start justify-between">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight">Purchase orders</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">Manage procurement from vendors and track deliveries.</p>
-        </div>
-        {canManage && (
-          <Button size="sm" className="gap-1.5" onClick={() => setCreateOpen(true)}>
-            <Plus className="h-4 w-4" />
-            New PO
-          </Button>
-        )}
-      </div>
+    <PageShell>
+      <PageHeader
+        title="Purchase orders"
+        subtitle="Manage procurement from vendors and track deliveries."
+        primaryAction={
+          canManage
+            ? {
+                label: "New PO",
+                onClick: () => setCreateOpen(true),
+              }
+            : undefined
+        }
+      />
 
       {isError ? (
         <ErrorState
@@ -489,13 +489,13 @@ function PurchaseOrdersContent() {
         onSubmit={handleReceive}
         isSubmitting={isReceiving}
       />
-    </div>
+    </PageShell>
   );
 }
 
 export default function PurchaseOrdersPage() {
   return (
-    <Suspense fallback={<div className="space-y-2 max-w-5xl mx-auto"><Skeleton className="h-8 w-48" /><POSkeleton /></div>}>
+    <Suspense fallback={<PageShell className="space-y-2"><Skeleton className="h-8 w-48" /><POSkeleton /></PageShell>}>
       <PurchaseOrdersContent />
     </Suspense>
   );

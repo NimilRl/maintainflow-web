@@ -13,16 +13,24 @@ import { cn } from "@/lib/utils";
 
 export interface ViewSwitcherProps {
   className?: string;
+  value?: ViewMode;
+  onChange?: (mode: ViewMode) => void;
 }
 
-export function ViewSwitcher({ className = "" }: ViewSwitcherProps) {
-  const { activeViewMode, setViewMode } = useUiStore();
+export function ViewSwitcher({ className = "", value, onChange }: ViewSwitcherProps) {
+  const { activeViewMode: storeViewMode, setViewMode: setStoreViewMode } = useUiStore();
+  const activeMode = value || storeViewMode;
 
   const views: { mode: ViewMode; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
     { mode: "table", label: "Table", icon: Table },
     { mode: "calendar", label: "Calendar", icon: Calendar },
     { mode: "workload", label: "Workload", icon: LayoutGrid },
   ];
+
+  const handleSelect = (mode: ViewMode) => {
+    setStoreViewMode(mode);
+    onChange?.(mode);
+  };
 
   return (
     <div className={cn("inline-flex items-center rounded-lg border border-border bg-muted/40 p-1", className)}>
@@ -31,11 +39,11 @@ export function ViewSwitcher({ className = "" }: ViewSwitcherProps) {
           key={mode}
           variant="ghost"
           size="sm"
-          onClick={() => setViewMode(mode)}
+          onClick={() => handleSelect(mode)}
           className={cn(
-            "h-7 px-2.5 text-xs font-medium rounded-md transition-all gap-1.5",
-            activeViewMode === mode
-              ? "bg-card text-foreground shadow-xs"
+            "h-7 px-2.5 text-xs font-medium rounded-md transition-all gap-1.5 cursor-pointer",
+            activeMode === mode
+              ? "bg-card text-foreground shadow-xs font-semibold"
               : "text-muted-foreground hover:text-foreground"
           )}
         >

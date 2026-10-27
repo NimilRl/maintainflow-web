@@ -140,8 +140,8 @@ export const NAV_ITEMS: NavItemConfig[] = [
     icon: MessageSquare,
     href: "/messages",
     section: "work",
-    roles: ["owner", "admin", "manager", "technician", "viewer"],
-    status: "soon",
+    roles: ["owner", "admin", "manager", "technician", "requester", "operator", "viewer"],
+    status: "live",
   },
 
   // ─── Equipment ─────────────────────────────────────────────
@@ -329,7 +329,7 @@ export const NAV_ITEMS: NavItemConfig[] = [
     href: "/settings",
     section: "admin",
     roles: ["owner", "admin", "manager"],
-    status: "soon",
+    status: "live",
   },
 ];
 

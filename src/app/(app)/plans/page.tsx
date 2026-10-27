@@ -12,10 +12,15 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import { Plus, CalendarCheck, FilterX } from "lucide-react";
+import { Plus, CalendarCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { FilterBar, type FilterConfig } from "@/components/shared/FilterBar";
-import { EmptyState } from "@/components/states/EmptyState";
+import {
+  PageShell,
+  PageHeader,
+  Toolbar,
+  EmptyState,
+  type ToolbarFilterConfig,
+} from "@/components/shared";
 import { ErrorState } from "@/components/states/ErrorState";
 import { useAuthStore } from "@/stores/authStore";
 import { useAssets } from "@/features/assets/hooks/useAssets";
@@ -141,7 +146,7 @@ export default function PlannedMaintenancePage() {
     });
   }, [plans, statusFilter, frequencyFilter, searchQuery]);
 
-  const filterConfigs: FilterConfig[] = [
+  const filterConfigs: ToolbarFilterConfig[] = [
     {
       id: "status",
       label: "Status",
@@ -193,7 +198,7 @@ export default function PlannedMaintenancePage() {
     if (editingPlan) {
       await updatePlan(editingPlan.id, data as UpdatePlanInput);
       // Keep selected plan updated in drawer if open
-      setSelectedPlan((prev) => (prev?.id === editingPlan.id ? { ...prev, ...data } as MaintenancePlan : prev));
+      setSelectedPlan((prev: MaintenancePlan | null) => (prev?.id === editingPlan.id ? { ...prev, ...data } as MaintenancePlan : prev));
     } else {
       await createPlan(data as CreatePlanInput);
     }
@@ -201,7 +206,7 @@ export default function PlannedMaintenancePage() {
 
   const handleToggle = async (plan: MaintenancePlan) => {
     await togglePlan(plan.id, plan);
-    setSelectedPlan((prev) => (prev?.id === plan.id ? { ...prev, isActive: !prev.isActive } : prev));
+    setSelectedPlan((prev: MaintenancePlan | null) => (prev?.id === plan.id ? { ...prev, isActive: !prev.isActive } : prev));
   };
 
   const handleConfirmDelete = async () => {
@@ -230,33 +235,24 @@ export default function PlannedMaintenancePage() {
   }
 
   return (
-    <div className="space-y-6">
+    <PageShell>
       {/* Page Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-foreground">
-            Planned maintenance
-          </h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Automate recurring maintenance schedules that generate work orders automatically.
-          </p>
-        </div>
-
-        {canManage && (
-          <Button
-            onClick={handleOpenCreate}
-            size="sm"
-            className="gap-1.5 cursor-pointer font-medium"
-            data-testid="new-plan-button"
-          >
-            <Plus className="size-4" />
-            New plan
-          </Button>
-        )}
-      </div>
+      <PageHeader
+        title="Planned maintenance"
+        subtitle="Automate recurring maintenance schedules that generate work orders automatically."
+        primaryAction={
+          canManage
+            ? {
+                label: "New plan",
+                onClick: handleOpenCreate,
+                testId: "new-plan-button",
+              }
+            : undefined
+        }
+      />
 
       {/* Filter and Search Bar */}
-      <FilterBar
+      <Toolbar
         searchValue={searchQuery}
         onSearchChange={setSearchQuery}
         searchPlaceholder="Search plans, equipment, assignees…"
@@ -285,29 +281,21 @@ export default function PlannedMaintenancePage() {
           icon={CalendarCheck}
           title="No maintenance plans yet"
           description="Create recurring preventive maintenance schedules to automatically generate work orders before equipment breaks down."
-          actionLabel={canManage ? "New maintenance plan" : undefined}
+          actionLabel={canManage ? "New plan" : undefined}
           onAction={canManage ? handleOpenCreate : undefined}
         />
       ) : !isPlansLoading && filteredPlans.length === 0 ? (
-        <div className="flex flex-col items-center justify-center p-12 text-center rounded-lg border border-dashed border-border/80 bg-card">
-          <FilterX className="size-8 text-muted-foreground/60 mb-2" />
-          <h3 className="text-sm font-semibold text-foreground">No matching plans</h3>
-          <p className="text-xs text-muted-foreground mt-1 max-w-sm">
-            No maintenance plans match your current search and filter criteria.
-          </p>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              setSearchQuery("");
-              setStatusFilter("all");
-              setFrequencyFilter("all");
-            }}
-            className="mt-4 text-xs cursor-pointer"
-          >
-            Clear filters
-          </Button>
-        </div>
+        <EmptyState
+          isFiltered
+          title="No results"
+          description="No maintenance plans match your current search and filter criteria."
+          actionLabel="Clear filters"
+          onAction={() => {
+            setSearchQuery("");
+            setStatusFilter("all");
+            setFrequencyFilter("all");
+          }}
+        />
       ) : (
         <MaintenancePlansTable
           plans={filteredPlans}
@@ -357,6 +345,6 @@ export default function PlannedMaintenancePage() {
         onConfirm={handleConfirmDelete}
         isDeleting={isDeleting}
       />
-    </div>
+    </PageShell>
   );
 }

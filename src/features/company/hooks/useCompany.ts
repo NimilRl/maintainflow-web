@@ -7,7 +7,7 @@ import {
   useCompanyControllerUpdateProfile,
   getCompanyControllerGetProfileQueryKey,
 } from "@/lib/api/generated/company/company";
-import type { UpdateCompanyDto } from "@/lib/api/generated/model";
+import type { UpdateCompanyDto, CompanyControllerGetProfile200 } from "@/lib/api/generated/model";
 import { unwrapData } from "@/lib/api/unwrap";
 import { handleApiError } from "@/lib/api/handleApiError";
 
@@ -32,7 +32,7 @@ export function useCompany() {
   };
 
   return {
-    profile: unwrapData(query.data),
+    profile: unwrapData<CompanyControllerGetProfile200 | null>(query.data, null),
     isLoading: query.isLoading,
     isFetching: query.isFetching,
     isError: query.isError,

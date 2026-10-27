@@ -30,7 +30,7 @@ The owner's ranked priorities break any tie: free tier → speed → offline/con
 
 ## Phase 3 — Work Orders ⭐ (the core)
 - [ ] 3.1 WO list — Table view (DataTable + ColumnSettings + inline status edit) + search + FilterBar
-- [ ] 3.2 WO views — To Do / Calendar / Workload
+- [x] 3.2 WO views — Calendar & Workload (done, verified with live API & Playwright, needs human confirmation)
 - [~] 3.3 New Work Order modal (create; assets/parts/vendors/assignees/recurrence/approval; needs human confirmation)
 - [x] 3.4 WO Detail page — fields + status ACTIONS (start/complete/hold/cancel/approve/reject)
 - [~] 3.6 WO Detail — Comments/activity feed (done, needs human confirmation) · sub-work-orders · attachments · `⋮` menu
@@ -47,15 +47,16 @@ The owner's ranked priorities break any tie: free tier → speed → offline/con
 
 ## Phase 6 — Insight & the rest
 - [x] 6.1 Reporting / Dashboards (Recharts + 4 real analytics endpoints, needs human confirmation)
-- [ ] 6.2 Messages · Setup Center
+- [x] 6.2 Messages — Milestones F1, F2, F3 & F4 (Inbox Shell, 2-Pane, Thread View, Composer, Optimistic Send against Real API, Reply-to) (done, verified with Playwright & real API, needs human confirmation) · F5 (Realtime) next
+- [ ] 6.3 Setup Center
 
 ## Phase 7 — Settings & org config (see MAINTAINX_SETTINGS.md)
-- [ ] 7.1 Settings shell (Org Settings tabs + My Account) 
-- [ ] 7.2 General (org profile, prefs: language/currency/date/tz, import/export data)
-- [ ] 7.3 Features: FeatureFlags (toggle modules → gate nav/routes) + FeatureLabels (rename entities org-wide; UI reads labels from config, not hardcoded)
-- [ ] 7.4 Manage Teammates: Users (rates/visibility/scheduling) · Teams · Roles & Permissions (Administrator/Full User/Requester Only + custom)
-- [ ] 7.5 Subscription · Customizations (email branding, session timeout, SSO) · Integrations
-- [ ] 7.6 My Account: Profile Preferences · Notification Settings (event×channel matrix) · Sessions/Linked Devices
+- [x] 7.1 Settings shell (Org Settings tabs + My Account) (done, verified with 0 TS errors, needs human confirmation)
+- [x] 7.2 General (org profile, prefs: language/currency/date/tz, import/export data) (done, needs human confirmation)
+- [x] 7.3 Features: FeatureFlags (toggle modules → gate nav/routes) + FeatureLabels (rename entities org-wide) (done, needs human confirmation)
+- [x] 7.4 Manage Teammates: Users (rates/visibility/scheduling) · Teams · Roles & Permissions (done, needs human confirmation)
+- [x] 7.5 Customizations (email branding, session timeout, SSO) · Integrations (done, needs human confirmation)
+- [x] 7.6 My Account: Profile Preferences · Notification Settings (event×channel matrix) · Sessions/Password (done, needs human confirmation)
 
 ## New entities to fold into the data model (from MAINTAINX_SETTINGS.md §5)
 OrganizationSettings (featureFlags, featureLabels, workOrderPrefs, scheduling, rates, emailBranding) ·

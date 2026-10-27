@@ -27,9 +27,9 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { PageShell, PageHeader, EmptyState } from "@/components/shared";
 import { FormSelect } from "@/components/shared/FormSelect";
 import { ErrorState } from "@/components/states/ErrorState";
-import { EmptyState } from "@/components/states/EmptyState";
 import { useWoTemplates } from "@/features/work-order-templates/hooks/useWoTemplates";
 import { useAuthStore } from "@/stores/authStore";
 import { canManageWorkOrders } from "@/lib/permissions";
@@ -216,43 +216,41 @@ function TemplatesContent() {
   const tplList = templates as WoTemplate[];
 
   return (
-    <div className="space-y-4 max-w-4xl mx-auto">
-      {/* Breadcrumb Hierarchy Navigation */}
-      <Breadcrumb>
-        <BreadcrumbList>
-          <BreadcrumbItem>
-            <BreadcrumbLink
-              href="/work-orders"
-              onClick={(e) => {
-                e.preventDefault();
-                router.push("/work-orders");
-              }}
-            >
-              Work Orders
-            </BreadcrumbLink>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <BreadcrumbPage>Templates</BreadcrumbPage>
-          </BreadcrumbItem>
-        </BreadcrumbList>
-      </Breadcrumb>
-
+    <PageShell>
       {/* Header */}
-      <div className="flex items-start justify-between">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight">Work order templates</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Templates pre-fill new work orders with default fields and checklists.
-          </p>
-        </div>
-        {canManage && (
-          <Button size="sm" className="gap-1.5" onClick={() => setCreateOpen(true)}>
-            <Plus className="h-4 w-4" />
-            New template
-          </Button>
-        )}
-      </div>
+      <PageHeader
+        breadcrumbs={
+          <Breadcrumb>
+            <BreadcrumbList>
+              <BreadcrumbItem>
+                <BreadcrumbLink
+                  href="/work-orders"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    router.push("/work-orders");
+                  }}
+                >
+                  Work Orders
+                </BreadcrumbLink>
+              </BreadcrumbItem>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem>
+                <BreadcrumbPage>Templates</BreadcrumbPage>
+              </BreadcrumbItem>
+            </BreadcrumbList>
+          </Breadcrumb>
+        }
+        title="Work order templates"
+        subtitle="Templates pre-fill new work orders with default fields and checklists."
+        primaryAction={
+          canManage
+            ? {
+                label: "New template",
+                onClick: () => setCreateOpen(true),
+              }
+            : undefined
+        }
+      />
 
       {/* States */}
       {isError ? (
@@ -404,13 +402,20 @@ function TemplatesContent() {
         }}
         isLoading={isDeleting}
       />
-    </div>
+    </PageShell>
   );
 }
 
 export default function WoTemplatesPage() {
   return (
-    <Suspense fallback={<div className="space-y-2 max-w-4xl mx-auto"><Skeleton className="h-8 w-48" /><TemplatesSkeleton /></div>}>
+    <Suspense
+      fallback={
+        <PageShell>
+          <Skeleton className="h-8 w-48" />
+          <TemplatesSkeleton />
+        </PageShell>
+      }
+    >
       <TemplatesContent />
     </Suspense>
   );
