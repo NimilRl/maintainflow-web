@@ -2644,3 +2644,48 @@ NEEDS HUMAN CONFIRMATION. STOP.
 - Assets page: status/criticality client filters still work on the current page only; won't span pages (noted as accepted limitation — same as before, just now explicit).
 
 ▶ RESUME HERE
+
+
+---
+
+## [2026-10-27] Session 46 — POLISH-1: stale banner, exact counts, pickers, server filters, calendar, state audit [agent: Claude Code]
+
+Branch `feat/polish-1` (from main 121ebb3). Not merged, no PR. One commit per job.
+
+### ✅ DONE / ⏭ SKIPPED (per job)
+- **Job 1 DONE** (342ed12): removed the "Phase 7 settings scope note" banner from the People page. Regression test `src/app/__tests__/staleBanners.test.ts`.
+- **Job 2 DONE with one gap** (9842bd9, FIX-CAP-3): counts come from `meta.total`, never from a capped page.
+  - New `src/lib/api/counts.ts` (`readMetaTotal`, `countFromPage`, `formatBadgeCount`) and `src/hooks/useUrlPagination.ts` (URL `page`/`pageSize`, clamped to the API max 100).
+  - a. Notifications bell: second query `GET /notifications?unreadOnly=true&pageSize=1` -> `meta.total` (the endpoint and param exist in the generated client). If the server sends no total, the badge falls back to the page count shown as a lower bound ("20+"). Rule: `notificationRules.ts`.
+  - b. Parts: low-stock badge is a `lowStockOnly=true&pageSize=1` query -> `meta.total`; parts list has server pagination + total.
+  - c. Requests: server pagination + `meta.total`. Status and search have no API params, so they only narrow the current page; the page now says so ("Filters apply to the N requests on this page.").
+  - d. Plans, vendors, locations: same `<Pagination>` as Assets/Users. **Teams NOT paginated**: `GET /teams` has no page/pageSize params and returns a flat array with no `meta`, so the list is already complete and its length is exact.
+  - e. Today: low-stock tile via `pageSize=1` -> `meta.total` (falls back to one 100-row page if no total). Pending-requests tile: `GET /work-requests` has no status filter, so it fetches 100 rows and shows an exact number only when `meta.total` proves every request was fetched, otherwise "N+" (lower bound, not "100+"). **Upcoming-runs tile unchanged**: `/preventive-maintenance/upcoming` takes only `from`/`to`, returns a plain array, so there is no `meta.total` to use.
+- **Job 3 DONE** (248ffb5): escalation rule dialog uses searchable pickers for user and role (`EscalationTargetPicker` on the shared `EntityCombobox`); rule cards show names. Saved targets missing from the list stay as "Unavailable user/role". **Teams not offered**: `CreateEscalationRuleDto` only has `escalateToUserId` and `escalateToRoleId`. The user picker loads one page of 100 users and says "Showing the first N of M users" when there are more.
+- **Job 4 DONE** (905074d): the generated client DOES have `status` and `criticality` on `GET /assets` (the FIX-CAP-2 note saying it did not is out of date). Both filters are now server-side via `?status=&criticality=`; invalid values are dropped (`assetFilters.ts`). No backend request needed.
+- **Job 5 DONE** (9da0e93): read-only month calendar on Work orders (view switcher -> Calendar). ~255 lines plus ~30 in the page. `GET /work-orders` has **no due-date range params**, so the view pages the list (100 per page, max 10 pages, status/priority/search applied server-side), groups by `dueDate` in the site time zone, and shows a warning when the cap is hit. Click opens the work order. Workload view is still the "coming" placeholder.
+- **Job 6 DONE** (9c2a26b): audited Meters, Teams, Roles, Security, Company, Webhooks, Escalations, Purchase orders, Templates, Asset collections. All ten had loading/empty/error/success at page level. Fixed: Webhooks delivery logs showed "No deliveries yet" when the request failed (now a real error state with Retry; `deliveryLogsState.ts`); Meters showed "New meter" (header and empty-state CTA) to users who cannot manage (now gated with `canManageWorkOrders`). Not changed: Company has no "empty" state by design (a form, with "Access restricted" for non-managers).
+- **Job 7 DONE**: this entry.
+
+### 🧩 DECISIONS
+- Honest-count rule: a number is `exact` only when `meta.total` or a provably complete page backs it; otherwise it is shown as a lower bound ("N+"). Never a capped page presented as a total.
+- Hooks that pickers use (`useVendors()`, `useParts()`, `useLocations()`, `useRequests()`) still send NO paging params when called without arguments, so they keep the server defaults. Only pages that pass `page`/`pageSize` get paged results.
+- Locations page: the "parent location" picker in the dialog loads its own `pageSize=100` list so it is not limited to the visible page.
+
+### ⚠️ WATCH OUT / for the backend team
+- Missing params that would make the UI exact: `GET /work-orders` due-date range (`dueDateFrom`/`dueDateTo`) for the calendar; `GET /work-requests` `status` and `search`; `GET /vendors`, `/locations`, `/inventory/parts`, `/preventive-maintenance` `search`; `GET /teams` `page`/`pageSize`; a dedicated unread-count endpoint for notifications (today: `unreadOnly=true&pageSize=1`).
+- Generated types for `GET /work-requests` and `/teams` declare a plain array with no `meta`; whether the live server sends `meta.total` there is NOT verified (code handles both).
+- Pickers that call `useParts()`, `useVendors()` (e.g. purchase order dialog) are still limited to the server default page size; the parts Transfer dialog now only sees the current page of parts. Not fixed in this branch.
+- Client-side search on vendors, locations, parts, plans, requests only searches the current page (no API search param on those endpoints).
+
+### 🧪 STATE (evidence)
+- Final gates on this branch: `pnpm tsc --noEmit` exit 0; `pnpm lint` 0 errors (7 pre-existing React Compiler warnings); `pnpm vitest run` 32 files / 200 tests passed; `pnpm build` exit 0.
+- No API calls were made and no browser was used: nothing here has been seen rendering or checked against the live server.
+
+### ⚠️ CANNOT VERIFY (needs human)
+- Visuals/behaviour in a browser: bell badge, calendar grid (light + dark), pagination footers, escalation pickers, request/asset filters, Meters button hiding.
+- That the live server returns `meta.total` for `/notifications?unreadOnly=true&pageSize=1`, `/inventory/parts?lowStockOnly=true&pageSize=1`, `/work-requests`, `/vendors`, `/locations`, `/preventive-maintenance`, and accepts `status`/`criticality` on `/assets`.
+- Calendar performance with many hundreds of work orders (up to 10 sequential requests).
+
+▶ RESUME HERE
+Next: owner browser check of the items above (NEEDS HUMAN CONFIRMATION), then merge decision for `feat/polish-1`.
