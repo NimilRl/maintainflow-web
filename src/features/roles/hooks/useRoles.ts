@@ -9,15 +9,9 @@ import {
   useRolesControllerDeleteRole,
   getRolesControllerGetRolesQueryKey,
 } from "@/lib/api/generated/roles/roles";
-import type { CreateRoleDto, UpdateRoleDto, RoleResponseDto } from "@/lib/api/generated/model";
+import type { CreateRoleDto, UpdateRoleDto } from "@/lib/api/generated/model";
 import { handleApiError } from "@/lib/api/handleApiError";
-
-function extractRoles(raw: unknown): RoleResponseDto[] {
-  if (!raw) return [];
-  const r = raw as { data?: RoleResponseDto[]; status?: number };
-  if (r.status === 200 && Array.isArray(r.data)) return r.data;
-  return [];
-}
+import { extractRoles } from "../rolesRules";
 
 export function useRoles() {
   const queryClient = useQueryClient();

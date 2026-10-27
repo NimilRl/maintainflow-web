@@ -18,6 +18,7 @@ export interface RoleLike {
   id: string;
   name: string;
   description?: string;
+  isSystemRole?: boolean;
 }
 
 const shortId = (id: string) => id.slice(0, 8);
@@ -53,7 +54,11 @@ export function buildRoleOptions(
   roles: readonly RoleLike[],
   selectedId?: string | null
 ): EntityOption[] {
-  const options = roles.map((r) => ({ id: r.id, name: r.name }));
+  const options = roles.map((r) => ({
+    id: r.id,
+    name: r.name,
+    subtitle: r.isSystemRole === undefined ? undefined : r.isSystemRole ? "System" : "Custom",
+  }));
   return withSelectedFallback(options, selectedId, "Unavailable role");
 }
 
