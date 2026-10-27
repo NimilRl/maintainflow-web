@@ -24,6 +24,7 @@ import type {
   CreateVendorContactDto,
 } from "@/lib/api/generated/model";
 import { unwrapArray } from "@/lib/api/unwrap";
+import { countFromPage } from "@/lib/api/counts";
 import type { Vendor } from "../types";
 
 export function useVendorContacts(vendorId: string) {
@@ -78,16 +79,24 @@ export function useVendorContacts(vendorId: string) {
   };
 }
 
-export function useVendors() {
+export function useVendors(params?: { page?: number; pageSize?: number }) {
   const queryClient = useQueryClient();
+  const page = params?.page ?? 1;
+  const pageSize = params?.pageSize ?? 25;
 
-  const query = useVendorsControllerFindAll();
+  // Callers that pass no params (pickers) keep the server defaults.
+  const query = useVendorsControllerFindAll(
+    params ? { page: String(page), pageSize: String(pageSize) } : undefined,
+    { query: { placeholderData: (previousData) => previousData } }
+  );
 
   const createMutation = useVendorsControllerCreate();
   const updateMutation = useVendorsControllerUpdate();
 
   // Normalize response using centralized unwrapArray helper
   const vendors = unwrapArray<Vendor>(query.data);
+  // Exact total from meta.total (FIX-CAP-3); never the length of a capped page.
+  const count = countFromPage(query.data, vendors.length, page, pageSize);
 
   const createVendor = async (input: CreateVendorDto) => {
     try {
@@ -123,6 +132,8 @@ export function useVendors() {
 
   return {
     vendors,
+    total: count.value,
+    totalIsLowerBound: count.kind === "atLeast",
     isLoading: query.isLoading,
     isFetching: query.isFetching,
     isError: query.isError,

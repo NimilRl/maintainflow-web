@@ -5,6 +5,7 @@
  * No React and no browser time zone: every boundary is computed in the ACTIVE SITE zone.
  */
 import { getZoneDateStr, toInstant } from "@/features/maintenance-plans/tzHelpers";
+import { readMetaTotal } from "@/lib/api/counts";
 import type { WorkOrderStatus } from "@/features/work-orders/types";
 import { TODAY_CAP, type SiteDayBounds, type TodayCount, type TodayWorkOrder } from "./types";
 
@@ -70,6 +71,23 @@ export function honestCount(value: number, complete: boolean): TodayCount {
 /** For endpoints that return a bare array without a total: TODAY_CAP or more rows means "100+". */
 export function arrayCount(rows: number, matching: number = rows): TodayCount {
   return honestCount(matching, rows < TODAY_CAP);
+}
+
+/**
+ * Tile count from a list response (FIX-CAP-3).
+ *  - No client-side filter (`matching` omitted): `meta.total` is the exact answer, even for a pageSize=1
+ *    request. Without `meta.total`, fall back to the array rule ("100+" at TODAY_CAP rows).
+ *  - Client-side filter (`matching` rows of `rows` fetched, e.g. status === "pending"): exact only when
+ *    every row is in hand (meta.total <= rows). Otherwise the filtered count is a LOWER BOUND, shown as
+ *    "N+" (never "100+" for a handful of matches).
+ */
+export function countFromResponse(response: unknown, rows: number, matching?: number): TodayCount {
+  const total = readMetaTotal(response);
+  if (matching === undefined) {
+    return total !== null ? { kind: "exact", value: total } : arrayCount(rows);
+  }
+  const complete = total !== null ? total <= rows : rows < TODAY_CAP;
+  return complete ? { kind: "exact", value: matching } : { kind: "capped", cap: matching };
 }
 
 /** Display text for a count: "12" or "100+". */

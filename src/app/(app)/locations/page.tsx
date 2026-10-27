@@ -13,13 +13,17 @@ import { FilterBar } from "@/components/shared/FilterBar";
 import { LocationsTable } from "@/features/locations/components/LocationsTable";
 import { LocationDialog } from "@/features/locations/components/LocationDialog";
 import { useLocations } from "@/features/locations/hooks/useLocations";
+import { Pagination } from "@/components/shared/Pagination";
+import { useUrlPagination, useStepBackFromEmptyPage } from "@/hooks/useUrlPagination";
 import { EmptyState } from "@/components/states/EmptyState";
 import { ErrorState } from "@/components/states/ErrorState";
 import type { Location, LocationFormValues } from "@/features/locations/types";
 
 export default function LocationsPage() {
+  const { page, pageSize, setPage, setPageSize } = useUrlPagination();
   const {
     locations,
+    total,
     isLoading,
     isError,
     error,
@@ -28,7 +32,10 @@ export default function LocationsPage() {
     isCreating,
     updateLocation,
     isUpdating,
-  } = useLocations();
+  } = useLocations({ page, pageSize });
+  useStepBackFromEmptyPage(page, locations.length, isLoading, setPage);
+  // Parent picker needs every location, not just this page (API max page size is 100).
+  const { locations: allLocations } = useLocations({ page: 1, pageSize: 100 });
 
   // Search filter state
   const [searchQuery, setSearchQuery] = useState("");
@@ -125,7 +132,7 @@ export default function LocationsPage() {
           }
           onRetry={() => refetch()}
         />
-      ) : !isLoading && locations.length === 0 ? (
+      ) : !isLoading && locations.length === 0 && page === 1 ? (
         // Completely Empty State (no locations in facility)
         <EmptyState
           icon={MapPin}
@@ -152,12 +159,22 @@ export default function LocationsPage() {
         />
       )}
 
+      {total > 0 && (
+        <Pagination
+          total={total}
+          page={page}
+          pageSize={pageSize}
+          onPageChange={setPage}
+          onPageSizeChange={setPageSize}
+        />
+      )}
+
       {/* Create / Edit Modal Dialog */}
       <LocationDialog
         open={dialogOpen}
         onOpenChange={setDialogOpen}
         location={editingLocation}
-        existingLocations={locations}
+        existingLocations={allLocations}
         onSubmit={handleFormSubmit}
         isSubmitting={isCreating || isUpdating}
       />

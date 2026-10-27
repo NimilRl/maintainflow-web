@@ -15,6 +15,8 @@ import { FilterBar, FilterConfig } from "@/components/shared/FilterBar";
 import { EmptyState } from "@/components/states/EmptyState";
 import { ErrorState } from "@/components/states/ErrorState";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Pagination } from "@/components/shared/Pagination";
+import { useUrlPagination, useStepBackFromEmptyPage } from "@/hooks/useUrlPagination";
 import { useAuthStore } from "@/stores/authStore";
 import {
   RequestsTable,
@@ -39,6 +41,7 @@ function RequestsContent() {
   const status = searchParams.get("status") || "all";
 
   const [searchInput, setSearchInput] = useState(urlSearch);
+  const { page, pageSize, setPage, setPageSize } = useUrlPagination();
 
   // Helper to push state changes to URL search params
   const updateQueryParams = (updates: Record<string, string | null | undefined>) => {
@@ -60,6 +63,7 @@ function RequestsContent() {
   // ─── Query Real Live Backend ───────────────────────────────
   const {
     requests,
+    total,
     isLoading,
     isError,
     error,
@@ -68,7 +72,8 @@ function RequestsContent() {
     isCreating,
     approveRequest,
     declineRequest,
-  } = useRequests();
+  } = useRequests({ page, pageSize });
+  useStepBackFromEmptyPage(page, requests.length, isLoading, setPage);
 
   // Filter requests locally by search and status
   const filteredRequests = useMemo(() => {
@@ -137,7 +142,7 @@ function RequestsContent() {
         { label: "Declined", value: "declined" },
         { label: "Cancelled", value: "cancelled" },
       ],
-      onChange: (val) => updateQueryParams({ status: val }),
+      onChange: (val) => updateQueryParams({ status: val, page: null }),
     },
   ];
 
@@ -189,7 +194,7 @@ function RequestsContent() {
         searchValue={searchInput}
         onSearchChange={(val) => {
           setSearchInput(val);
-          updateQueryParams({ search: val.trim() || null });
+          updateQueryParams({ search: val.trim() || null, page: null });
         }}
         searchPlaceholder="Search requests by title, description, or requester..."
         filters={filters}
@@ -242,7 +247,7 @@ function RequestsContent() {
           onRetry={() => refetch()}
         />
       ) : !isLoading && filteredRequests.length === 0 ? (
-        hasActiveFilters ? (
+        hasActiveFilters || page > 1 ? (
           <EmptyState
             icon={FilterX}
             title="No matching work requests"
@@ -260,14 +265,31 @@ function RequestsContent() {
           />
         )
       ) : (
-        <RequestsTable
-          requests={filteredRequests}
-          isLoading={isLoading}
-          onApprove={handleApprove}
-          onDecline={(req) => setDeclineTarget(req)}
-          isProcessingId={processingId}
-          canManage={canManage}
-        />
+        <>
+          <RequestsTable
+            requests={filteredRequests}
+            isLoading={isLoading}
+            onApprove={handleApprove}
+            onDecline={(req) => setDeclineTarget(req)}
+            isProcessingId={processingId}
+            canManage={canManage}
+          />
+          {/* The API has no status/search params for requests, so filters only narrow this page. */}
+          {hasActiveFilters && (
+            <p className="text-xs text-muted-foreground">
+              Filters apply to the {requests.length} requests on this page.
+            </p>
+          )}
+          {total > 0 && (
+            <Pagination
+              total={total}
+              page={page}
+              pageSize={pageSize}
+              onPageChange={setPage}
+              onPageSizeChange={setPageSize}
+            />
+          )}
+        </>
       )}
 
       {/* Create Dialog */}

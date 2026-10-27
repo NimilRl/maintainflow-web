@@ -41,6 +41,8 @@ import {
   type UpdatePlanInput,
 } from "@/features/maintenance-plans";
 import { formatScheduleSummary } from "@/features/maintenance-plans/scheduleSummary";
+import { Pagination } from "@/components/shared/Pagination";
+import { useUrlPagination, useStepBackFromEmptyPage } from "@/hooks/useUrlPagination";
 import type { EntityOption } from "@/components/shared/EntityCombobox";
 
 function PlannedMaintenanceContent() {
@@ -71,8 +73,11 @@ function PlannedMaintenanceContent() {
     router.push(queryString ? `${pathname}?${queryString}` : pathname, { scroll: false });
   };
 
+  const { page, pageSize, setPage, setPageSize } = useUrlPagination();
+
   const {
     plans,
+    total,
     isLoading: isPlansLoading,
     isError,
     error,
@@ -85,7 +90,8 @@ function PlannedMaintenanceContent() {
     isUpdating,
     isToggling,
     isDeleting,
-  } = useMaintenancePlans();
+  } = useMaintenancePlans({ page: String(page), pageSize: String(pageSize) });
+  useStepBackFromEmptyPage(page, plans.length, isPlansLoading, setPage);
 
   const { skipNext, isSkipping: isSkipNextPending } = useSkipNextPlan();
   const { runNow, isRunning: isRunNowPending } = useRunPlanNow();
@@ -370,7 +376,7 @@ function PlannedMaintenanceContent() {
               }
               onRetry={refetch}
             />
-          ) : !isPlansLoading && plans.length === 0 ? (
+          ) : !isPlansLoading && plans.length === 0 && page === 1 ? (
             <EmptyState
               icon={CalendarCheck}
               title="No maintenance plans yet"
@@ -409,6 +415,16 @@ function PlannedMaintenanceContent() {
               onSkipNext={handleOpenSkipNext}
               onRowClick={handleRowClick}
               canManage={canManage}
+            />
+          )}
+
+          {total > 0 && (
+            <Pagination
+              total={total}
+              page={page}
+              pageSize={pageSize}
+              onPageChange={setPage}
+              onPageSizeChange={setPageSize}
             />
           )}
         </>

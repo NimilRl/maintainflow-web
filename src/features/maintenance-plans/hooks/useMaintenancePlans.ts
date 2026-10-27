@@ -29,6 +29,7 @@ import type {
   UpdatePmDtoPriority,
 } from "@/lib/api/generated/model";
 import { unwrapArray } from "@/lib/api/unwrap";
+import { countFromPage } from "@/lib/api/counts";
 import { formatDate } from "@/lib/utils/formatters";
 import type {
   MaintenancePlan,
@@ -43,6 +44,13 @@ export function useMaintenancePlans(params?: { siteId?: string; page?: string; p
   const upcomingQuery = usePreventiveMaintenanceControllerUpcoming();
 
   const plans = unwrapArray<MaintenancePlan>(query.data);
+  // Exact total from meta.total (FIX-CAP-3); never the length of a capped page.
+  const planCount = countFromPage(
+    query.data,
+    plans.length,
+    Number(params?.page ?? 1),
+    Number(params?.pageSize ?? 25)
+  );
   const upcomingPlans = unwrapArray<MaintenancePlan>(upcomingQuery.data);
 
   const createMutation = usePreventiveMaintenanceControllerCreate();
@@ -214,6 +222,8 @@ export function useMaintenancePlans(params?: { siteId?: string; page?: string; p
 
   return {
     plans,
+    total: planCount.value,
+    totalIsLowerBound: planCount.kind === "atLeast",
     upcomingPlans,
     isLoading: query.isLoading,
     isFetching: query.isFetching,

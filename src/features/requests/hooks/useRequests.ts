@@ -19,22 +19,31 @@ import {
 } from "@/lib/api/generated/work-requests/work-requests";
 import { getWorkOrdersControllerFindAllQueryKey } from "@/lib/api/generated/work-orders/work-orders";
 import { unwrapArray, unwrapData } from "@/lib/api/unwrap";
+import { countFromPage } from "@/lib/api/counts";
 import type {
   WorkRequest,
   CreateWorkRequestInput,
   ReviewWorkRequestInput,
 } from "../types";
 
-export function useRequests() {
+export function useRequests(params?: { page?: number; pageSize?: number }) {
   const queryClient = useQueryClient();
   const requestsListKey = getWorkRequestsControllerFindAllQueryKey();
   const workOrdersListKey = getWorkOrdersControllerFindAllQueryKey();
 
   // ─── Query: List all requests ─────────────────────────────
-  const query = useWorkRequestsControllerFindAll();
+  // Callers that pass no params keep the server defaults.
+  const page = params?.page ?? 1;
+  const pageSize = params?.pageSize ?? 25;
+  const query = useWorkRequestsControllerFindAll(
+    params ? { page, pageSize } : undefined,
+    { query: { placeholderData: (previousData) => previousData } }
+  );
 
   // Defensively unwrap envelope ({ data: [...] } vs raw array)
   const requests = unwrapArray<WorkRequest>(query.data);
+  // Exact total from meta.total (FIX-CAP-3); never the length of a capped page.
+  const count = countFromPage(query.data, requests.length, page, pageSize);
 
   // ─── Mutation: Create request ─────────────────────────────
   const createMutation = useWorkRequestsControllerCreate({
@@ -134,6 +143,8 @@ export function useRequests() {
 
   return {
     requests,
+    total: count.value,
+    totalIsLowerBound: count.kind === "atLeast",
     isLoading: query.isLoading,
     isError: query.isError,
     error: query.error as unknown,

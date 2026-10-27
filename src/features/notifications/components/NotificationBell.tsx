@@ -18,6 +18,7 @@ export function NotificationBell() {
   const {
     notifications,
     unreadCount,
+    unreadBadge,
     isLoading,
     markRead,
   } = useNotifications({ pageSize: 20 });
@@ -26,16 +27,16 @@ export function NotificationBell() {
     <DropdownMenu>
       <DropdownMenuTrigger
         className="relative inline-flex h-8 w-8 items-center justify-center rounded-md hover:bg-muted/70 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ""}`}
+        aria-label={`Notifications${unreadCount > 0 ? ` (${unreadBadge} unread)` : ""}`}
       >
         <Bell className="h-4 w-4" />
 
         {unreadCount > 0 && (
           <span
-            className="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-danger text-[10px] font-bold text-white leading-none"
+            className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[10px] font-bold text-white leading-none tabular-nums"
             aria-hidden="true"
           >
-            {unreadCount > 9 ? "9+" : unreadCount}
+            {unreadBadge}
           </span>
         )}
       </DropdownMenuTrigger>
@@ -52,7 +53,7 @@ export function NotificationBell() {
 
           {unreadCount > 0 && (
             <span className="text-xs text-muted-foreground">
-              {unreadCount} unread
+              {unreadBadge} unread
             </span>
           )}
         </div>

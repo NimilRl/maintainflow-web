@@ -16,18 +16,26 @@ import {
 } from "@/lib/api/generated/inventory/inventory";
 import type { CreatePartDto, UpdatePartDto } from "@/lib/api/generated/model";
 import { unwrapArray } from "@/lib/api/unwrap";
+import { countFromPage } from "@/lib/api/counts";
 import type { Part, PartFormValues } from "../types";
 
 export interface UsePartsOptions {
   lowStockOnly?: boolean;
+  page?: number;
+  pageSize?: number;
 }
 
 export function useParts(options: UsePartsOptions = {}) {
-  const { lowStockOnly = false } = options;
+  const { lowStockOnly = false, page = 1, pageSize = 25 } = options;
+  const isPaged = options.page !== undefined || options.pageSize !== undefined;
   const queryClient = useQueryClient();
 
   const query = useInventoryControllerFindAllParts(
-    lowStockOnly ? { lowStockOnly: "true" } : undefined,
+    {
+      ...(lowStockOnly ? { lowStockOnly: "true" } : {}),
+      // Callers that pass no paging (pickers) keep the server defaults.
+      ...(isPaged ? { page: String(page), pageSize: String(pageSize) } : {}),
+    },
     {
       query: {
         placeholderData: (previousData) => previousData,
@@ -35,11 +43,24 @@ export function useParts(options: UsePartsOptions = {}) {
     }
   );
 
+  // Exact low-stock count for the badge (FIX-CAP-3): one row requested, the number is meta.total.
+  const lowStockQuery = useInventoryControllerFindAllParts(
+    { lowStockOnly: "true", page: "1", pageSize: "1" },
+    { query: { placeholderData: (previousData) => previousData } }
+  );
+
   const createMutation = useInventoryControllerCreatePart();
   const updateMutation = useInventoryControllerUpdatePart();
 
   // Normalize response using centralized unwrapArray helper
   const parts = unwrapArray<Part>(query.data);
+  const count = countFromPage(query.data, parts.length, page, pageSize);
+  const lowStock = countFromPage(
+    lowStockQuery.data,
+    unwrapArray<Part>(lowStockQuery.data).length,
+    1,
+    1
+  );
 
   const createPart = async (values: PartFormValues) => {
     try {
@@ -101,6 +122,12 @@ export function useParts(options: UsePartsOptions = {}) {
 
   return {
     parts,
+    /** Total parts matching the current filter (meta.total). */
+    total: count.value,
+    totalIsLowerBound: count.kind === "atLeast",
+    /** Parts below their minimum, whatever the current filter (meta.total of a pageSize=1 query). */
+    lowStockTotal: lowStock.value,
+    lowStockIsLowerBound: lowStock.kind === "atLeast",
     isLoading: query.isLoading,
     isFetching: query.isFetching,
     isError: query.isError,

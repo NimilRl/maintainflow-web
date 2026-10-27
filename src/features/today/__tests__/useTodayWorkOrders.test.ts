@@ -171,3 +171,37 @@ describe("FIX-TODAY-1: Today page counts with total > pageSize", () => {
     });
   });
 });
+
+// ─── FIX-CAP-3e: low-stock / pending-request tiles use meta.total, never a capped page ───
+import { countFromResponse } from "../todayRules";
+
+describe("countFromResponse", () => {
+  it("low-stock probe (pageSize=1): meta.total is the exact tile value", () => {
+    expect(countFromResponse({ data: [{ id: "p1" }], meta: { total: 137 } }, 1)).toEqual({ kind: "exact", value: 137 });
+  });
+
+  it("exact zero when the server reports zero", () => {
+    expect(countFromResponse({ data: [], meta: { total: 0 } }, 0)).toEqual({ kind: "exact", value: 0 });
+  });
+
+  it("no meta, short array: exact array length", () => {
+    expect(countFromResponse([{}, {}, {}], 3)).toEqual({ kind: "exact", value: 3 });
+  });
+
+  it("no meta, 100 rows: capped at 100+", () => {
+    expect(countFromResponse([], 100)).toEqual({ kind: "capped", cap: 100 });
+  });
+
+  it("pending requests: exact when meta.total shows the whole list was fetched", () => {
+    expect(countFromResponse({ data: [], meta: { total: 40 } }, 40, 7)).toEqual({ kind: "exact", value: 7 });
+  });
+
+  it("pending requests: lower bound (N+) when more requests exist than were fetched", () => {
+    // 100 fetched of 250 total, 7 pending in the fetched page -> "7+", not "100+" and not "7"
+    expect(countFromResponse({ data: [], meta: { total: 250 } }, 100, 7)).toEqual({ kind: "capped", cap: 7 });
+  });
+
+  it("pending requests without meta: a full page is a lower bound", () => {
+    expect(countFromResponse([], 100, 4)).toEqual({ kind: "capped", cap: 4 });
+  });
+});

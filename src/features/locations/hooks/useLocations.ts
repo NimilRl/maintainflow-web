@@ -21,17 +21,24 @@ import type {
 } from "@/lib/api/generated/model";
 import { useSiteStore } from "@/stores/siteStore";
 import { unwrapArray } from "@/lib/api/unwrap";
+import { countFromPage } from "@/lib/api/counts";
 import type { Location } from "../types";
 
-export function useLocations() {
+/** Omit params for the default (unpaged) list used by pickers; pass page/pageSize for server-side paging. */
+export function useLocations(params?: { page?: number; pageSize?: number }) {
   const queryClient = useQueryClient();
+  const page = params?.page ?? 1;
+  const pageSize = params?.pageSize ?? 25;
   const { activeSiteId, sites } = useSiteStore();
 
   // Resolve active siteId if available
   const siteId = activeSiteId || (sites.length > 0 ? sites[0].id : undefined);
 
+  const pagingParams = params
+    ? { page: String(page), pageSize: String(pageSize) }
+    : {};
   const query = useLocationsControllerFindAll(
-    siteId ? { siteId } : undefined,
+    siteId ? { siteId, ...pagingParams } : params ? pagingParams : undefined,
     {
       query: {
         placeholderData: (previousData) => previousData,
@@ -44,6 +51,8 @@ export function useLocations() {
 
   // Normalize response using centralized unwrapArray helper
   const locations = unwrapArray<Location>(query.data);
+  // Exact total from meta.total (FIX-CAP-3); never the length of a capped page.
+  const count = countFromPage(query.data, locations.length, page, pageSize);
 
   const createLocation = async (
     input: Omit<CreateLocationDto, "siteId"> & { siteId?: string }
@@ -93,6 +102,8 @@ export function useLocations() {
 
   return {
     locations,
+    total: count.value,
+    totalIsLowerBound: count.kind === "atLeast",
     siteId,
     isLoading: query.isLoading,
     isFetching: query.isFetching,

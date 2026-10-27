@@ -10,6 +10,8 @@ import React, { useState, useMemo } from "react";
 import { Plus, Building2, FilterX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FilterBar } from "@/components/shared/FilterBar";
+import { Pagination } from "@/components/shared/Pagination";
+import { useUrlPagination, useStepBackFromEmptyPage } from "@/hooks/useUrlPagination";
 import { VendorsTable } from "@/features/vendors/components/VendorsTable";
 import { VendorDialog } from "@/features/vendors/components/VendorDialog";
 import { useVendors } from "@/features/vendors/hooks/useVendors";
@@ -18,8 +20,10 @@ import { ErrorState } from "@/components/states/ErrorState";
 import type { Vendor, VendorFormValues } from "@/features/vendors/types";
 
 export default function VendorsPage() {
+  const { page, pageSize, setPage, setPageSize } = useUrlPagination();
   const {
     vendors,
+    total,
     isLoading,
     isError,
     error,
@@ -28,7 +32,8 @@ export default function VendorsPage() {
     isCreating,
     updateVendor,
     isUpdating,
-  } = useVendors();
+  } = useVendors({ page, pageSize });
+  useStepBackFromEmptyPage(page, vendors.length, isLoading, setPage);
 
   // Search filter state
   const [searchQuery, setSearchQuery] = useState("");
@@ -122,7 +127,7 @@ export default function VendorsPage() {
           }
           onRetry={() => refetch()}
         />
-      ) : !isLoading && vendors.length === 0 ? (
+      ) : !isLoading && vendors.length === 0 && page === 1 ? (
         // Completely Empty State
         <EmptyState
           icon={Building2}
@@ -146,6 +151,16 @@ export default function VendorsPage() {
           vendors={filteredVendors}
           isLoading={isLoading}
           onEdit={handleOpenEdit}
+        />
+      )}
+
+      {total > 0 && (
+        <Pagination
+          total={total}
+          page={page}
+          pageSize={pageSize}
+          onPageChange={setPage}
+          onPageSizeChange={setPageSize}
         />
       )}
 

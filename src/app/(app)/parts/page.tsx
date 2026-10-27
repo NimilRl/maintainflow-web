@@ -12,13 +12,14 @@ import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FilterBar } from "@/components/shared/FilterBar";
+import { Pagination } from "@/components/shared/Pagination";
+import { useUrlPagination, useStepBackFromEmptyPage } from "@/hooks/useUrlPagination";
 import { PartsTable } from "@/features/parts/components/PartsTable";
 import { PartDialog } from "@/features/parts/components/PartDialog";
 import { TransferDialog } from "@/features/inventory/components/TransferDialog";
 import { useParts } from "@/features/parts/hooks/useParts";
 import { useInventory } from "@/features/inventory/hooks/useInventory";
 import { useLocations } from "@/features/locations/hooks/useLocations";
-import { isLowStock } from "@/features/parts/types";
 import { EmptyState } from "@/components/states/EmptyState";
 import { ErrorState } from "@/components/states/ErrorState";
 import { cn } from "@/lib/utils";
@@ -26,6 +27,8 @@ import type { Part, PartFormValues } from "@/features/parts/types";
 import type { TransferInventoryDto } from "@/lib/api/generated/model";
 
 export default function PartsPage() {
+  const { page, pageSize, setPage, setPageSize } = useUrlPagination();
+
   // Low stock query filter state
   const [lowStockOnly, setLowStockOnly] = useState(false);
 
@@ -47,6 +50,9 @@ export default function PartsPage() {
   // Live query from backend
   const {
     parts,
+    total,
+    lowStockTotal,
+    lowStockIsLowerBound,
     isLoading,
     isError,
     error,
@@ -55,12 +61,11 @@ export default function PartsPage() {
     isCreating,
     updatePart,
     isUpdating,
-  } = useParts({ lowStockOnly });
+  } = useParts({ lowStockOnly, page, pageSize });
+  useStepBackFromEmptyPage(page, parts.length, isLoading, setPage);
 
-  // Count low stock items from current list
-  const lowStockCount = useMemo(() => {
-    return parts.filter(isLowStock).length;
-  }, [parts]);
+  // Exact server count (meta.total), not a count of the rows on this page
+  const lowStockCount = lowStockTotal;
 
   // Client-side text search over the queried parts
   const filteredParts = useMemo(() => {
@@ -103,6 +108,7 @@ export default function PartsPage() {
   const handleResetFilters = () => {
     setSearchQuery("");
     setLowStockOnly(false);
+    setPage(1);
   };
 
   return (
@@ -177,7 +183,10 @@ export default function PartsPage() {
           type="button"
           variant="outline"
           size="sm"
-          onClick={() => setLowStockOnly((prev) => !prev)}
+          onClick={() => {
+            setLowStockOnly((prev) => !prev);
+            setPage(1);
+          }}
           className={cn(
             "h-8 gap-1.5 text-xs font-medium cursor-pointer shrink-0 transition-colors border select-none",
             lowStockOnly
@@ -197,7 +206,7 @@ export default function PartsPage() {
                   : "bg-muted text-muted-foreground"
               )}
             >
-              {lowStockCount}
+              {lowStockIsLowerBound ? `${lowStockCount}+` : lowStockCount}
             </span>
           )}
         </Button>
@@ -214,7 +223,7 @@ export default function PartsPage() {
           }
           onRetry={() => refetch()}
         />
-      ) : !isLoading && parts.length === 0 ? (
+      ) : !isLoading && parts.length === 0 && page === 1 ? (
         lowStockOnly ? (
           // Filtered by Low Stock Only returned 0 items
           <EmptyState
@@ -222,7 +231,10 @@ export default function PartsPage() {
             title="All parts well stocked"
             description="No parts currently fall below their configured minimum quantity threshold."
             actionLabel="Show all parts"
-            onAction={() => setLowStockOnly(false)}
+            onAction={() => {
+              setLowStockOnly(false);
+              setPage(1);
+            }}
           />
         ) : (
           // Completely Empty State (no parts in facility)
@@ -245,11 +257,22 @@ export default function PartsPage() {
         />
       ) : (
         // Table View with Skeleton Loading support
-        <PartsTable
-          parts={filteredParts}
-          isLoading={isLoading}
-          onEdit={handleOpenEdit}
-        />
+        <>
+          <PartsTable
+            parts={filteredParts}
+            isLoading={isLoading}
+            onEdit={handleOpenEdit}
+          />
+          {total > 0 && (
+            <Pagination
+              total={total}
+              page={page}
+              pageSize={pageSize}
+              onPageChange={setPage}
+              onPageSizeChange={setPageSize}
+            />
+          )}
+        </>
       ))}
 
       {/* Create / Edit Dialog */}
