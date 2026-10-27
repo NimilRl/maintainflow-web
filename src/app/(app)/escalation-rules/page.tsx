@@ -6,6 +6,8 @@ import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useUsers } from "@/features/users/hooks/useUsers";
+import { useRoles } from "@/features/roles/hooks/useRoles";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -37,7 +39,14 @@ import {
   type RuleFormValues,
   type EscalationRulesControllerFindAll200Item,
   type EscalationConditionDtoValue,
+  EscalationTargetPicker,
+  buildUserOptions,
+  buildRoleOptions,
+  targetLabel,
 } from "@/features/escalation-rules";
+
+/** The picker loads one page of users (API max); more than that is flagged, never silently cut. */
+const TARGET_PAGE_SIZE = 100;
 
 /* ─── Condition row in form ───────────────────────────────── */
 
@@ -173,6 +182,14 @@ function RuleDialog({ open, onOpenChange, rule, onSubmit, isSubmitting }: RuleDi
   const { fields, append, remove } = useFieldArray({ control, name: "conditions" });
   const appliesToVal = watch("appliesTo");
 
+  // Who can be notified: users and roles (the API has no team target for escalation rules).
+  const usersQuery = useUsers({ pageSize: TARGET_PAGE_SIZE });
+  const rolesQuery = useRoles();
+  const userId = watch("escalateToUserId") ?? "";
+  const roleId = watch("escalateToRoleId") ?? "";
+  const userOptions = buildUserOptions(usersQuery.users, userId);
+  const roleOptions = buildRoleOptions(rolesQuery.roles, roleId);
+
   async function handleSave(values: RuleFormValues) {
     await onSubmit(values);
     reset();
@@ -245,26 +262,41 @@ function RuleDialog({ open, onOpenChange, rule, onSubmit, isSubmitting }: RuleDi
           {/* Notify */}
           <div className="space-y-3">
             <label className="text-xs font-medium">Notify <span className="text-danger">*</span></label>
-            <p className="text-[10px] text-muted-foreground">At least one of User ID or Role ID required.</p>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <label className="text-[10px] text-muted-foreground">User ID</label>
-                <Input
-                  {...register("escalateToUserId")}
-                  placeholder="uuid…"
-                  className="h-8 text-xs font-mono"
-                  disabled={isSubmitting}
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="text-[10px] text-muted-foreground">Role ID</label>
-                <Input
-                  {...register("escalateToRoleId")}
-                  placeholder="uuid…"
-                  className="h-8 text-xs font-mono"
-                  disabled={isSubmitting}
-                />
-              </div>
+            <p className="text-[10px] text-muted-foreground">Choose a user, a role, or both.</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <EscalationTargetPicker
+                id="escalate-to-user"
+                label="User"
+                placeholder="Select a user"
+                searchPlaceholder="Search users…"
+                emptyText="No users found."
+                options={userOptions}
+                value={userId}
+                onChange={(v) => setValue("escalateToUserId", v, { shouldValidate: true, shouldDirty: true })}
+                isLoading={usersQuery.isLoading}
+                isError={usersQuery.isError}
+                onRetry={() => usersQuery.refetch()}
+                disabled={isSubmitting}
+                truncatedNote={
+                  usersQuery.total > usersQuery.users.length
+                    ? `Showing the first ${usersQuery.users.length} of ${usersQuery.total} users.`
+                    : undefined
+                }
+              />
+              <EscalationTargetPicker
+                id="escalate-to-role"
+                label="Role"
+                placeholder="Select a role"
+                searchPlaceholder="Search roles…"
+                emptyText="No roles found."
+                options={roleOptions}
+                value={roleId}
+                onChange={(v) => setValue("escalateToRoleId", v, { shouldValidate: true, shouldDirty: true })}
+                isLoading={rolesQuery.isLoading}
+                isError={rolesQuery.isError}
+                onRetry={() => rolesQuery.refetch()}
+                disabled={isSubmitting}
+              />
             </div>
             {errors.escalateToUserId && (
               <p className="text-xs text-danger">{errors.escalateToUserId.message}</p>
@@ -289,6 +321,8 @@ function RuleDialog({ open, onOpenChange, rule, onSubmit, isSubmitting }: RuleDi
 
 interface RuleCardProps {
   rule: EscalationRulesControllerFindAll200Item;
+  userLabel: string;
+  roleLabel: string;
   canManage: boolean;
   onEdit: () => void;
   onDelete: () => void;
@@ -304,7 +338,7 @@ function conditionSummary(rule: EscalationRulesControllerFindAll200Item): string
   return conditions.join(" AND ");
 }
 
-function RuleCard({ rule, canManage, onEdit, onDelete, onToggle, isToggling }: RuleCardProps) {
+function RuleCard({ rule, userLabel, roleLabel, canManage, onEdit, onDelete, onToggle, isToggling }: RuleCardProps) {
   return (
     <div className={`rounded-lg border bg-card overflow-hidden ${rule.isActive ? "border-border" : "border-border/40 opacity-60"}`}>
       <div className="flex items-start gap-3 px-4 py-3">
@@ -325,8 +359,8 @@ function RuleCard({ rule, canManage, onEdit, onDelete, onToggle, isToggling }: R
             {conditionSummary(rule) || "No conditions defined"}
           </p>
           <div className="flex items-center gap-3 mt-1 text-[10px] text-muted-foreground">
-            {rule.escalateToUserId && <span>User: <code className="font-mono">{rule.escalateToUserId}</code></span>}
-            {rule.escalateToRoleId && <span>Role: <code className="font-mono">{rule.escalateToRoleId}</code></span>}
+            {rule.escalateToUserId && <span>User: <span className="font-medium text-foreground">{userLabel}</span></span>}
+            {rule.escalateToRoleId && <span>Role: <span className="font-medium text-foreground">{roleLabel}</span></span>}
           </div>
         </div>
         {canManage && (
@@ -385,6 +419,12 @@ function EscalationRulesContent() {
     toggleRule,
     isSubmitting,
   } = useEscalationRules();
+
+  // Names for the "notify" targets shown on each card (same cached queries as the dialog pickers).
+  const { users: targetUsers } = useUsers({ pageSize: TARGET_PAGE_SIZE });
+  const { roles: targetRoles } = useRoles();
+  const userOptions = buildUserOptions(targetUsers);
+  const roleOptions = buildRoleOptions(targetRoles);
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingRule, setEditingRule] = useState<EscalationRulesControllerFindAll200Item | null>(null);
@@ -474,6 +514,8 @@ function EscalationRulesContent() {
             <RuleCard
               key={rule.id}
               rule={rule}
+              userLabel={targetLabel(userOptions, rule.escalateToUserId)}
+              roleLabel={targetLabel(roleOptions, rule.escalateToRoleId)}
               canManage={canManage}
               onEdit={() => handleOpenEdit(rule)}
               onDelete={() => handleDelete(rule)}

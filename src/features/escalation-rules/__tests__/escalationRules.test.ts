@@ -143,3 +143,54 @@ describe("ruleSchema", () => {
   });
 });
 
+
+// ─── JOB 3: searchable user/role pickers replace raw id inputs ───
+import { buildUserOptions, buildRoleOptions, targetLabel } from "../targetOptions";
+describe("escalation target options", () => {
+  const users = [
+    { id: "u-1", firstName: "Ada", lastName: "Lovelace", email: "ada@example.com" },
+    { id: "u-2", firstName: "", lastName: "", email: "no.name@example.com" },
+  ];
+
+  it("labels users by full name with the email as subtitle", () => {
+    const [ada] = buildUserOptions(users);
+    expect(ada).toMatchObject({ id: "u-1", name: "Ada Lovelace", subtitle: "ada@example.com" });
+  });
+
+  it("falls back to the email when a user has no name, without repeating it as a subtitle", () => {
+    const [, nameless] = buildUserOptions(users);
+    expect(nameless.name).toBe("no.name@example.com");
+    expect(nameless.subtitle).toBeUndefined();
+  });
+
+  it("keeps a saved target that is not in the loaded list as an Unavailable option", () => {
+    const options = buildUserOptions(users, "gone-user-id-123");
+    expect(options[0]).toMatchObject({ id: "gone-user-id-123", name: "Unavailable user" });
+    expect(options).toHaveLength(3);
+  });
+
+  it("does not add a fallback for a target that is loaded, or for an empty value", () => {
+    expect(buildUserOptions(users, "u-1")).toHaveLength(2);
+    expect(buildUserOptions(users, "")).toHaveLength(2);
+  });
+
+  it("builds role options and resolves labels", () => {
+    const roles = buildRoleOptions([{ id: "r-1", name: "Maintenance lead" }], "r-9");
+    expect(roles.map((r) => r.name)).toEqual(["Unavailable role", "Maintenance lead"]);
+    expect(targetLabel(roles, "r-1")).toBe("Maintenance lead");
+    expect(targetLabel(roles, "abcdef123456")).toBe("abcdef12");
+    expect(targetLabel(roles, undefined)).toBe("");
+  });
+
+  it("still requires a user or a role, with plain wording", () => {
+    const result = ruleSchema.safeParse({
+      appliesTo: "work_order",
+      conditions: [{ field: "priority", op: "eq", value: "high" }],
+      escalateToUserId: "",
+      escalateToRoleId: "",
+      isActive: true,
+    });
+    expect(result.success).toBe(false);
+    if (!result.success) expect(result.error.issues[0].message).toBe("Choose a user or a role to notify");
+  });
+});

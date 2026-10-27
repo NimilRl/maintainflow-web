@@ -57,7 +57,7 @@ export const ruleSchema = z
   .refine(
     (v) => Boolean(v.escalateToUserId?.trim() || v.escalateToRoleId?.trim()),
     {
-      message: "At least one of User ID or Role ID is required",
+      message: "Choose a user or a role to notify",
       path: ["escalateToUserId"],
     }
   );
