@@ -19,6 +19,11 @@ import { EmptyState } from "@/components/states/EmptyState";
 import { ErrorState } from "@/components/states/ErrorState";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useUiStore } from "@/stores/uiStore";
+import { useSiteStore } from "@/stores/siteStore";
+import { WorkOrdersCalendar } from "@/features/work-orders/components/WorkOrdersCalendar";
+import { useWorkOrdersCalendar } from "@/features/work-orders/hooks/useWorkOrdersCalendar";
+import { parseMonth } from "@/features/work-orders/calendarRules";
+import { getZoneDateStr } from "@/features/maintenance-plans/tzHelpers";
 import { WorkOrderCreateDialog } from "@/features/work-orders/components/WorkOrderCreateDialog";
 
 function WorkOrdersContent() {
@@ -34,6 +39,11 @@ function WorkOrdersContent() {
   const urlSearch = searchParams.get("search") || "";
   const status = searchParams.get("status") || "all";
   const priority = searchParams.get("priority") || "all";
+
+  // Calendar view: month in the URL (?month=yyyy-MM), "today" in the active site's time zone
+  const siteZone = useSiteStore((s) => s.getActiveSiteTimezone());
+  const today = getZoneDateStr(new Date(), siteZone);
+  const month = parseMonth(searchParams.get("month"), today);
 
   // Local search query state with React 19 render-time adjustment for URL sync
   const [prevUrlSearch, setPrevUrlSearch] = useState(urlSearch);
@@ -97,6 +107,11 @@ function WorkOrdersContent() {
     status,
     priority,
   });
+
+  const calendar = useWorkOrdersCalendar(
+    { search: urlSearch, status, priority },
+    activeViewMode === "calendar"
+  );
 
   const hasActiveFilters = Boolean(
     urlSearch || status !== "all" || priority !== "all"
@@ -177,7 +192,22 @@ function WorkOrdersContent() {
       />
 
       {/* Content Area according to view and 4 states */}
-      {activeViewMode !== "table" ? (
+      {activeViewMode === "calendar" ? (
+        <WorkOrdersCalendar
+          month={month}
+          today={today}
+          siteZone={siteZone}
+          workOrders={calendar.workOrders}
+          total={calendar.total}
+          truncated={calendar.truncated}
+          isLoading={calendar.isLoading}
+          isError={calendar.isError}
+          error={calendar.error}
+          onRetry={() => calendar.refetch()}
+          onMonthChange={(m) => updateQueryParams({ month: m })}
+          onOpen={(wo) => router.push(`/work-orders/${wo.id}`)}
+        />
+      ) : activeViewMode !== "table" ? (
         <div className="p-12 text-center rounded-xl border border-dashed border-border bg-card/40">
           <h3 className="text-sm font-semibold text-foreground capitalize mb-1">
             {activeViewMode} view
