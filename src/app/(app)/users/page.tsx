@@ -11,7 +11,7 @@
 
 import React, { useState, useCallback, useEffect } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
-import { UserPlus, Users as UsersIcon, FilterX, Info } from "lucide-react";
+import { UserPlus, Users as UsersIcon, FilterX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FilterBar } from "@/components/shared/FilterBar";
 import { Pagination } from "@/components/shared/Pagination";
@@ -121,20 +121,6 @@ export default function UsersPage() {
           <UserPlus className="w-3.5 h-3.5" />
           <span>Invite teammate</span>
         </Button>
-      </div>
-
-      {/* Phase 7 Scope Notice Banner */}
-      <div className="flex items-start gap-2.5 p-3 rounded-lg border border-border/80 bg-muted/30 text-xs text-muted-foreground">
-        <Info className="w-4 h-4 shrink-0 text-info mt-0.5" />
-        <div className="space-y-0.5">
-          <p className="font-medium text-foreground">
-            Phase 7 settings scope note
-          </p>
-          <p>
-            Custom Role & Permission matrices, Teams groupings, labor rates, and user suspension
-            actions are scheduled for implementation in Phase 7 (Settings & Org Config).
-          </p>
-        </div>
       </div>
 
       {/* Filter Toolbar */}
