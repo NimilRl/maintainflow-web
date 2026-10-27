@@ -2689,3 +2689,47 @@ Branch `feat/polish-1` (from main 121ebb3). Not merged, no PR. One commit per jo
 
 ▶ RESUME HERE
 Next: owner browser check of the items above (NEEDS HUMAN CONFIRMATION), then merge decision for `feat/polish-1`.
+
+
+---
+
+## [2026-10-27] Session 47 — AUTH-401: roles envelope, startup 401 storm, single-flight refresh [agent: Claude Code]
+
+Branch `fix/auth-401-roles` (from main cefb4f6, which already includes POLISH-1). Not merged, no PR.
+
+### ✅ DONE
+- **Job 1 DONE** (role picker): `extractRoles` required `status === 200`, but `customInstance` returns the parsed body `{ data, request_id }` which has no `status`, so every role list was empty (escalation role picker showed only "None"). Now `src/features/roles/rolesRules.ts` uses the shared `unwrapArray`; picker options are labelled System / Custom. Test uses the real envelope fixture.
+  - **Follow-up commit, same root cause:** seven more helpers checked `status === 200` (webhooks hook + delivery logs, escalation rules, asset collections, security sessions, company profile, reports). Live proof before the fix: asset collections API returned 2 rows and the page showed its empty state; the sessions endpoint returned a bare array of sessions and the page said "No active sessions". All now use `unwrapArray` / `unwrapData`. `src/lib/api/__tests__/envelope.test.ts` fails if `status === 200` reappears anywhere in hand-written code.
+- **Job 2 DONE** (startup 401 storm). Cause: the access token is memory-only; after a reload only the refresh token is restored (`initAuth`), so `isAuthenticated` was true while `accessToken` was null and every page query fired without a token, got 401, then refresh + retry. Token storage was NOT changed (access token still memory-only, refresh token in localStorage as before).
+  - `src/lib/api/client.ts`: `ensureSession()` (restore from the stored refresh token, reading localStorage first if `AuthGuard` has not run yet), `refreshSingleFlight()` (one shared in-flight refresh for the restore and for every 401), `customInstance` waits for the session before sending any non-public request. A 401 for a token that was already replaced retries with the current token instead of refreshing again (this was the cause of a second refresh per page). A failed refresh logs out once; later requests fail locally with a 401 `ApiError`, no loop.
+  - `AuthGuard` renders no page until `isSessionReady` (restore done AND access token present), so no query mounts early.
+  - `QueryProvider`: `retry` is `shouldRetryQuery` (no retry on 401/403/404, one retry otherwise).
+  - Tests: `src/lib/api/__tests__/session.test.ts` (12). Verified they FAIL on the old `client.ts` (6 failed) and pass on the new one.
+- **Job 3 DONE** (live, read-only Playwright against `https://eliteserver.tail46b86c.ts.net:8443` through the dev server on :4000; log in, full loads of `/`, `/assets`, `/work-orders`, `/escalation-rules`, sidebar navigation, open the New rule dialog and the role picker; nothing submitted). Raw lists: `.scratch/auth-401/before.txt` (main) and `after.txt` (this branch).
+
+  | | BEFORE (main) | AFTER (this branch) |
+  |---|---|---|
+  | requests | 64 | 41 |
+  | 401 responses | 21 | 0 |
+  | data requests sent without a token | 21 | 0 |
+  | POST /auth/refresh | 6 (up to 2 per page load) | 4 (exactly 1 per full page load, 0 on client-side navigation) |
+  | role picker | `["None"]` | None, Admin, Manager, Requester, Technician, Viewer (all "System"; the demo tenant has no custom roles) |
+- **Job 4 DONE**: this entry.
+
+### 🧩 DECISIONS / ⚠️ NOTES
+- **Today is `/`, not `/today`** (`/today` returns 404). The "Today" runs above are `/`.
+- One refresh per full page load is the minimum with a memory-only access token; it can only go away by persisting the access token, which was out of scope (security).
+- The `/auth/sessions` endpoint returned 175 sessions for the demo admin (every refresh creates one). Nothing revokes old ones; the Security page now shows all of them. Worth a backend look (cleanup/limit); not changed here.
+- The dev server on :4000 was already running (owner's) and was reused, not stopped; it serves whichever branch is checked out.
+
+### 🧪 STATE (evidence)
+- `pnpm tsc --noEmit` exit 0; `pnpm lint` 0 errors (7 pre-existing warnings); `pnpm vitest run` 35 files / 220 tests passed; `pnpm build` exit 0.
+
+### ⚠️ CANNOT VERIFY
+- Visual result of any page (no screenshots taken or reviewed).
+- Behaviour with an expired refresh token in a real browser (covered by unit tests only: logout once, redirect to /login, no loop).
+- Webhooks and escalation-rules lists: the demo tenant has 0 rows, so the fix for those is covered by the envelope tests but was not seen live with data.
+- Custom (non-system) roles in the picker: none exist in the demo tenant.
+
+▶ RESUME HERE
+Next: owner reviews the branch; decide merge of `fix/auth-401-roles`.
