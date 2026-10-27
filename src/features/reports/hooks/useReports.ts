@@ -15,12 +15,12 @@ import type {
   TechnicianProductivityResponseDto,
   CostSummaryReportResponseDto,
 } from "@/lib/api/generated/model";
+import { unwrapData } from "@/lib/api/unwrap";
 
+// The API answers { data: T, request_id } (no `status` field): read it with the shared helper.
 function extractData<T>(raw: unknown): T | null {
-  if (!raw) return null;
-  const r = raw as { data?: T; status?: number };
-  if (r.status === 200 && r.data !== undefined) return r.data;
-  return null;
+  if (raw === null || raw === undefined) return null;
+  return unwrapData<T>(raw);
 }
 
 export function useReports(params?: {

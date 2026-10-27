@@ -17,12 +17,11 @@ import type {
   CreateAssetCollectionDto,
   UpdateAssetCollectionDto,
 } from "@/lib/api/generated/model";
+import { unwrapArray } from "@/lib/api/unwrap";
 
+// The API answers { data: T[], request_id } (no `status` field): read it with the shared helper.
 function extractCollections(raw: unknown): AssetCollectionsControllerFindAll200Item[] {
-  if (!raw) return [];
-  const r = raw as { data?: AssetCollectionsControllerFindAll200Item[]; status?: number };
-  if (r.status === 200 && Array.isArray(r.data)) return r.data;
-  return [];
+  return unwrapArray<AssetCollectionsControllerFindAll200Item>(raw);
 }
 
 export function useAssetCollections() {

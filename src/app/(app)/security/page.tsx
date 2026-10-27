@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/states/EmptyState";
 import { ErrorState } from "@/components/states/ErrorState";
+import { unwrapArray } from "@/lib/api/unwrap";
 import {
   useAuthControllerGetSessions,
   useAuthControllerRevokeSession,
@@ -154,11 +155,8 @@ function SecurityContent() {
   const revokeSessionMutation = useAuthControllerRevokeSession();
   const logoutAllMutation = useAuthControllerLogoutAll();
 
-  const sessions: SessionResponseDto[] = (() => {
-    const raw = sessionsQuery.data as { data?: SessionResponseDto[]; status?: number } | undefined;
-    if (raw?.status === 200 && Array.isArray(raw.data)) return raw.data;
-    return [];
-  })();
+  // The sessions endpoint can answer a bare array or { data: [...] }; unwrapArray reads both
+  const sessions = unwrapArray<SessionResponseDto>(sessionsQuery.data);
 
   const invalidate = () =>
     queryClient.invalidateQueries({ queryKey: getAuthControllerGetSessionsQueryKey() });

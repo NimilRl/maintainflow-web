@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/states/EmptyState";
 import { ErrorState } from "@/components/states/ErrorState";
+import { unwrapData } from "@/lib/api/unwrap";
 import {
   useCompanyControllerGetProfile,
   useCompanyControllerUpdateProfile,
@@ -49,11 +50,10 @@ function CompanySettingsContent() {
   const profileQuery = useCompanyControllerGetProfile();
   const updateMutation = useCompanyControllerUpdateProfile();
 
-  const profile: CompanyControllerGetProfile200 | null = (() => {
-    const raw = profileQuery.data as { data?: CompanyControllerGetProfile200; status?: number } | undefined;
-    if (raw?.status === 200 && raw.data) return raw.data;
-    return null;
-  })();
+  // { data: profile, request_id } — no `status` field
+  const profile: CompanyControllerGetProfile200 | null = profileQuery.data
+    ? unwrapData<CompanyControllerGetProfile200>(profileQuery.data)
+    : null;
 
   const {
     register,

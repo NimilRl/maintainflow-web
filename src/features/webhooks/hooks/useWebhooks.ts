@@ -10,12 +10,11 @@ import {
 } from "@/lib/api/generated/webhooks/webhooks";
 import { handleApiError } from "@/lib/api/handleApiError";
 import type { CreateWebhookDto, WebhookResponseDto } from "../types";
+import { unwrapArray } from "@/lib/api/unwrap";
 
+// The API answers { data: T[], request_id } (no `status` field): read it with the shared helper.
 function extractWebhooks(raw: unknown): WebhookResponseDto[] {
-  if (!raw) return [];
-  const r = raw as { data?: WebhookResponseDto[]; status?: number };
-  if (r.status === 200 && Array.isArray(r.data)) return r.data;
-  return [];
+  return unwrapArray<WebhookResponseDto>(raw);
 }
 
 export function useWebhooks() {

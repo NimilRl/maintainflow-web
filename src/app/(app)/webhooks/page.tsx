@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/states/EmptyState";
 import { ErrorState } from "@/components/states/ErrorState";
+import { unwrapArray } from "@/lib/api/unwrap";
 import {
   useWebhooksControllerCreateWebhook,
   useWebhooksControllerGetDeliveryLogs,
@@ -40,10 +41,7 @@ import {
 import { deliveryLogsView } from "@/features/webhooks/deliveryLogsState";
 
 function extractLogs(raw: unknown): WebhookDeliveryLogDto[] {
-  if (!raw) return [];
-  const r = raw as { data?: WebhookDeliveryLogDto[]; status?: number };
-  if (r.status === 200 && Array.isArray(r.data)) return r.data;
-  return [];
+  return unwrapArray<WebhookDeliveryLogDto>(raw);
 }
 
 /* ─── Secret reveal panel ─────────────────────────────────── */

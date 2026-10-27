@@ -15,12 +15,11 @@ import type {
   CreateEscalationRuleDto,
   UpdateEscalationRuleDto,
 } from "../types";
+import { unwrapArray } from "@/lib/api/unwrap";
 
+// The API answers { data: T[], request_id } (no `status` field): read it with the shared helper.
 function extractRules(raw: unknown): EscalationRulesControllerFindAll200Item[] {
-  if (!raw) return [];
-  const r = raw as { data?: EscalationRulesControllerFindAll200Item[]; status?: number };
-  if (r.status === 200 && Array.isArray(r.data)) return r.data;
-  return [];
+  return unwrapArray<EscalationRulesControllerFindAll200Item>(raw);
 }
 
 export function useEscalationRules() {
