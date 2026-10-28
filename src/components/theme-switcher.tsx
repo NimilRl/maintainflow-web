@@ -79,8 +79,22 @@ function getServerMode(): boolean {
   return false;
 }
 
+/**
+ * Determines which ThemeSwitcher visual variant to render based on available width.
+ * Pure function — exported for unit testing.
+ * @param width - viewport or container width in px
+ * @returns "full" | "topbar-compact" | "hidden"
+ */
+export function selectThemeSwitcherVariant(
+  width: number
+): "full" | "topbar-compact" | "hidden" {
+  if (width >= 1280) return "full";
+  if (width >= 1024) return "topbar-compact";
+  return "hidden";
+}
+
 export interface ThemeSwitcherProps {
-  variant?: "full" | "compact" | "auto";
+  variant?: "full" | "compact" | "topbar-compact" | "auto";
   className?: string;
 }
 
@@ -181,12 +195,80 @@ export function ThemeSwitcher({ variant = "auto", className }: ThemeSwitcherProp
     );
   }
 
-  // Full pill group variant (persists exact desktop look at >=1024px)
+  // Topbar-compact: icon button + dropdown for lg–xl range (1024–1279px)
+  if (variant === "topbar-compact") {
+    return (
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          className={cn(
+            "inline-flex items-center gap-1 h-8 px-2 rounded-md border border-border bg-card hover:bg-accent text-foreground transition-colors cursor-pointer select-none",
+            className
+          )}
+          aria-label={`Theme: ${activeTheme.label}${dark ? ", dark mode" : ", light mode"}`}
+        >
+          <span
+            className="inline-block h-4 w-4 rounded-full border border-border shrink-0"
+            style={{
+              background: `linear-gradient(135deg, ${activeTheme.bg} 50%, ${activeTheme.brand} 50%)`,
+            }}
+            aria-hidden="true"
+          />
+          <ChevronDown className="w-3 h-3 text-muted-foreground opacity-70 shrink-0" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="center" className="w-48 shadow-floating border-border">
+          <DropdownMenuLabel className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+            Theme ({THEMES.length} options)
+          </DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          {THEMES.map((t) => (
+            <DropdownMenuItem
+              key={t.id}
+              onClick={() => pick(t.id)}
+              className={cn(
+                "flex items-center justify-between text-xs cursor-pointer",
+                t.id === theme && "bg-accent font-semibold text-primary"
+              )}
+            >
+              <div className="flex items-center gap-2">
+                <span
+                  className="inline-block h-3.5 w-3.5 rounded-full border border-border shrink-0"
+                  style={{
+                    background: `linear-gradient(135deg, ${t.bg} 50%, ${t.brand} 50%)`,
+                  }}
+                />
+                <span>{t.label}</span>
+              </div>
+              {t.id === theme && <span className="text-[10px] text-primary font-bold">✓</span>}
+            </DropdownMenuItem>
+          ))}
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            onClick={toggleMode}
+            className="flex items-center justify-between text-xs cursor-pointer font-medium"
+          >
+            <div className="flex items-center gap-2">
+              {dark ? (
+                <Sun className="w-3.5 h-3.5 text-warning" />
+              ) : (
+                <Moon className="w-3.5 h-3.5 text-muted-foreground" />
+              )}
+              <span>{dark ? "Light Mode" : "Dark Mode"}</span>
+            </div>
+            <span className="text-[10px] text-muted-foreground font-mono">
+              {dark ? "Dark" : "Light"}
+            </span>
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    );
+  }
+
+  // Full pill group variant (>=1280px when auto; always when variant="full")
   return (
     <div
       className={cn(
         "items-center gap-1 rounded-md border border-border bg-card p-1",
-        variant === "auto" ? "hidden lg:flex" : "flex",
+        variant === "auto" ? "hidden xl:flex" : "flex",
         className
       )}
       role="group"

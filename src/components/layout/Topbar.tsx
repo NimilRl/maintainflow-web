@@ -43,9 +43,9 @@ export function Topbar() {
   const userDisplayName = user ? `${user.firstName} ${user.lastName}` : "Chief Auditor";
 
   return (
-    <header className="flex items-center justify-between h-14 px-3 sm:px-5 border-b border-border bg-background shrink-0 select-none z-20">
-      {/* Left: Mobile Hamburger & Logo (<1024px) / Desktop Facility Selector (>=1024px) */}
-      <div className="flex items-center gap-2.5 min-w-0">
+    <header className="flex items-center h-14 px-3 sm:px-5 border-b border-border bg-background shrink-0 select-none z-20 gap-2">
+      {/* Left: Mobile Hamburger & Logo (<1024px) / Desktop Facility Selector (>=1024px) — shrink-0 so it never gives up space */}
+      <div className="flex items-center gap-2.5 shrink-0">
         <button
           type="button"
           data-hamburger-trigger="true"
@@ -70,10 +70,13 @@ export function Topbar() {
         {/* Facility Selector: Desktop only */}
         <div className="hidden lg:flex items-center gap-2">
           <DropdownMenu>
-            <DropdownMenuTrigger className="inline-flex items-center gap-2 h-8 px-2.5 text-xs font-medium rounded-md border border-border bg-card hover:bg-accent hover:text-foreground transition-colors cursor-pointer select-none">
-              <Building className="w-3.5 h-3.5 text-muted-foreground" />
+            <DropdownMenuTrigger
+              className="inline-flex items-center gap-2 h-8 px-2.5 text-xs font-medium rounded-md border border-border bg-card hover:bg-accent hover:text-foreground transition-colors cursor-pointer select-none"
+              title={activeSite.name}
+            >
+              <Building className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
               <span className="max-w-[140px] truncate">{activeSite.name}</span>
-              <ChevronDown className="w-3 h-3 text-muted-foreground opacity-70" />
+              <ChevronDown className="w-3 h-3 text-muted-foreground opacity-70 shrink-0" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-56 shadow-floating border-border">
               <DropdownMenuGroup>
@@ -104,10 +107,15 @@ export function Topbar() {
         </div>
       </div>
 
-      {/* Center: Desktop Theme Switcher pill group (>=1024px) */}
-      <ThemeSwitcher variant="auto" />
+      {/* Center: Theme Switcher — flex-1 with min-w-0 so it compresses and never overlaps neighbors */}
+      <div className="flex-1 min-w-0 flex justify-center items-center overflow-hidden">
+        {/* Full pill group: >=1280px (xl) — shrink+min-w-0 ensures it compresses inside the flex-1 wrapper */}
+        <ThemeSwitcher variant="full" className="hidden xl:flex shrink min-w-0 overflow-hidden" />
+        {/* Compact icon-dropdown: 1024–1279px (lg to xl) */}
+        <ThemeSwitcher variant="topbar-compact" className="hidden lg:flex xl:hidden shrink-0" />
+      </div>
 
-      {/* Right Actions */}
+      {/* Right Actions — shrink-0 so it never gives up space */}
       <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
         <GlobalSearch />
 
