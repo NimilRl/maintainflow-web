@@ -91,22 +91,6 @@ function AuditLogContent() {
     refetch();
   }, [refetch]);
 
-  if (!canView) {
-    return (
-      <PageShell>
-        <PageHeader
-          title="Audit log"
-          subtitle="Full record of every change made in this organisation."
-        />
-        <EmptyState
-          icon={ScrollText}
-          title="Access restricted"
-          description="Only owners and admins can view the audit log."
-        />
-      </PageShell>
-    );
-  }
-
   const columns = useMemo<ColumnDef<(typeof allLogs)[number]>[]>(
     () => [
       {
@@ -153,6 +137,22 @@ function AuditLogContent() {
     ],
     []
   );
+
+  if (!canView) {
+    return (
+      <PageShell>
+        <PageHeader
+          title="Audit log"
+          subtitle="Full record of every change made in this organisation."
+        />
+        <EmptyState
+          icon={ScrollText}
+          title="Access restricted"
+          description="Only owners and admins can view the audit log."
+        />
+      </PageShell>
+    );
+  }
 
   return (
     <PageShell>
