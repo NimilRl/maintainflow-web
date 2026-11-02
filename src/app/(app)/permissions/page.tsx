@@ -1,16 +1,20 @@
 /**
  * @file page.tsx
- * @description Main Permissions Matrix route (/permissions).
- * Visible only to owner/admin to manage role-based permission grants.
- * Features 4 UI states, mobile switch view, desktop sticky matrix, and review modal.
+ * @description Main Permissions route (/permissions) with 2 tabs:
+ * 1. "Roles × Permissions" (?tab=roles): Matrix view of permission grants per role.
+ * 2. "People access" (?tab=people): Teammate facility assignments and role configuration.
+ *
+ * Visible only to owner/admin. Adheres to rules.md: 4 UI states, dark mode, 44px targets, zero 'any'.
  */
 
 "use client";
 
-import React, { Suspense } from "react";
-import { ShieldCheck } from "lucide-react";
+import React, { Suspense, useCallback } from "react";
+import { useRouter, usePathname, useSearchParams } from "next/navigation";
+import { ShieldCheck, Shield, Users } from "lucide-react";
 import { PageShell, PageHeader, Toolbar, EmptyState } from "@/components/shared";
 import { ErrorState } from "@/components/states/ErrorState";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { useAuthStore } from "@/stores/authStore";
 import { canManagePermissions } from "@/lib/permissions";
 import {
@@ -20,14 +24,10 @@ import {
   PermissionsStickyBar,
   PermissionsReviewDialog,
   PermissionsSkeleton,
+  PeopleAccessTab,
 } from "@/features/permissions";
 
-function PermissionsContent() {
-  const { user, isLoading: authLoading } = useAuthStore();
-  const canManage = canManagePermissions({
-    role: user?.role ?? ("viewer" as never),
-  });
-
+function RolesPermissionsContent() {
   const {
     roles,
     modules,
@@ -51,28 +51,6 @@ function PermissionsContent() {
     refetch,
   } = usePermissionsMatrix();
 
-  // Auth loading state
-  if (authLoading) {
-    return <PermissionsSkeleton />;
-  }
-
-  // Access restricted state
-  if (!canManage) {
-    return (
-      <PageShell>
-        <PageHeader
-          title="Permissions matrix"
-          subtitle="Configure permission grants for each role across the organisation."
-        />
-        <EmptyState
-          icon={ShieldCheck}
-          title="Access restricted"
-          description="Only organisation owners and administrators can view and manage permissions."
-        />
-      </PageShell>
-    );
-  }
-
   // Data loading state
   if (isLoading) {
     return <PermissionsSkeleton />;
@@ -81,48 +59,31 @@ function PermissionsContent() {
   // Error state
   if (isError) {
     return (
-      <PageShell>
-        <PageHeader
-          title="Permissions matrix"
-          subtitle="Configure permission grants for each role across the organisation."
-        />
-        <ErrorState
-          title="Failed to load permissions"
-          message={
-            error instanceof Error
-              ? error.message
-              : "Could not retrieve roles and permissions from the server."
-          }
-          onRetry={refetch}
-        />
-      </PageShell>
+      <ErrorState
+        title="Failed to load permissions"
+        message={
+          error instanceof Error
+            ? error.message
+            : "Could not retrieve roles and permissions from the server."
+        }
+        onRetry={refetch}
+      />
     );
   }
 
   // Empty state
   if (roles.length === 0) {
     return (
-      <PageShell>
-        <PageHeader
-          title="Permissions matrix"
-          subtitle="Configure permission grants for each role across the organisation."
-        />
-        <EmptyState
-          icon={ShieldCheck}
-          title="No roles found"
-          description="No roles are currently configured in this organisation."
-        />
-      </PageShell>
+      <EmptyState
+        icon={ShieldCheck}
+        title="No roles found"
+        description="No roles are currently configured in this organisation."
+      />
     );
   }
 
   return (
-    <PageShell className="pb-20">
-      <PageHeader
-        title="Permissions matrix"
-        subtitle="System roles are read-only templates. Custom roles can be tailored with specific permission grants."
-      />
-
+    <div className="space-y-4">
       {/* Toolbar with Search filter */}
       <Toolbar
         searchValue={searchQuery}
@@ -156,7 +117,7 @@ function PermissionsContent() {
         />
       </div>
 
-      {/* Unsaved Changes Floating Bar */}
+      {/* Unsaved Changes Floating Bar (strictly scoped to roles tab) */}
       <PermissionsStickyBar
         unsavedCount={totalUnsavedChanges}
         onDiscard={discardChanges}
@@ -173,6 +134,101 @@ function PermissionsContent() {
         onConfirm={saveChanges}
         isSaving={isSaving}
       />
+    </div>
+  );
+}
+
+function PermissionsContent() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  const { user, isLoading: authLoading } = useAuthStore();
+  const canManage = canManagePermissions({
+    role: user?.role ?? ("viewer" as never),
+  });
+
+  const tabParam = searchParams.get("tab");
+  const activeTab = tabParam === "people" ? "people" : "roles";
+
+  const handleTabChange = useCallback(
+    (newTab: string) => {
+      const current = new URLSearchParams(searchParams.toString());
+      if (newTab === "roles") {
+        current.delete("tab");
+      } else {
+        current.set("tab", newTab);
+      }
+      const qs = current.toString();
+      const targetUrl = qs ? `${pathname}?${qs}` : pathname;
+      router.push(targetUrl, { scroll: false });
+    },
+    [router, pathname, searchParams]
+  );
+
+  // Auth loading state
+  if (authLoading) {
+    return <PermissionsSkeleton />;
+  }
+
+  // Access restricted state (Owner/Admin only)
+  if (!canManage) {
+    return (
+      <PageShell>
+        <PageHeader
+          title="Permissions"
+          subtitle="Configure permission grants and teammate facility access across the organisation."
+        />
+        <EmptyState
+          icon={ShieldCheck}
+          title="Access restricted"
+          description="Only organisation owners and administrators can view and manage permissions."
+        />
+      </PageShell>
+    );
+  }
+
+  return (
+    <PageShell className="pb-24">
+      <PageHeader
+        title="Permissions"
+        subtitle="Manage role permission grants and assign teammates to facilities with specific site roles."
+      />
+
+      {/* Tabs Switcher: Roles × Permissions vs People Access */}
+      <Tabs
+        value={activeTab}
+        onValueChange={handleTabChange}
+        className="w-full space-y-6"
+      >
+        <div className="w-full overflow-x-auto pb-1">
+          <TabsList className="h-10 p-1 bg-muted/60 border border-border/80 rounded-xl inline-flex w-auto min-w-full sm:min-w-0">
+            <TabsTrigger
+              value="roles"
+              className="gap-2 px-3.5 py-1.5 text-xs font-medium rounded-lg cursor-pointer data-active:bg-card data-active:text-foreground data-active:shadow-xs"
+            >
+              <Shield className="w-3.5 h-3.5" />
+              Roles × Permissions
+            </TabsTrigger>
+
+            <TabsTrigger
+              value="people"
+              className="gap-2 px-3.5 py-1.5 text-xs font-medium rounded-lg cursor-pointer data-active:bg-card data-active:text-foreground data-active:shadow-xs"
+            >
+              <Users className="w-3.5 h-3.5" />
+              People access
+            </TabsTrigger>
+          </TabsList>
+        </div>
+
+        <TabsContent value="roles" className="mt-0 outline-none">
+          <RolesPermissionsContent />
+        </TabsContent>
+
+        <TabsContent value="people" className="mt-0 outline-none">
+          <PeopleAccessTab />
+        </TabsContent>
+      </Tabs>
     </PageShell>
   );
 }
