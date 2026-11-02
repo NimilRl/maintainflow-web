@@ -9,6 +9,7 @@
 import React, { useEffect, useRef, useState, useMemo, useCallback } from "react";
 import { ArrowDown, Loader2 } from "lucide-react";
 import { useInfiniteMessageHistory } from "../hooks/useMessagesQueries";
+import { useMarkRead } from "../hooks/useMarkRead";
 import { MessageBubble } from "./MessageBubble";
 import { SystemMessageBubble } from "./SystemMessageBubble";
 import { DateDivider } from "./DateDivider";
@@ -22,6 +23,10 @@ export interface MessageListProps {
   onRetry?: (message: Message) => void;
   /** For testing virtualization directly */
   overrideMessages?: Message[];
+  isForbidden?: boolean;
+  unreadCount?: number;
+  lastReadMessageId?: string | null;
+  lastReadAt?: string | null;
 }
 
 const ESTIMATED_ROW_HEIGHT = 56;
@@ -34,9 +39,14 @@ export function MessageList({
   onReply,
   onRetry,
   overrideMessages,
+  isForbidden = false,
+  unreadCount,
+  lastReadMessageId,
+  lastReadAt,
 }: MessageListProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [showScrollBottom, setShowScrollBottom] = useState(false);
+  const [isNearBottom, setIsNearBottom] = useState(true);
   const prevScrollHeightRef = useRef<number>(0);
   const isPrependingRef = useRef(false);
   const [scrollTop, setScrollTop] = useState(0);
@@ -56,14 +66,32 @@ export function MessageList({
     const all = data.pages.flatMap((page) => page.data);
     const uniqueMap = new Map<string, Message>();
     for (const msg of all) {
+      if (msg.clientMessageId && msg.status !== "sending") {
+        uniqueMap.delete(msg.clientMessageId);
+      }
       uniqueMap.set(msg.id, msg);
     }
-    return Array.from(uniqueMap.values()).sort(
-      (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
-    );
+    return Array.from(uniqueMap.values()).sort((a, b) => {
+      const timeDiff = new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+      if (timeDiff !== 0) return timeDiff;
+      return a.id.localeCompare(b.id);
+    });
   }, [data, overrideMessages]);
 
   const totalCount = messages.length;
+
+  // Mark read hook: fires when near bottom, tab focused, thread visible, debounced 500ms
+  useMarkRead({
+    conversationId: overrideMessages ? null : conversationId,
+    messages,
+    isNearBottom,
+    isForbidden,
+    currentUserId,
+    unreadCount,
+    lastReadMessageId,
+    lastReadAt,
+    enabled: !overrideMessages,
+  });
 
   // Initial scroll to bottom on thread load
   const hasMessages = totalCount > 0;
@@ -72,6 +100,7 @@ export function MessageList({
     if (el && !isPrependingRef.current && hasMessages) {
       el.scrollTop = el.scrollHeight;
       setScrollTop(el.scrollTop);
+      setIsNearBottom(true);
     }
   }, [conversationId, isLoading, hasMessages]);
 
@@ -125,9 +154,11 @@ export function MessageList({
 
     setScrollTop(el.scrollTop);
 
-    // Detect if scrolled up away from bottom
+    // Detect if scrolled up away from bottom (threshold: <= 100px)
     const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
-    setShowScrollBottom(distanceFromBottom > 160);
+    const nearBottom = distanceFromBottom <= 100;
+    setShowScrollBottom(!nearBottom);
+    setIsNearBottom(nearBottom);
 
     // If near top and has older pages, fetch next page
     if (el.scrollTop < 80 && hasNextPage && !isFetchingNextPage) {
@@ -141,6 +172,7 @@ export function MessageList({
     const el = containerRef.current;
     if (el) {
       el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+      setIsNearBottom(true);
     }
   };
 

@@ -23,7 +23,10 @@ async function main() {
   // Step 1: Create fresh tenant user
   const ts = Date.now();
   const email = `cal.live+${ts}@example.com`;
-  const password = "Password123!";
+  const password = process.env.TEST_PASSWORD || process.env.DEMO_PASSWORD;
+  if (!password) {
+    throw new Error("Missing TEST_PASSWORD or DEMO_PASSWORD environment variable.");
+  }
   const companyName = `Calendar Test Co ${ts}`;
 
   console.log("Step 1: Signing up test user:", email);

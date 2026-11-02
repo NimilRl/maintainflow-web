@@ -7,8 +7,9 @@
 "use client";
 
 import React, { useMemo } from "react";
+import { useRouter } from "next/navigation";
 import { format } from "date-fns";
-import { Trash2 } from "lucide-react";
+import { Trash2, MessageSquare } from "lucide-react";
 import { DataTable, ColumnDef } from "@/components/shared/DataTable";
 import { Button } from "@/components/ui/button";
 import { UserAvatar } from "./UserAvatar";
@@ -20,6 +21,7 @@ export interface UsersTableProps {
   users: User[];
   isLoading?: boolean;
   onRowClick?: (user: User) => void;
+  onMessage?: (user: User) => void;
   onDelete?: (user: User) => void;
   emptyState?: React.ReactNode;
   className?: string;
@@ -85,11 +87,19 @@ export function UsersTable({
   users,
   isLoading = false,
   onRowClick,
+  onMessage,
   onDelete,
   emptyState,
   className = "",
 }: UsersTableProps) {
   const currentUserId = useAuthStore((state) => state.userId);
+  const currentUser = useAuthStore((state) => state.user);
+  const router = useRouter();
+
+  const canMessage = useMemo(() => {
+    if (!currentUser) return false;
+    return currentUser.accountType !== "Viewer";
+  }, [currentUser]);
 
   const columns = useMemo<ColumnDef<User>[]>(
     () => [
@@ -167,31 +177,54 @@ export function UsersTable({
       {
         id: "actions",
         header: "",
-        width: "60px",
+        width: "90px",
         cell: (row) => {
           const isCurrentUser = row.id === currentUserId;
-          if (isCurrentUser || !onDelete) return null;
+          const isActive = (row.status || "").toLowerCase() === "active";
+          if (isCurrentUser) return null;
           return (
-            <div className="flex items-center justify-end">
-              <Button
-                variant="ghost"
-                size="xs"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onDelete(row);
-                }}
-                className="h-7 px-2 text-xs text-destructive/80 hover:text-destructive hover:bg-destructive/10 cursor-pointer"
-                aria-label={`Remove user ${row.firstName || row.email}`}
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-                <span className="sr-only">Delete</span>
-              </Button>
+            <div className="flex items-center justify-end gap-1">
+              {isActive && canMessage && (
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (onMessage) {
+                      onMessage(row);
+                    } else {
+                      router.push(`/messages?recipientUserId=${row.id}`);
+                    }
+                  }}
+                  className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
+                  aria-label={`Message ${row.firstName || row.email}`}
+                  data-testid={`message-user-${row.id}`}
+                >
+                  <MessageSquare className="w-3.5 h-3.5" />
+                  <span className="sr-only">Message</span>
+                </Button>
+              )}
+              {onDelete && (
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onDelete(row);
+                  }}
+                  className="h-7 px-2 text-xs text-destructive/80 hover:text-destructive hover:bg-destructive/10 cursor-pointer"
+                  aria-label={`Remove user ${row.firstName || row.email}`}
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span className="sr-only">Delete</span>
+                </Button>
+              )}
             </div>
           );
         },
       },
     ],
-    [currentUserId, onDelete]
+    [currentUserId, canMessage, onDelete, onMessage, router]
   );
 
   return (

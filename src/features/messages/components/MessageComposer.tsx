@@ -13,9 +13,11 @@
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { Send, X, Lock, CornerDownLeft } from "lucide-react";
+import { toast } from "sonner";
 import { useAuthStore } from "@/stores/authStore";
 import { getMessagesStorageKey } from "../keys";
 import { Message } from "../types";
+import { messagesRealtime } from "../realtime";
 import { cn } from "@/lib/utils";
 
 export interface MessageComposerProps {
@@ -28,14 +30,6 @@ export interface MessageComposerProps {
 
 const MAX_MESSAGE_LENGTH = 10000;
 
-interface UserWithPermissions {
-  permissions?: string[];
-  accountType?: string;
-  role?: string;
-  tenantId?: string;
-  id?: string;
-}
-
 export function MessageComposer({
   conversationId,
   onSend,
@@ -47,31 +41,54 @@ export function MessageComposer({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Check RBAC permissions for messages.send
-  const hasSendPermission = React.useMemo(() => {
-    if (!user) return false;
-    const typedUser = user as unknown as UserWithPermissions;
-    if (Array.isArray(typedUser.permissions)) {
-      return typedUser.permissions.includes("messages.send");
-    }
-    // Viewer account type lacks messages.send per backend schema
-    return typedUser.accountType !== "Viewer" && typedUser.role !== "viewer";
-  }, [user]);
+  // Scoped draft storage key — only created when user is authenticated
+  const draftKey =
+    user?.tenantId && user?.id
+      ? getMessagesStorageKey("draft", user.tenantId, user.id, conversationId)
+      : null;
 
-  // Scoped draft storage key
-  const draftKey = React.useMemo(() => {
-    const tenantId = user?.tenantId || "default_tenant";
-    const userId = user?.id || "default_user";
-    return getMessagesStorageKey("draft", tenantId, userId, conversationId);
-  }, [user?.tenantId, user?.id, conversationId]);
+  // Typing indicator debounce & stop management
+  const isTypingRef = useRef(false);
+  const typingTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+  const emitTypingStart = useCallback(() => {
+    if (!isTypingRef.current) {
+      isTypingRef.current = true;
+      messagesRealtime.startTyping(conversationId);
+    }
+    if (typingTimerRef.current) {
+      clearTimeout(typingTimerRef.current);
+    }
+    // Auto-stop typing broadcast after 3 seconds of idle
+    typingTimerRef.current = setTimeout(() => {
+      isTypingRef.current = false;
+      messagesRealtime.stopTyping(conversationId);
+    }, 3000);
+  }, [conversationId]);
+
+  const emitTypingStop = useCallback(() => {
+    if (typingTimerRef.current) {
+      clearTimeout(typingTimerRef.current);
+      typingTimerRef.current = null;
+    }
+    if (isTypingRef.current) {
+      isTypingRef.current = false;
+      messagesRealtime.stopTyping(conversationId);
+    }
+  }, [conversationId]);
+
+  // Stop typing on unmount or conversation switch
+  useEffect(() => {
+    return () => {
+      emitTypingStop();
+    };
+  }, [conversationId, emitTypingStop]);
 
   // Read initial draft from localStorage without setState in effect
   const [body, setBody] = useState(() => {
-    if (typeof window === "undefined") return "";
+    if (typeof window === "undefined" || !user?.tenantId || !user?.id) return "";
     try {
-      const tenantId = user?.tenantId || "default_tenant";
-      const userId = user?.id || "default_user";
-      const key = getMessagesStorageKey("draft", tenantId, userId, conversationId);
+      const key = getMessagesStorageKey("draft", user.tenantId, user.id, conversationId);
       return localStorage.getItem(key) || "";
     } catch {
       return "";
@@ -83,7 +100,7 @@ export function MessageComposer({
   if (prevConversationId !== conversationId) {
     setPrevConversationId(conversationId);
     let nextDraft = "";
-    if (typeof window !== "undefined") {
+    if (typeof window !== "undefined" && draftKey) {
       try {
         nextDraft = localStorage.getItem(draftKey) || "";
       } catch {
@@ -94,22 +111,25 @@ export function MessageComposer({
   }
 
   // Save draft to localStorage on text change
-  const updateBody = useCallback(
-    (newText: string) => {
-      setBody(newText);
-      if (typeof window === "undefined") return;
-      try {
-        if (newText.trim().length === 0) {
-          localStorage.removeItem(draftKey);
-        } else {
-          localStorage.setItem(draftKey, newText);
-        }
-      } catch {
-        // Storage quota safeguard
+  const updateBody = (newText: string) => {
+    setBody(newText);
+    if (newText.trim().length > 0) {
+      emitTypingStart();
+    } else {
+      emitTypingStop();
+    }
+
+    if (typeof window === "undefined" || !draftKey) return;
+    try {
+      if (newText.trim().length === 0) {
+        localStorage.removeItem(draftKey);
+      } else {
+        localStorage.setItem(draftKey, newText);
       }
-    },
-    [draftKey]
-  );
+    } catch {
+      // Storage quota safeguard
+    }
+  };
 
   // Auto-grow textarea height
   useEffect(() => {
@@ -125,6 +145,7 @@ export function MessageComposer({
   const handleSend = async () => {
     if (!canSend) return;
     const textToSend = body.trim();
+    emitTypingStop();
     setIsSubmitting(true);
 
     try {
@@ -136,7 +157,7 @@ export function MessageComposer({
 
       // Clear draft on successful optimistic dispatch
       setBody("");
-      if (typeof window !== "undefined") {
+      if (typeof window !== "undefined" && draftKey) {
         try {
           localStorage.removeItem(draftKey);
         } catch {
@@ -149,6 +170,9 @@ export function MessageComposer({
         textareaRef.current.style.height = "38px";
         textareaRef.current.focus();
       }
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Failed to send message";
+      toast.error(msg);
     } finally {
       setIsSubmitting(false);
     }
@@ -162,8 +186,9 @@ export function MessageComposer({
     }
   };
 
-  // If user lacks send permission, show locked banner
-  if (!hasSendPermission) {
+  // Viewer accounts lack posting capability
+  const isViewer = !user || user.accountType === "Viewer";
+  if (isViewer) {
     return (
       <div className="p-3 border-t border-border bg-muted/40 text-center select-none shrink-0">
         <div className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
@@ -207,9 +232,11 @@ export function MessageComposer({
         <div className="flex-1 relative flex flex-col">
           <textarea
             ref={textareaRef}
+            data-slot="message-composer-textarea"
             value={body}
             onChange={(e) => updateBody(e.target.value)}
             onKeyDown={handleKeyDown}
+            onBlur={emitTypingStop}
             disabled={disabled || isSubmitting}
             placeholder={replyingTo ? "Write a reply..." : "Type a message..."}
             rows={1}
@@ -234,6 +261,7 @@ export function MessageComposer({
         {/* Send Button */}
         <button
           type="button"
+          data-slot="message-composer-send"
           onClick={handleSend}
           disabled={!canSend}
           aria-label="Send message"

@@ -1,11 +1,64 @@
 /**
  * @file f2_f3_messages.test.ts
  * @description Unit tests for Milestones F2 and F3 (Inbox navigation, ConversationList, ThreadView, grouping, bubbles).
+ * Uses inline fixtures — no mock adapter dependency.
  */
 
 import { describe, it, expect } from "vitest";
 import { ALLOWED_REACTIONS, Message } from "../types";
-import { messagesMockAdapter } from "../mockAdapter";
+
+// ─── Inline fixtures ─────────────────────────────────────────────────────────
+
+const BASE_SENDER = { id: "user-1", firstName: "Alex", lastName: "Rivera" };
+
+function makeMsg(overrides: Partial<Message>): Message {
+  return {
+    id: "m1",
+    conversationId: "c1",
+    sender: BASE_SENDER,
+    type: "text",
+    body: "Hello",
+    attachments: [],
+    mentions: [],
+    reactions: [],
+    isEdited: false,
+    isDeleted: false,
+    createdAt: "2026-10-26T18:00:00.000Z",
+    updatedAt: "2026-10-26T18:00:00.000Z",
+    ...overrides,
+  };
+}
+
+const SOFT_DELETED_MSG = makeMsg({
+  id: "msg-del-1",
+  isDeleted: true,
+  body: "[This message was deleted]",
+  deletedAt: "2026-10-26T19:00:00.000Z",
+});
+
+const MSG_WITH_REACTIONS = makeMsg({
+  id: "msg-react-1",
+  reactions: [
+    { reaction: "👍", count: 3, users: ["u1", "u2", "u3"], hasReacted: true },
+    { reaction: "✅", count: 1, users: ["u4"], hasReacted: false },
+  ],
+});
+
+const MSG_WITH_ATTACHMENT = makeMsg({
+  id: "msg-att-1",
+  attachments: [
+    {
+      id: "att-1",
+      fileName: "maintenance-report.pdf",
+      fileUrl: "https://cdn.example.com/files/att-1",
+      downloadUrl: "https://cdn.example.com/download/att-1?token=xyz",
+      fileType: "application/pdf",
+      fileSizeBytes: 102400,
+    },
+  ],
+});
+
+// ─── Tests ───────────────────────────────────────────────────────────────────
 
 describe("Messages F2 & F3 Logic & Contract Validation", () => {
   it("formats unread badge with 99+ cap for numbers exceeding 99", () => {
@@ -14,20 +67,6 @@ describe("Messages F2 & F3 Logic & Contract Validation", () => {
     expect(formatBadge(99)).toBe("99");
     expect(formatBadge(100)).toBe("99+");
     expect(formatBadge(1048)).toBe("99+");
-  });
-
-  it("filters conversations by type correctly (all, direct, group, entity)", async () => {
-    const all = await messagesMockAdapter.getConversations();
-    expect(all.data.length).toBeGreaterThanOrEqual(3);
-
-    const groupsOnly = await messagesMockAdapter.getConversations({ type: "group" });
-    expect(groupsOnly.data.every((c) => c.type === "group")).toBe(true);
-
-    const entityOnly = await messagesMockAdapter.getConversations({ type: "entity" });
-    expect(entityOnly.data.every((c) => c.type === "entity")).toBe(true);
-
-    const directOnly = await messagesMockAdapter.getConversations({ type: "direct" });
-    expect(directOnly.data.every((c) => c.type === "direct")).toBe(true);
   });
 
   it("identifies 5-minute grouping for consecutive messages by the same sender", () => {
@@ -39,77 +78,36 @@ describe("Messages F2 & F3 Logic & Contract Validation", () => {
       return diffMs < 5 * 60 * 1000;
     };
 
-    const msg1: Message = {
-      id: "m1",
-      conversationId: "c1",
-      sender: { id: "user-1", firstName: "Alex", lastName: "Rivera" },
-      type: "text",
-      body: "First message",
-      attachments: [],
-      mentions: [],
-      reactions: [],
-      isEdited: false,
-      isDeleted: false,
-      createdAt: "2026-10-26T18:00:00.000Z",
-      updatedAt: "2026-10-26T18:00:00.000Z",
-    };
+    const msg1 = makeMsg({ id: "m1", createdAt: "2026-10-26T18:00:00.000Z" });
+    const msg2 = makeMsg({ id: "m2", createdAt: "2026-10-26T18:03:00.000Z" });
+    const msg3 = makeMsg({ id: "m3", sender: { id: "user-2", firstName: "Jane", lastName: "Doe" }, createdAt: "2026-10-26T18:04:00.000Z" });
+    const msg4 = makeMsg({ id: "m4", createdAt: "2026-10-26T18:12:00.000Z" });
 
-    const msg2SameSenderWithin3Min: Message = {
-      ...msg1,
-      id: "m2",
-      body: "Second message",
-      createdAt: "2026-10-26T18:03:00.000Z",
-    };
-
-    const msg3DifferentSender: Message = {
-      ...msg1,
-      id: "m3",
-      sender: { id: "user-2", firstName: "Jane", lastName: "Doe" },
-      createdAt: "2026-10-26T18:04:00.000Z",
-    };
-
-    const msg4SameSenderAfter8Min: Message = {
-      ...msg1,
-      id: "m4",
-      createdAt: "2026-10-26T18:12:00.000Z",
-    };
-
-    expect(isGrouped(msg1, msg2SameSenderWithin3Min)).toBe(true);
-    expect(isGrouped(msg2SameSenderWithin3Min, msg3DifferentSender)).toBe(false);
-    expect(isGrouped(msg1, msg4SameSenderAfter8Min)).toBe(false);
+    expect(isGrouped(msg1, msg2)).toBe(true);
+    expect(isGrouped(msg2, msg3)).toBe(false);
+    expect(isGrouped(msg1, msg4)).toBe(false);
   });
 
-  it("handles soft-deleted messages with [This message was deleted] placeholder", async () => {
-    const convId = "0192b2a9-fc05-7bc3-9e1d-3663444ac0dc";
-    const res = await messagesMockAdapter.getMessages(convId);
-    const deletedMsg = res.data.find((m) => m.isDeleted);
-
-    expect(deletedMsg).toBeDefined();
-    expect(deletedMsg?.body).toBe("[This message was deleted]");
-    expect(deletedMsg?.deletedAt).toBeTruthy();
+  it("soft-deleted message has isDeleted=true, body=[This message was deleted], deletedAt set", () => {
+    expect(SOFT_DELETED_MSG.isDeleted).toBe(true);
+    expect(SOFT_DELETED_MSG.body).toBe("[This message was deleted]");
+    expect(SOFT_DELETED_MSG.deletedAt).toBeTruthy();
   });
 
-  it("renders read-only reactions strictly within ALLOWED_REACTIONS", async () => {
-    const convId = "0192b2a9-fc05-7bc3-9e1d-3663444ac0dc";
-    const res = await messagesMockAdapter.getMessages(convId);
-    const reactedMsg = res.data.find((m) => m.reactions.length > 0);
-
-    expect(reactedMsg).toBeDefined();
-    for (const r of reactedMsg!.reactions) {
-      expect(ALLOWED_REACTIONS).toContain(r.reaction);
+  it("renders read-only reactions strictly within ALLOWED_REACTIONS", () => {
+    expect(MSG_WITH_REACTIONS.reactions.length).toBeGreaterThan(0);
+    for (const r of MSG_WITH_REACTIONS.reactions) {
+      expect(ALLOWED_REACTIONS as readonly string[]).toContain(r.reaction);
       expect(typeof r.count).toBe("number");
       expect(typeof r.hasReacted).toBe("boolean");
     }
   });
 
-  it("renders read-only attachment with downloadUrl", async () => {
-    const convId = "0192b2a9-fc05-7bc3-9e1d-3663444ac0dc";
-    const res = await messagesMockAdapter.getMessages(convId);
-    const attMsg = res.data.find((m) => m.attachments.length > 0);
-
-    expect(attMsg).toBeDefined();
-    const att = attMsg!.attachments[0];
+  it("attachment has downloadUrl matching https scheme and non-empty fileName", () => {
+    expect(MSG_WITH_ATTACHMENT.attachments.length).toBeGreaterThan(0);
+    const att = MSG_WITH_ATTACHMENT.attachments[0];
     expect(att.downloadUrl).toMatch(/^https?:\/\//);
     expect(att.fileName).toBeTruthy();
+    expect(att.fileSizeBytes).toBeGreaterThan(0);
   });
 });

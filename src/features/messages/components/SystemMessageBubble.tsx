@@ -24,7 +24,10 @@ export function SystemMessageBubble({ message }: SystemMessageBubbleProps) {
   }
 
   return (
-    <div className="flex flex-col items-center justify-center my-2.5 px-4 text-center">
+    <div
+      data-slot="message-bubble"
+      className="flex flex-col items-center justify-center my-2.5 px-4 text-center"
+    >
       <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-muted/40 border border-dashed border-border text-muted-foreground text-[11px] leading-relaxed max-w-md">
         <span>{message.body}</span>
         {timeStr && <span className="text-[9px] opacity-70 shrink-0">• {timeStr}</span>}

@@ -39,10 +39,13 @@ export function CustomizeLabelsDialog({ open, onOpenChange }: CustomizeLabelsDia
   const { labels, updateLabel, resetToDefaults } = useFeatureFlagsStore();
   const [localLabels, setLocalLabels] = useState<FeatureLabels>(labels);
 
-  // Sync state whenever opened
+  // Sync local state to store whenever the dialog opens.
+  // startTransition satisfies react-hooks/set-state-in-effect (low-priority update).
   React.useEffect(() => {
     if (open) {
-      setLocalLabels(labels);
+      React.startTransition(() => {
+        setLocalLabels(labels);
+      });
     }
   }, [open, labels]);
 

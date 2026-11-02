@@ -10,8 +10,14 @@
  */
 "use client";
 
+import { useEffect } from "react";
 import { useMutation, useQueryClient, type InfiniteData } from "@tanstack/react-query";
-import { messagesKeys } from "../keys";
+import {
+  messagesKeys,
+  getPersistedFailedMessages,
+  savePersistedFailedMessage,
+  removePersistedFailedMessage,
+} from "../keys";
 import { messagesClient } from "../client";
 import { Message, SendMessagePayload, ApiPaginatedEnvelope, ConversationSummary } from "../types";
 import { useAuthStore } from "@/stores/authStore";
@@ -31,6 +37,29 @@ export interface SendMessageOptions {
 export function useSendMessage(conversationId: string) {
   const queryClient = useQueryClient();
   const { user } = useAuthStore();
+
+  // Restore any persisted failed sends from localStorage on reload
+  useEffect(() => {
+    if (!user?.tenantId || !user?.id || !conversationId) return;
+    const failedMessages = getPersistedFailedMessages<Message>(user.tenantId, user.id, conversationId);
+    if (failedMessages.length === 0) return;
+
+    const queryKey = messagesKeys.messages(conversationId);
+    queryClient.setQueryData<InfiniteData<ApiPaginatedEnvelope<Message>>>(queryKey, (old) => {
+      if (!old?.pages || old.pages.length === 0) return old;
+      const existingIds = new Set(
+        old.pages.flatMap((p) => p.data.map((m) => m.clientMessageId || m.id))
+      );
+      const toAdd = failedMessages.filter((m) => !existingIds.has(m.clientMessageId || m.id));
+      if (toAdd.length === 0) return old;
+
+      const firstPage = old.pages[0];
+      return {
+        ...old,
+        pages: [{ ...firstPage, data: [...toAdd, ...firstPage.data] }, ...old.pages.slice(1)],
+      };
+    });
+  }, [conversationId, queryClient, user?.id, user?.tenantId]);
 
   const mutation = useMutation<
     Message,
@@ -135,6 +164,11 @@ export function useSendMessage(conversationId: string) {
     onSuccess: (confirmedMsg, vars) => {
       const queryKey = messagesKeys.messages(vars.conversationId);
 
+      // Remove from persisted failed storage if it was previously failed
+      if (user?.tenantId && user?.id && vars.clientMessageId) {
+        removePersistedFailedMessage(user.tenantId, user.id, vars.conversationId, vars.clientMessageId);
+      }
+
       // Replace optimistic message by clientMessageId with confirmed message from server
       queryClient.setQueryData<InfiniteData<ApiPaginatedEnvelope<Message>>>(queryKey, (old) => {
         if (!old?.pages) return old;
@@ -186,6 +220,12 @@ export function useSendMessage(conversationId: string) {
 
     onError: (error, vars) => {
       const queryKey = messagesKeys.messages(vars.conversationId);
+      const err = error as Error & { status?: number; retryAfter?: number };
+      const retryAfter = err.retryAfter;
+      const errorMsg =
+        err.status === 429 && retryAfter
+          ? `Rate limited. Retry after ${retryAfter}s`
+          : error.message || "Failed to send";
 
       // Update message in cache to "failed" status with message
       queryClient.setQueryData<InfiniteData<ApiPaginatedEnvelope<Message>>>(queryKey, (old) => {
@@ -197,7 +237,7 @@ export function useSendMessage(conversationId: string) {
               return {
                 ...m,
                 status: "failed" as const,
-                errorMessage: error.message || "Failed to send",
+                errorMessage: errorMsg,
               };
             }
             return m;
@@ -207,6 +247,39 @@ export function useSendMessage(conversationId: string) {
 
         return { ...old, pages: newPages };
       });
+
+      // Persist failed send in localStorage scoped to tenantId + userId + conversationId
+      if (user?.tenantId && user?.id && vars.clientMessageId) {
+        const failedMsg: Message = {
+          id: vars.clientMessageId,
+          conversationId: vars.conversationId,
+          clientMessageId: vars.clientMessageId,
+          parentMessageId: vars.parentMessageId || null,
+          parentMessage: vars.parentMessage || null,
+          type: "text",
+          body: vars.body,
+          sender: user
+            ? {
+                id: user.id,
+                firstName: user.firstName || "You",
+                lastName: user.lastName || "",
+                avatarUrl: user.avatarUrl || null,
+              }
+            : { id: "me", firstName: "You", lastName: "", avatarUrl: null },
+          attachments: [],
+          mentions: [],
+          reactions: [],
+          isEdited: false,
+          editedAt: null,
+          isDeleted: false,
+          deletedAt: null,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+          status: "failed",
+          errorMessage: errorMsg,
+        };
+        savePersistedFailedMessage(user.tenantId, user.id, vars.conversationId, failedMsg);
+      }
     },
   });
 

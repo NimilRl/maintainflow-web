@@ -51,6 +51,7 @@ export function MessageBubble({
 
   return (
     <div
+      data-slot="message-bubble"
       className={cn(
         "group relative flex flex-col max-w-[85%] sm:max-w-[75%]",
         isSelf ? "ml-auto items-end" : "mr-auto items-start",
@@ -94,7 +95,10 @@ export function MessageBubble({
         )}
 
         {/* Message body with unbreakable string & long URL protection */}
-        <p className="whitespace-pre-wrap break-words break-all [overflow-wrap:anywhere] max-w-full">
+        <p
+          data-slot="message-bubble-body"
+          className="whitespace-pre-wrap break-words break-all [overflow-wrap:anywhere] max-w-full"
+        >
           {message.body}
         </p>
 

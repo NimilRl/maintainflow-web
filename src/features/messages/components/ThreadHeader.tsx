@@ -7,19 +7,40 @@
 
 import React from "react";
 import { ArrowLeft, Users, FileText, User as UserIcon } from "lucide-react";
-import { ConversationDetail } from "../types";
+import { ConversationDetail, UserPresenceMap } from "../types";
+import { cn } from "@/lib/utils";
 
 export interface ThreadHeaderProps {
   conversation: ConversationDetail | null;
   onBack?: () => void;
   showBackButton?: boolean;
+  presenceMap?: UserPresenceMap;
+  currentUserId?: string | null;
 }
 
 export function ThreadHeader({
   conversation,
   onBack,
   showBackButton = false,
+  presenceMap,
+  currentUserId,
 }: ThreadHeaderProps) {
+  const isDirect = conversation?.type === "direct";
+  const otherParticipant = isDirect
+    ? conversation?.participants.find((p) => p.userId !== currentUserId) || conversation?.participants[0]
+    : null;
+  const isOnline = otherParticipant
+    ? presenceMap?.[otherParticipant.userId]?.status === "online"
+    : false;
+
+  const onlineMembersCount = React.useMemo(() => {
+    if (!conversation) return 0;
+    if (isDirect) return isOnline ? 1 : 0;
+    return conversation.participants.filter(
+      (p) => presenceMap?.[p.userId]?.status === "online"
+    ).length;
+  }, [conversation, isDirect, isOnline, presenceMap]);
+
   if (!conversation) {
     return (
       <div className="h-14 border-b border-border flex items-center px-4 bg-card/50">
@@ -55,7 +76,7 @@ export function ThreadHeader({
   };
 
   const participantNames = conversation.participants
-    .map((p) => p.firstName ? `${p.firstName} ${p.lastName ?? ""}`.trim() : `User ${p.userId.slice(0, 4)}`)
+    .map((p) => (p.firstName ? `${p.firstName} ${p.lastName ?? ""}`.trim() : `User ${p.userId.slice(0, 4)}`))
     .join(", ");
 
   return (
@@ -72,13 +93,25 @@ export function ThreadHeader({
           </button>
         )}
 
-        <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center font-semibold text-xs border border-border shrink-0">
-          {conversation.type === "entity" ? (
-            <FileText className="w-4 h-4 text-primary" />
-          ) : conversation.type === "group" ? (
-            <Users className="w-4 h-4 text-muted-foreground" />
-          ) : (
-            <UserIcon className="w-4 h-4 text-muted-foreground" />
+        <div className="relative shrink-0">
+          <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center font-semibold text-xs border border-border">
+            {conversation.type === "entity" ? (
+              <FileText className="w-4 h-4 text-primary" />
+            ) : conversation.type === "group" ? (
+              <Users className="w-4 h-4 text-muted-foreground" />
+            ) : (
+              <UserIcon className="w-4 h-4 text-muted-foreground" />
+            )}
+          </div>
+          {isDirect && (
+            <span
+              data-slot="presence-dot"
+              aria-label={isOnline ? "Online" : "Offline"}
+              className={cn(
+                "absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-card",
+                isOnline ? "bg-emerald-500" : "bg-muted-foreground/40"
+              )}
+            />
           )}
         </div>
 
@@ -88,13 +121,22 @@ export function ThreadHeader({
               data-slot="thread-header-title"
               className="font-semibold text-xs sm:text-sm truncate text-foreground"
             >
-              {conversation.title}
+              {conversation.title || (isDirect ? "Direct Message" : "Conversation")}
             </h2>
             {getTypeChip()}
           </div>
-          <span className="text-[10px] text-muted-foreground truncate" title={participantNames}>
-            {conversation.participants.length} member{conversation.participants.length === 1 ? "" : "s"}: {participantNames}
-          </span>
+          <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground truncate">
+            {isDirect ? (
+              <span className={cn(isOnline ? "text-emerald-600 dark:text-emerald-400 font-medium" : "")}>
+                {isOnline ? "Online" : "Offline"}
+              </span>
+            ) : (
+              <span title={participantNames}>
+                {conversation.participants.length} member{conversation.participants.length === 1 ? "" : "s"}
+                {onlineMembersCount > 0 && ` • ${onlineMembersCount} online`}
+              </span>
+            )}
+          </div>
         </div>
       </div>
     </div>

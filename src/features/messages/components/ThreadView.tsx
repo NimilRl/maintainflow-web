@@ -5,14 +5,16 @@
  */
 "use client";
 
-import React, { useState } from "react";
-import { MessageSquare } from "lucide-react";
+import React, { useState, useEffect } from "react";
+import { MessageSquare, Lock } from "lucide-react";
 import { useConversation } from "../hooks/useMessagesQueries";
 import { useSendMessage } from "../hooks/useSendMessage";
+import { setActiveConversationId } from "../client";
 import { ThreadHeader } from "./ThreadHeader";
 import { MessageList } from "./MessageList";
 import { MessageComposer } from "./MessageComposer";
-import { Message } from "../types";
+import { TypingIndicator } from "./TypingIndicator";
+import { Message, TypingUserState, UserPresenceMap } from "../types";
 import { useAuthStore } from "@/stores/authStore";
 import { cn } from "@/lib/utils";
 
@@ -21,6 +23,9 @@ export interface ThreadViewProps {
   onBack?: () => void;
   showBackButton?: boolean;
   className?: string;
+  typingUsers?: TypingUserState[];
+  presenceMap?: UserPresenceMap;
+  isForbidden?: boolean;
 }
 
 export function ThreadView({
@@ -28,12 +33,22 @@ export function ThreadView({
   onBack,
   showBackButton = false,
   className,
+  typingUsers = [],
+  presenceMap,
+  isForbidden = false,
 }: ThreadViewProps) {
   const { data: convData, error } = useConversation(conversationId);
   const currentUserId = useAuthStore((s) => s.userId);
   const [replyingTo, setReplyingTo] = useState<Message | null>(null);
 
   const { send, retry, isSending } = useSendMessage(conversationId || "");
+
+  useEffect(() => {
+    setActiveConversationId(conversationId);
+    return () => {
+      setActiveConversationId(null);
+    };
+  }, [conversationId]);
 
   if (!conversationId) {
     return (
@@ -54,6 +69,25 @@ export function ThreadView({
     );
   }
 
+  if (isForbidden) {
+    return (
+      <div
+        className={cn(
+          "flex-1 flex flex-col items-center justify-center p-8 text-center select-none bg-card/20",
+          className
+        )}
+      >
+        <div className="w-12 h-12 rounded-full bg-destructive/10 flex items-center justify-center mb-3 text-destructive border border-destructive/20">
+          <Lock className="w-6 h-6" />
+        </div>
+        <h3 className="font-semibold text-sm text-foreground">Access Restricted</h3>
+        <p className="text-xs text-muted-foreground mt-1 max-w-xs leading-relaxed">
+          You do not have permission to view or participate in this conversation room.
+        </p>
+      </div>
+    );
+  }
+
   if (error) {
     return (
       <div
@@ -68,6 +102,9 @@ export function ThreadView({
   }
 
   const conversation = convData?.data ?? null;
+  const currentParticipant = conversation?.participants?.find(
+    (p) => p.userId === currentUserId
+  );
 
   const handleSend = async (content: {
     body: string;
@@ -87,11 +124,13 @@ export function ThreadView({
   };
 
   return (
-    <div className={cn("flex flex-col h-full bg-background overflow-hidden", className)}>
+    <div className={cn("flex flex-col h-full bg-background overflow-hidden relative", className)}>
       <ThreadHeader
         conversation={conversation}
         onBack={onBack}
         showBackButton={showBackButton}
+        presenceMap={presenceMap}
+        currentUserId={currentUserId}
       />
 
       <MessageList
@@ -99,6 +138,15 @@ export function ThreadView({
         currentUserId={currentUserId}
         onReply={(msg) => setReplyingTo(msg)}
         onRetry={handleRetry}
+        isForbidden={isForbidden}
+        lastReadMessageId={currentParticipant?.lastReadMessageId}
+        lastReadAt={currentParticipant?.lastReadAt}
+      />
+
+      {/* Ephemeral Typing Indicator Banner */}
+      <TypingIndicator
+        typingUsers={typingUsers}
+        currentUserId={currentUserId}
       />
 
       <MessageComposer

@@ -41,18 +41,21 @@ export function WorkspacePickerModal({
   const [isCustomMode, setIsCustomMode] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Set default selection when modal opens
+  // Set default selection when modal opens.
+  // startTransition satisfies react-hooks/set-state-in-effect (low-priority update).
   useEffect(() => {
     if (isOpen) {
-      setError(null);
-      if (knownWorkspaces.length > 0) {
-        setSelectedSlug(knownWorkspaces[0].slug);
-        setIsCustomMode(false);
-      } else {
-        setSelectedSlug("");
-        setIsCustomMode(true);
-      }
-      setCustomSlug("");
+      React.startTransition(() => {
+        setError(null);
+        if (knownWorkspaces.length > 0) {
+          setSelectedSlug(knownWorkspaces[0].slug);
+          setIsCustomMode(false);
+        } else {
+          setSelectedSlug("");
+          setIsCustomMode(true);
+        }
+        setCustomSlug("");
+      });
     }
   }, [isOpen, knownWorkspaces]);
 

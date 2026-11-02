@@ -32,8 +32,11 @@ async function main() {
   console.log(`Base URL: ${BASE_URL}`);
   console.log("==================================================\n");
 
-  const email = "admin@demo.com";
-  const password = "Admin@1234";
+  const email = process.env.TEST_ADMIN_EMAIL || process.env.DEMO_EMAIL || "admin@demo.com";
+  const password = process.env.TEST_ADMIN_PASSWORD || process.env.DEMO_PASSWORD;
+  if (!password) {
+    throw new Error("Missing required password. Please set TEST_ADMIN_PASSWORD or DEMO_PASSWORD.");
+  }
 
   const browser = await chromium.launch({ channel: "msedge", headless: true });
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });

@@ -24,7 +24,10 @@ async function main() {
 
   const ts = Date.now();
   const email = `msg.f2f3+${ts}@example.com`;
-  const password = "Password123!";
+  const password = process.env.TEST_PASSWORD || process.env.DEMO_PASSWORD;
+  if (!password) {
+    throw new Error("Missing TEST_PASSWORD or DEMO_PASSWORD environment variable.");
+  }
   const companyName = `Messages Precision ${ts}`;
 
   console.log("Step 1: Signing up test user:", email);

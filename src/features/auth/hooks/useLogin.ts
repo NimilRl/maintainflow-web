@@ -174,7 +174,7 @@ export function useLogin() {
 }
 
 export function mapLoginError(err: unknown): string {
-  let message = "Invalid email or password. Please try again.";
+  const message = "Invalid email or password. Please try again.";
 
   if (err instanceof ApiError || (err as { status?: number })?.status === 401) {
     const rawData = (err as { rawData?: unknown })?.rawData;

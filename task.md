@@ -47,7 +47,7 @@ The owner's ranked priorities break any tie: free tier → speed → offline/con
 
 ## Phase 6 — Insight & the rest
 - [x] 6.1 Reporting / Dashboards (Recharts + 4 real analytics endpoints, needs human confirmation)
-- [x] 6.2 Messages — Milestones F1, F2, F3 & F4 (Inbox Shell, 2-Pane, Thread View, Composer, Optimistic Send against Real API, Reply-to) (done, verified with Playwright & real API, needs human confirmation) · F5 (Realtime) next
+- [x] 6.2 Messages — Milestones F-A (Cleanup & hardening) and F-B (Mark-read & unread, monotonic, BroadcastChannel cross-tab sync) (done, verified with real NestJS backend, Playwright & Vitest, needs human confirmation) · F-C (Sync catch-up) next
 - [ ] 6.3 Setup Center
 
 ## Phase 7 — Settings & org config (see MAINTAINX_SETTINGS.md)
