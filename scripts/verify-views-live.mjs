@@ -23,7 +23,10 @@ async function main() {
   // Step 1: Create fresh tenant user
   const ts = Date.now();
   const email = `audit.user+${ts}@example.com`;
-  const password = process.env.DEMO_PASSWORD ?? '';
+  const password = process.env.TEST_PASSWORD || process.env.DEMO_PASSWORD;
+  if (!password) {
+    throw new Error("Missing TEST_PASSWORD or DEMO_PASSWORD environment variable.");
+  }
   const companyName = `Precision Corp ${ts}`;
 
   console.log("Step 1: Signing up test user:", email);

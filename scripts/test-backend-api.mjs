@@ -1,11 +1,14 @@
 async function main() {
+  const email = process.env.TEST_ADMIN_EMAIL || process.env.DEMO_EMAIL || "admin@demo.com";
+  const password = process.env.TEST_ADMIN_PASSWORD || process.env.DEMO_PASSWORD;
+  if (!password) {
+    throw new Error("Missing required password. Please set TEST_ADMIN_PASSWORD or DEMO_PASSWORD.");
+  }
+
   const loginRes = await fetch("http://localhost:4000/api/backend/v1/auth/login", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      email: "admin@demo.com",
-      password: process.env.DEMO_PASSWORD ?? '',
-    }),
+    body: JSON.stringify({ email, password }),
   });
 
   const authData = await loginRes.json();

@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 
-export type ThemeId = "warm" | "ocean" | "graphite" | "forest" | "indigo" | "slate" | "burgundy";
+export type ThemeId = "warm" | "ocean" | "graphite" | "forest" | "indigo" | "slate" | "burgundy" | "light";
 
 export const THEMES: { id: ThemeId; label: string; bg: string; brand: string }[] = [
   { id: "warm", label: "Warm Paper", bg: "#F5EFE6", brand: "#0D6D66" },
@@ -29,6 +29,7 @@ export const THEMES: { id: ThemeId; label: string; bg: string; brand: string }[]
   { id: "indigo", label: "Indigo", bg: "#F4F5FA", brand: "#4F46E5" },
   { id: "slate", label: "Slate", bg: "#F8FAFC", brand: "#0F172A" },
   { id: "burgundy", label: "Burgundy", bg: "#2A1519", brand: "#9F1239" },
+  { id: "light", label: "Light", bg: "#FFFFFF", brand: "#334155" },
 ];
 
 const THEME_KEY = "mf-theme";

@@ -6,11 +6,14 @@
 export * from "./types";
 export * from "./keys";
 export * from "./client";
-export * from "./mockAdapter";
+export * from "./realtime";
+export * from "./broadcast";
 
 // Hooks
 export * from "./hooks/useMessagesQueries";
 export * from "./hooks/useSendMessage";
+export * from "./hooks/useMessagesRealtime";
+export * from "./hooks/useMarkRead";
 
 // Components
 export * from "./components/MessagesShell";
@@ -24,3 +27,7 @@ export * from "./components/MessageBubble";
 export * from "./components/MessageComposer";
 export * from "./components/SystemMessageBubble";
 export * from "./components/DateDivider";
+export * from "./components/ConnectionStatusBanner";
+export * from "./components/TypingIndicator";
+export * from "./components/NewMessageDialog";
+

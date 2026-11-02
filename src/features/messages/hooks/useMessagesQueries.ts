@@ -7,6 +7,7 @@
 import { useQuery, useInfiniteQuery } from "@tanstack/react-query";
 import { messagesKeys } from "../keys";
 import { messagesClient } from "../client";
+import { messagesRealtime } from "../realtime";
 import {
   ConversationSummary,
   ConversationDetail,
@@ -14,18 +15,49 @@ import {
   ApiPaginatedEnvelope,
   ApiResponseEnvelope,
   UnreadCountsResponse,
+  DirectoryUser,
 } from "../types";
 
 /**
+ * Returns dynamic safety polling interval: 60s while connected, 15s while disconnected.
+ * Returns false when tab is in background (visibilityState === "hidden") to guarantee zero background polling.
+ */
+export function getMessagesPollingInterval(): number | false {
+  if (typeof document !== "undefined" && document.visibilityState === "hidden") {
+    return false;
+  }
+  return messagesRealtime.getStatus() === "connected" ? 60_000 : 15_000;
+}
+
+/**
  * Hook to retrieve overall unread message badge count.
+ * Catches 403 silently to hide the badge when user lacks messages permission on the active site/role.
  */
 export function useMessagesUnreadCount() {
   const query = useQuery<ApiResponseEnvelope<UnreadCountsResponse>, Error, number>({
     queryKey: messagesKeys.unreadCount(),
-    queryFn: () => messagesClient.getUnreadCount(),
-    select: (res) => res.data?.totalUnread ?? 0,
-    staleTime: 15_000,
-    refetchInterval: 30_000,
+    queryFn: async () => {
+      try {
+        return await messagesClient.getUnreadCount();
+      } catch (err: unknown) {
+        if ((err as { status?: number })?.status === 403) {
+          // Handle 403 silently: user does not have messaging permission on this site/role
+          return {
+            data: { total: 0, conversations: [] },
+            request_id: "forbidden_silent",
+          };
+        }
+        throw err;
+      }
+    },
+    select: (res) => res.data?.total ?? 0,
+    staleTime: 10_000,
+    refetchInterval: () => getMessagesPollingInterval(),
+    refetchIntervalInBackground: false,
+    retry: (failureCount, error: unknown) => {
+      if ((error as { status?: number })?.status === 403) return false;
+      return failureCount < 3;
+    },
   });
 
   return {
@@ -49,6 +81,8 @@ export function useConversations(params?: {
     queryKey: messagesKeys.conversationList(params),
     queryFn: () => messagesClient.getConversations(params),
     staleTime: 10_000,
+    refetchInterval: () => getMessagesPollingInterval(),
+    refetchIntervalInBackground: false,
   });
 }
 
@@ -86,3 +120,34 @@ export function useInfiniteMessageHistory(
     staleTime: 10_000,
   });
 }
+
+/**
+ * Hook to retrieve directory users with cursor pagination and debounced search.
+ */
+export function useInfiniteDirectory(params: {
+  search?: string;
+  siteId?: string;
+  limit?: number;
+  enabled?: boolean;
+} = {}) {
+  return useInfiniteQuery<ApiPaginatedEnvelope<DirectoryUser>, Error>({
+    queryKey: messagesKeys.directory({
+      search: params.search,
+      siteId: params.siteId,
+      limit: params.limit,
+    }),
+    queryFn: ({ pageParam }) =>
+      messagesClient.getDirectory({
+        search: params.search,
+        siteId: params.siteId,
+        limit: params.limit ?? 20,
+        cursor: pageParam as string | undefined,
+      }),
+    initialPageParam: undefined,
+    getNextPageParam: (lastPage) =>
+      lastPage.meta?.hasNextPage ? lastPage.meta.nextCursor ?? undefined : undefined,
+    enabled: params.enabled !== false,
+    staleTime: 30_000,
+  });
+}
+

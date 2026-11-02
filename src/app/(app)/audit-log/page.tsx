@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useState, useCallback } from "react";
+import React, { Suspense, useState, useCallback, useMemo } from "react";
 import { ScrollText, Search, RefreshCw, ChevronDown } from "lucide-react";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
@@ -94,6 +94,53 @@ function AuditLogContent() {
     refetch();
   }, [refetch]);
 
+  const columns = useMemo<ColumnDef<(typeof allLogs)[number]>[]>(
+    () => [
+      {
+        id: "action",
+        header: "Action",
+        cell: (entry) => <ActionBadge action={entry.action} />,
+      },
+      {
+        id: "entityType",
+        header: "Entity type",
+        cell: (entry) => (
+          <span className="text-xs font-mono font-medium text-foreground">
+            {entry.entityType}
+          </span>
+        ),
+      },
+      {
+        id: "entityId",
+        header: "Entity ID",
+        cell: (entry) => (
+          <span className="font-mono text-xs text-muted-foreground truncate max-w-[260px] block">
+            {entry.entityId}
+          </span>
+        ),
+      },
+      {
+        id: "user",
+        header: "User",
+        cell: (entry) => (
+          <span className="text-xs text-muted-foreground truncate max-w-[200px] block">
+            {entry.userEmail || "System"}
+          </span>
+        ),
+      },
+      {
+        id: "createdAt",
+        header: "Timestamp",
+        cell: (entry) => (
+          <span className="font-mono text-xs text-muted-foreground tabular-nums">
+            {format(new Date(entry.createdAt), "MMM d, yyyy HH:mm")}
+          </span>
+        ),
+      },
+    ],
+    []
+  );
+
   if (authLoading) {
     return (
       <div className="space-y-4 max-w-5xl mx-auto">
@@ -121,50 +168,6 @@ function AuditLogContent() {
       </PageShell>
     );
   }
-
-  const columns: ColumnDef<(typeof allLogs)[number]>[] = [
-    {
-      id: "action",
-      header: "Action",
-      cell: (entry) => <ActionBadge action={entry.action} />,
-    },
-    {
-      id: "entityType",
-      header: "Entity type",
-      cell: (entry) => (
-        <span className="text-xs font-mono font-medium text-foreground">
-          {entry.entityType}
-        </span>
-      ),
-    },
-    {
-      id: "entityId",
-      header: "Entity ID",
-      cell: (entry) => (
-        <span className="font-mono text-xs text-muted-foreground truncate max-w-[260px] block">
-          {entry.entityId}
-        </span>
-      ),
-    },
-    {
-      id: "user",
-      header: "User",
-      cell: (entry) => (
-        <span className="text-xs text-muted-foreground truncate max-w-[200px] block">
-          {entry.userEmail || "System"}
-        </span>
-      ),
-    },
-    {
-      id: "createdAt",
-      header: "Timestamp",
-      cell: (entry) => (
-        <span className="font-mono text-xs text-muted-foreground tabular-nums">
-          {format(new Date(entry.createdAt), "MMM d, yyyy HH:mm")}
-        </span>
-      ),
-    },
-  ];
 
   return (
     <PageShell>

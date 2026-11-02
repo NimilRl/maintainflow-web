@@ -262,9 +262,15 @@ export interface AttachmentUrlResponse {
   expiresInSeconds: number;
 }
 
+export interface UnreadConversationEntry {
+  conversationId: string;
+  unreadCount: number;
+  muted: boolean;
+}
+
 export interface UnreadCountsResponse {
-  totalUnread: number;
-  conversations: Record<string, number>;
+  total: number;
+  conversations: UnreadConversationEntry[];
 }
 
 export interface MarkReadResponse {
@@ -353,8 +359,9 @@ export interface MessagesSearchResponse {
 export interface MessagesClientEvents {
   subscribe_conversation: (payload: { conversationId: string }) => void;
   unsubscribe_conversation: (payload: { conversationId: string }) => void;
-  typing_start: (payload: { conversationId: string }) => void;
-  typing_stop: (payload: { conversationId: string }) => void;
+  typing: (payload: { conversationId: string }) => void;
+  typing_start?: (payload: { conversationId: string }) => void;
+  typing_stop?: (payload: { conversationId: string }) => void;
   presence_ping: (payload?: { isTyping?: boolean }) => void;
   reauth: (
     payload: { token: string },
@@ -365,12 +372,14 @@ export interface MessagesClientEvents {
 export interface ConversationUpdatedEventPayload {
   conversationId: string;
   lastMessage?: ConversationLastMessage | null;
-  unreadCount: number;
+  unreadCount?: number;
   updatedAt: string;
 }
 
 export interface UnreadUpdatedEventPayload {
-  totalUnread: number;
+  totalUnread?: number;
+  conversationId?: string;
+  unreadCount?: number;
 }
 
 export interface AuthRevokedEventPayload {
@@ -379,16 +388,18 @@ export interface AuthRevokedEventPayload {
 
 export interface MessageUpdatedEventPayload {
   messageId: string;
+  id?: string;
   conversationId: string;
   body: string;
-  isEdited: true;
+  isEdited?: boolean;
   editedAt: string;
 }
 
 export interface MessageDeletedEventPayload {
   messageId: string;
+  id?: string;
   conversationId: string;
-  isDeleted: true;
+  isDeleted?: boolean;
   deletedAt: string;
 }
 
@@ -411,8 +422,9 @@ export interface ReadUpdatedEventPayload {
 export interface TypingEventPayload {
   conversationId: string;
   userId: string;
-  userName: string;
-  isTyping: boolean;
+  userName?: string;
+  name?: string;
+  isTyping?: boolean;
 }
 
 export interface PresenceEventPayload {
@@ -421,10 +433,44 @@ export interface PresenceEventPayload {
   lastSeenAt?: string;
 }
 
+export interface AuthExpiringEventPayload {
+  expiresInSeconds?: number;
+  message?: string;
+}
+
+export interface SubscribeErrorEventPayload {
+  conversationId?: string;
+  message?: string;
+  error?: string;
+  code?: number;
+}
+
+export type RealtimeConnectionStatus =
+  | "connected"
+  | "connecting"
+  | "disconnected"
+  | "reconnecting";
+
+export interface TypingUserState {
+  userId: string;
+  userName: string;
+  expiresAt: number;
+}
+
+export type ConversationTypingUsers = Record<string, TypingUserState>;
+
+export interface PresenceUserState {
+  status: "online" | "offline";
+  lastSeenAt?: string;
+}
+
+export type UserPresenceMap = Record<string, PresenceUserState>;
+
 export interface MessagesServerEvents {
   "conversation.updated": (payload: ConversationUpdatedEventPayload) => void;
   "unread.updated": (payload: UnreadUpdatedEventPayload) => void;
   "auth.revoked": (payload: AuthRevokedEventPayload) => void;
+  "auth.expiring"?: (payload?: AuthExpiringEventPayload) => void;
   "message.created": (payload: Message) => void;
   "message.updated": (payload: MessageUpdatedEventPayload) => void;
   "message.deleted": (payload: MessageDeletedEventPayload) => void;
@@ -432,4 +478,42 @@ export interface MessagesServerEvents {
   "read.updated": (payload: ReadUpdatedEventPayload) => void;
   typing: (payload: TypingEventPayload) => void;
   presence: (payload: PresenceEventPayload) => void;
+  subscribe_error?: (payload: SubscribeErrorEventPayload) => void;
 }
+
+export interface MessagesRealtimeInterface {
+  connect(): void;
+  disconnect(): void;
+  reauth(token: string): Promise<boolean>;
+  subscribeConversation(conversationId: string): void;
+  unsubscribeConversation(conversationId: string): void;
+  startTyping(conversationId: string): void;
+  stopTyping(conversationId: string): void;
+  sendPresencePing(): void;
+  getStatus(): RealtimeConnectionStatus;
+  onStatusChange(listener: (status: RealtimeConnectionStatus) => void): () => void;
+  onTypingChange(
+    listener: (typingMap: Record<string, ConversationTypingUsers>) => void
+  ): () => void;
+  onPresenceChange(listener: (presenceMap: UserPresenceMap) => void): () => void;
+  onConversationForbidden(listener: (conversationId: string) => void): () => void;
+  onReconnect(listener: () => void): () => void;
+}
+
+export interface DirectoryUser {
+  id: string;
+  name: string;
+  email: string;
+  avatarUrl?: string | null;
+  role?: string | null;
+  presence?: "online" | "offline";
+  existingDirectConversationId?: string | null;
+}
+
+export interface DirectoryQueryParams {
+  search?: string;
+  cursor?: string;
+  limit?: number;
+  siteId?: string;
+}
+

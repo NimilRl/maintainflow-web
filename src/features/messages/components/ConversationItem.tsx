@@ -7,7 +7,7 @@
 
 import React from "react";
 import { isToday, isYesterday, format, parseISO } from "date-fns";
-import { Users, FileText, User as UserIcon } from "lucide-react";
+import { Users, FileText, User as UserIcon, BellOff } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ConversationSummary } from "../types";
 
@@ -15,6 +15,7 @@ export interface ConversationItemProps {
   conversation: ConversationSummary;
   isActive: boolean;
   onSelect: () => void;
+  isOnline?: boolean;
 }
 
 function formatConversationTime(dateStr?: string | null): string {
@@ -38,6 +39,7 @@ export function ConversationItem({
   conversation,
   isActive,
   onSelect,
+  isOnline,
 }: ConversationItemProps) {
   const timeText = formatConversationTime(
     conversation.lastMessage?.createdAt || conversation.updatedAt
@@ -60,9 +62,14 @@ export function ConversationItem({
       : conversation.lastMessage.body
     : "No messages yet";
 
+  const displayTitle =
+    conversation.title ||
+    (conversation.type === "direct" ? "Direct Message" : "Conversation");
+
   return (
     <button
       type="button"
+      data-slot="conversation-item"
       onClick={onSelect}
       data-conversation-id={conversation.id}
       data-active={isActive ? "true" : undefined}
@@ -78,6 +85,16 @@ export function ConversationItem({
         <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center font-medium text-xs text-foreground/80 border border-border">
           {getIcon()}
         </div>
+        {conversation.type === "direct" && isOnline !== undefined && (
+          <span
+            data-slot="conversation-presence-dot"
+            aria-label={isOnline ? "Online" : "Offline"}
+            className={cn(
+              "absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-card",
+              isOnline ? "bg-emerald-500" : "bg-muted-foreground/30"
+            )}
+          />
+        )}
         {conversation.type === "entity" && (
           <span className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-primary/20 border border-primary flex items-center justify-center text-[8px] font-bold text-primary">
             E
@@ -89,11 +106,20 @@ export function ConversationItem({
       <div className="flex-1 min-w-0">
         <div className="flex items-center justify-between gap-1">
           <span className="font-semibold text-xs truncate text-foreground">
-            {conversation.title}
+            {displayTitle}
           </span>
-          <span className="text-[10px] text-muted-foreground shrink-0 font-medium">
-            {timeText}
-          </span>
+          <div className="flex items-center gap-1 shrink-0">
+            {conversation.isMuted && (
+              <BellOff
+                className="w-3 h-3 text-muted-foreground"
+                aria-label="Muted conversation"
+                data-slot="conversation-muted-icon"
+              />
+            )}
+            <span className="text-[10px] text-muted-foreground font-medium">
+              {timeText}
+            </span>
+          </div>
         </div>
 
         {/* Snippet + Unread Pill */}
@@ -113,7 +139,13 @@ export function ConversationItem({
           {conversation.unreadCount > 0 && (
             <span
               data-slot="conversation-unread-badge"
-              className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] font-bold rounded-full bg-primary text-primary-foreground leading-none shrink-0"
+              data-muted={conversation.isMuted ? "true" : undefined}
+              className={cn(
+                "inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] font-bold rounded-full leading-none shrink-0",
+                conversation.isMuted
+                  ? "bg-muted text-muted-foreground border border-border"
+                  : "bg-primary text-primary-foreground"
+              )}
             >
               {conversation.unreadCount > 99 ? "99+" : conversation.unreadCount}
             </span>

@@ -6,17 +6,20 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import { Search, X, MessageSquare, AlertCircle } from "lucide-react";
+import { Search, X, MessageSquare, AlertCircle, SquarePen, Users } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { useConversations } from "../hooks/useMessagesQueries";
 import { ConversationItem } from "./ConversationItem";
 import { ConversationItemSkeleton } from "./ConversationItemSkeleton";
 import { cn } from "@/lib/utils";
-import { ConversationType } from "../types";
+import { ConversationType, UserPresenceMap } from "../types";
 
 export interface ConversationListProps {
   activeConversationId?: string | null;
   onSelectConversation: (id: string) => void;
+  onNewMessage?: (initialMode?: "direct" | "group") => void;
   className?: string;
+  presenceMap?: UserPresenceMap;
 }
 
 type FilterType = "all" | ConversationType;
@@ -24,7 +27,9 @@ type FilterType = "all" | ConversationType;
 export function ConversationList({
   activeConversationId,
   onSelectConversation,
+  onNewMessage,
   className,
+  presenceMap,
 }: ConversationListProps) {
   const [filterType, setFilterType] = useState<FilterType>("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -48,6 +53,23 @@ export function ConversationList({
     <div className={cn("flex flex-col h-full bg-card/50 overflow-hidden", className)}>
       {/* Search Header */}
       <div className="p-3 border-b border-border space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold tracking-tight text-foreground select-none">
+            Messages
+          </h2>
+          <Button
+            size="sm"
+            variant="default"
+            onClick={() => onNewMessage?.("direct")}
+            className="h-8 min-h-[44px] min-w-[44px] sm:min-w-0 sm:min-h-0 px-2.5 sm:px-3 text-xs font-medium gap-1.5 cursor-pointer rounded-lg shadow-xs"
+            aria-label="New message"
+            data-testid="new-message-button"
+          >
+            <SquarePen className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span className="hidden sm:inline">New message</span>
+          </Button>
+        </div>
+
         <div className="relative">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <input
@@ -55,7 +77,7 @@ export function ConversationList({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search conversations..."
-            className="w-full pl-8 pr-8 py-1.5 text-xs rounded-md bg-background border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+            className="w-full pl-8 pr-8 py-1.5 text-xs rounded-md bg-background border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary text-[16px] sm:text-xs"
           />
           {searchQuery && (
             <button
@@ -114,25 +136,106 @@ export function ConversationList({
         )}
 
         {!isLoading && !error && filteredConversations.length === 0 && (
-          <div className="p-6 text-center border border-dashed border-border rounded-lg m-2 text-muted-foreground my-8 space-y-2">
-            <MessageSquare className="w-6 h-6 mx-auto opacity-40" />
-            <p className="text-xs font-medium">No conversations found</p>
-            <p className="text-[11px] text-muted-foreground/80">
-              {searchQuery ? "Try a different search term" : "Your active threads will appear here"}
-            </p>
-          </div>
+          searchQuery ? (
+            <div className="p-6 text-center border border-dashed border-border rounded-lg m-2 text-muted-foreground my-8 space-y-2">
+              <Search className="w-6 h-6 mx-auto opacity-40" />
+              <p className="text-xs font-medium text-foreground">No conversations found</p>
+              <p className="text-[11px] text-muted-foreground/80">Try a different search term</p>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setSearchQuery("")}
+                className="text-xs mt-2 cursor-pointer min-h-[36px]"
+              >
+                Clear search
+              </Button>
+            </div>
+          ) : filterType === "direct" ? (
+            <div className="p-6 text-center border border-dashed border-border rounded-lg m-2 my-8 space-y-3 bg-muted/20">
+              <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center mx-auto text-primary">
+                <MessageSquare className="w-5 h-5" aria-hidden="true" />
+              </div>
+              <div className="space-y-1">
+                <p className="text-xs font-semibold text-foreground">No direct messages</p>
+                <p className="text-[11px] text-muted-foreground leading-relaxed">
+                  Connect directly with teammates across your facilities.
+                </p>
+              </div>
+              <Button
+                size="sm"
+                variant="default"
+                onClick={() => onNewMessage?.("direct")}
+                className="text-xs gap-1.5 h-8 min-h-[44px] sm:min-h-[32px] px-3 font-medium cursor-pointer"
+                data-testid="empty-start-conversation-btn"
+              >
+                <SquarePen className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>Start a conversation</span>
+              </Button>
+            </div>
+          ) : filterType === "group" ? (
+            <div className="p-6 text-center border border-dashed border-border rounded-lg m-2 my-8 space-y-3 bg-muted/20">
+              <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center mx-auto text-primary">
+                <Users className="w-5 h-5" aria-hidden="true" />
+              </div>
+              <div className="space-y-1">
+                <p className="text-xs font-semibold text-foreground">No group channels</p>
+                <p className="text-[11px] text-muted-foreground leading-relaxed">
+                  Collaborate with teams on shifts, maintenance, or projects.
+                </p>
+              </div>
+              <Button
+                size="sm"
+                variant="default"
+                onClick={() => onNewMessage?.("group")}
+                className="text-xs gap-1.5 h-8 min-h-[44px] sm:min-h-[32px] px-3 font-medium cursor-pointer"
+                data-testid="empty-create-group-btn"
+              >
+                <Users className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>Create a group</span>
+              </Button>
+            </div>
+          ) : (
+            <div className="p-6 text-center border border-dashed border-border rounded-lg m-2 my-8 space-y-3 bg-muted/20">
+              <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center mx-auto text-muted-foreground">
+                <MessageSquare className="w-5 h-5" aria-hidden="true" />
+              </div>
+              <div className="space-y-1">
+                <p className="text-xs font-medium text-foreground">No conversations yet</p>
+                <p className="text-[11px] text-muted-foreground leading-relaxed">
+                  Your active direct messages and group channels will appear here.
+                </p>
+              </div>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => onNewMessage?.("direct")}
+                className="text-xs gap-1.5 h-8 min-h-[44px] sm:min-h-[32px] px-3 font-medium cursor-pointer"
+              >
+                <SquarePen className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>New message</span>
+              </Button>
+            </div>
+          )
         )}
 
         {!isLoading &&
           !error &&
-          filteredConversations.map((conv) => (
-            <ConversationItem
-              key={conv.id}
-              conversation={conv}
-              isActive={conv.id === activeConversationId}
-              onSelect={() => onSelectConversation(conv.id)}
-            />
-          ))}
+          filteredConversations.map((conv) => {
+            const isDirectOnline =
+              conv.type === "direct" && conv.lastMessage?.senderId
+                ? presenceMap?.[conv.lastMessage.senderId]?.status === "online"
+                : undefined;
+
+            return (
+              <ConversationItem
+                key={conv.id}
+                conversation={conv}
+                isActive={conv.id === activeConversationId}
+                onSelect={() => onSelectConversation(conv.id)}
+                isOnline={isDirectOnline}
+              />
+            );
+          })}
       </div>
     </div>
   );

@@ -1,14 +1,13 @@
 /**
  * @file client.ts
- * @description Dedicated API client for MaintainFlow Messages adhering strictly to MESSAGES_API.md v1.1.1.
- * Dynamically switches to mockAdapter when NEXT_PUBLIC_MESSAGES_MOCK=true.
+ * @description Dedicated API client for MaintainFlow Messages adhering strictly to MESSAGES_API.md v1.2.0.
+ * Always uses the real backend — no mock paths.
  * Includes tenant-scoped cleanup on 403, and automated enrichment refetch on createConversation.
  */
 
 import { useAuthStore } from "@/stores/authStore";
 import { useSiteStore } from "@/stores/siteStore";
-import { clearMessagesUserData } from "./keys";
-import { messagesMockAdapter } from "./mockAdapter";
+import { clearMessagesUserData, clearMessagesConversationData } from "./keys";
 import {
   ConversationSummary,
   ConversationDetail,
@@ -39,26 +38,101 @@ import {
   MessageMention,
   MessageReaction,
   MessageType,
+  DirectoryUser,
+  DirectoryQueryParams,
 } from "./types";
 
 /**
- * Checks whether mock mode is enabled via environment variable.
- */
-export function isMessagesMockEnabled(): boolean {
-  return process.env.NEXT_PUBLIC_MESSAGES_MOCK === "true";
-}
-
-/**
  * Resolves the Socket.IO WebSocket URL from NEXT_PUBLIC_MESSAGES_WS_URL or standard fallback.
- * Adheres to Design Amendment 6: no hardcoded hosts.
+ * In production builds, NEXT_PUBLIC_API_URL must be set — no localhost fallback.
  */
 export function getMessagesWsUrl(): string {
   if (process.env.NEXT_PUBLIC_MESSAGES_WS_URL) {
     return process.env.NEXT_PUBLIC_MESSAGES_WS_URL;
   }
+  if (process.env.NODE_ENV === "production" && !process.env.NEXT_PUBLIC_API_URL) {
+    throw new Error("NEXT_PUBLIC_API_URL is required in production builds");
+  }
   const apiBase = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000";
   const cleanBase = apiBase.replace(/\/api\/v1\/?$/, "");
   return `${cleanBase}/messages`;
+}
+
+/**
+ * Active conversation tracking for contextual 403 error isolation.
+ */
+let currentActiveConversationId: string | null = null;
+
+export function setActiveConversationId(id: string | null): void {
+  currentActiveConversationId = id;
+}
+
+export function getActiveConversationId(): string | null {
+  return currentActiveConversationId;
+}
+
+// Singleton promise prevents multiple concurrent refresh calls.
+let activeRefreshPromise: Promise<string | null> | null = null;
+
+export async function refreshAccessToken(): Promise<string | null> {
+  const { refreshToken, setTokens, logout, user, userId } = useAuthStore.getState();
+
+  if (!refreshToken) {
+    logout();
+    if (user?.tenantId && userId) {
+      clearMessagesUserData(user.tenantId, userId);
+    }
+    return null;
+  }
+
+  try {
+    const refreshUrl =
+      typeof window !== "undefined"
+        ? "/api/backend/v1/auth/refresh"
+        : `${(process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000/api/v1").replace(/\/api\/v1\/?$/, "")}/api/v1/auth/refresh`;
+
+    const response = await fetch(refreshUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refreshToken }),
+    });
+
+    if (!response.ok) {
+      logout();
+      if (user?.tenantId && userId) {
+        clearMessagesUserData(user.tenantId, userId);
+      }
+      return null;
+    }
+
+    const resJson = (await response.json()) as Record<string, unknown>;
+    const data = (resJson?.data || resJson) as {
+      accessToken?: string;
+      refreshToken?: string;
+    };
+
+    const newAccessToken = data?.accessToken;
+    const newRefreshToken = data?.refreshToken;
+
+    if (!newAccessToken || !newRefreshToken) {
+      logout();
+      if (user?.tenantId && userId) {
+        clearMessagesUserData(user.tenantId, userId);
+      }
+      return null;
+    }
+
+    setTokens(newAccessToken, newRefreshToken);
+    return newAccessToken;
+  } catch {
+    logout();
+    if (user?.tenantId && userId) {
+      clearMessagesUserData(user.tenantId, userId);
+    }
+    return null;
+  } finally {
+    activeRefreshPromise = null;
+  }
 }
 
 /**
@@ -71,6 +145,9 @@ async function request<T>(
 ): Promise<T> {
   const { accessToken, user, userId } = useAuthStore.getState();
   const activeSiteId = siteIdOverride ?? useSiteStore.getState().activeSiteId;
+  if (process.env.NODE_ENV === "production" && !process.env.NEXT_PUBLIC_API_URL) {
+    throw new Error("NEXT_PUBLIC_API_URL is required in production builds");
+  }
   const baseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000/api/v1";
   const url = `${baseUrl.replace(/\/$/, "")}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`;
 
@@ -86,16 +163,48 @@ async function request<T>(
     headers["X-Site-Id"] = activeSiteId;
   }
 
-  const response = await fetch(url, {
+  let response = await fetch(url, {
     ...options,
     headers,
   });
 
-  // Handle 403 Forbidden: scope-clear storage per Amendment 1
+  // Handle 401 Unauthorized: attempt token refresh and retry once (matching src/lib/api/client.ts)
+  if (
+    response.status === 401 &&
+    !endpoint.includes("/auth/login") &&
+    !endpoint.includes("/auth/refresh")
+  ) {
+    if (!activeRefreshPromise) {
+      activeRefreshPromise = refreshAccessToken();
+    }
+    const newAccessToken = await activeRefreshPromise;
+
+    if (newAccessToken) {
+      headers["Authorization"] = `Bearer ${newAccessToken}`;
+      response = await fetch(url, {
+        ...options,
+        headers,
+      });
+    }
+  }
+
+  // Handle 403 Forbidden: only clear draft for the conversation the user is currently in.
+  // Never wipe drafts or sync cursor on general 403s (such as directory or search).
   if (response.status === 403) {
     const tenantId = user?.tenantId;
     if (tenantId && userId) {
-      clearMessagesUserData(tenantId, userId);
+      const convMatch = endpoint.match(/^\/conversations\/([a-zA-Z0-9_-]+)/);
+      const targetConvId = convMatch ? convMatch[1] : null;
+
+      const activeConvId =
+        currentActiveConversationId ||
+        (typeof window !== "undefined" && window.location
+          ? window.location.pathname?.match(/\/messages\/([a-zA-Z0-9_-]+)/)?.[1] || null
+          : null);
+
+      if (targetConvId && (targetConvId === activeConvId || !activeConvId)) {
+        clearMessagesConversationData(tenantId, userId, targetConvId);
+      }
     }
   }
 
@@ -105,11 +214,16 @@ async function request<T>(
 
   if (!response.ok) {
     const errorBody = await response.json().catch(() => null);
+    const retryAfterHeader = response.headers?.get ? response.headers.get("retry-after") : null;
+    const retryAfter = retryAfterHeader ? parseInt(retryAfterHeader, 10) : undefined;
     const errorMessage =
       errorBody?.error?.message ||
       errorBody?.message ||
       `Request failed with status ${response.status}`;
-    throw new Error(errorMessage);
+    const err = new Error(errorMessage) as Error & { status?: number; retryAfter?: number };
+    err.status = response.status;
+    err.retryAfter = isNaN(retryAfter as number) ? undefined : retryAfter;
+    throw err;
   }
 
   return response.json();
@@ -334,51 +448,31 @@ export const messagesClient = {
     limit?: number;
     cursor?: string;
   }): Promise<ApiPaginatedEnvelope<ConversationSummary>> {
-    if (isMessagesMockEnabled()) {
-      return messagesMockAdapter.getConversations(params);
-    }
-    try {
-      const searchParams = new URLSearchParams();
-      if (params?.type) searchParams.set("type", params.type);
-      if (params?.siteId) searchParams.set("siteId", params.siteId);
-      if (params?.limit) searchParams.set("limit", String(params.limit));
-      if (params?.cursor) searchParams.set("cursor", params.cursor);
+    const searchParams = new URLSearchParams();
+    if (params?.type) searchParams.set("type", params.type);
+    if (params?.siteId) searchParams.set("siteId", params.siteId);
+    if (params?.limit) searchParams.set("limit", String(params.limit));
+    if (params?.cursor) searchParams.set("cursor", params.cursor);
 
-      const query = searchParams.toString() ? `?${searchParams.toString()}` : "";
-      const res = await request<RawPaginatedResponse<RawConversationSummary>>(`/conversations${query}`);
-      const normalized = normalizePaginatedResponse<RawConversationSummary>(res);
-      if (normalized.data && normalized.data.length > 0) {
-        return {
-          data: normalized.data.map(normalizeConversationSummary),
-          meta: normalized.meta,
-          request_id: normalized.request_id,
-        };
-      }
-      return messagesMockAdapter.getConversations(params);
-    } catch {
-      return messagesMockAdapter.getConversations(params);
-    }
+    const query = searchParams.toString() ? `?${searchParams.toString()}` : "";
+    const res = await request<RawPaginatedResponse<RawConversationSummary>>(`/conversations${query}`);
+    const normalized = normalizePaginatedResponse<RawConversationSummary>(res);
+    return {
+      data: normalized.data.map(normalizeConversationSummary),
+      meta: normalized.meta,
+      request_id: normalized.request_id,
+    };
   },
 
   /**
    * Get single conversation details with complete participant roster.
    */
   async getConversation(id: string): Promise<ApiResponseEnvelope<ConversationDetail>> {
-    if (isMessagesMockEnabled()) {
-      return messagesMockAdapter.getConversation(id);
-    }
-    try {
-      const res = await request<ApiResponseEnvelope<RawConversationDetail>>(`/conversations/${id}`);
-      if (res?.data) {
-        return {
-          data: normalizeConversationDetail(res.data),
-          request_id: res.request_id || "req_ok",
-        };
-      }
-      return messagesMockAdapter.getConversation(id);
-    } catch {
-      return messagesMockAdapter.getConversation(id);
-    }
+    const res = await request<ApiResponseEnvelope<RawConversationDetail>>(`/conversations/${id}`);
+    return {
+      data: normalizeConversationDetail(res.data),
+      request_id: res.request_id || "req_ok",
+    };
   },
 
   /**
@@ -387,10 +481,6 @@ export const messagesClient = {
   async createConversation(
     payload: CreateConversationPayload
   ): Promise<ApiResponseEnvelope<ConversationDetail>> {
-    if (isMessagesMockEnabled()) {
-      return messagesMockAdapter.createConversation(payload);
-    }
-
     const siteId =
       payload.type === "group" || payload.type === "entity" ? payload.siteId : undefined;
 
@@ -430,24 +520,6 @@ export const messagesClient = {
     conversationId: string,
     payload: AddParticipantsPayload
   ): Promise<ApiResponseEnvelope<{ addedCount: number; conversationId: string }>> {
-    if (isMessagesMockEnabled()) {
-      const conv = await messagesMockAdapter.getConversation(conversationId);
-      for (const uid of payload.userIds) {
-        if (!conv.data.participants.some((p) => p.userId === uid)) {
-          conv.data.participants.push({
-            userId: uid,
-            firstName: "New",
-            lastName: "Member",
-            role: "member",
-            isOnline: false,
-          });
-        }
-      }
-      return {
-        data: { addedCount: payload.userIds.length, conversationId },
-        request_id: "mock-add-participants",
-      };
-    }
     return request<ApiResponseEnvelope<{ addedCount: number; conversationId: string }>>(
       `/conversations/${conversationId}/participants`,
       {
@@ -461,11 +533,6 @@ export const messagesClient = {
    * Remove member or leave conversation.
    */
   async removeParticipant(conversationId: string, userId: string): Promise<void> {
-    if (isMessagesMockEnabled()) {
-      const conv = await messagesMockAdapter.getConversation(conversationId);
-      conv.data.participants = conv.data.participants.filter((p) => p.userId !== userId);
-      return;
-    }
     return request<void>(`/conversations/${conversationId}/participants/${userId}`, {
       method: "DELETE",
     });
@@ -478,29 +545,19 @@ export const messagesClient = {
     conversationId: string,
     params?: { limit?: number; cursor?: string; direction?: "before" | "after" }
   ): Promise<ApiPaginatedEnvelope<Message>> {
-    if (isMessagesMockEnabled()) {
-      return messagesMockAdapter.getMessages(conversationId, params);
-    }
-    try {
-      const searchParams = new URLSearchParams();
-      if (params?.limit) searchParams.set("limit", String(params.limit));
-      if (params?.cursor) searchParams.set("cursor", params.cursor);
-      if (params?.direction) searchParams.set("direction", params.direction);
+    const searchParams = new URLSearchParams();
+    if (params?.limit) searchParams.set("limit", String(params.limit));
+    if (params?.cursor) searchParams.set("cursor", params.cursor);
+    if (params?.direction) searchParams.set("direction", params.direction);
 
-      const query = searchParams.toString() ? `?${searchParams.toString()}` : "";
-      const res = await request<RawPaginatedResponse<RawMessage>>(`/conversations/${conversationId}/messages${query}`);
-      const normalized = normalizePaginatedResponse<RawMessage>(res);
-      if (normalized.data && normalized.data.length > 0) {
-        return {
-          data: normalized.data.map(normalizeMessage),
-          meta: normalized.meta,
-          request_id: normalized.request_id,
-        };
-      }
-      return messagesMockAdapter.getMessages(conversationId, params);
-    } catch {
-      return messagesMockAdapter.getMessages(conversationId, params);
-    }
+    const query = searchParams.toString() ? `?${searchParams.toString()}` : "";
+    const res = await request<RawPaginatedResponse<RawMessage>>(`/conversations/${conversationId}/messages${query}`);
+    const normalized = normalizePaginatedResponse<RawMessage>(res);
+    return {
+      data: normalized.data.map(normalizeMessage),
+      meta: normalized.meta,
+      request_id: normalized.request_id,
+    };
   },
 
   /**
@@ -510,9 +567,6 @@ export const messagesClient = {
     conversationId: string,
     payload: SendMessagePayload
   ): Promise<ApiResponseEnvelope<Message>> {
-    if (isMessagesMockEnabled()) {
-      return messagesMockAdapter.sendMessage(conversationId, payload);
-    }
     const res = await request<ApiResponseEnvelope<RawMessage>>(`/conversations/${conversationId}/messages`, {
       method: "POST",
       body: JSON.stringify({
@@ -535,9 +589,6 @@ export const messagesClient = {
     messageId: string,
     payload: EditMessagePayload
   ): Promise<ApiResponseEnvelope<Message>> {
-    if (isMessagesMockEnabled()) {
-      return messagesMockAdapter.editMessage(conversationId, messageId, payload);
-    }
     return request<ApiResponseEnvelope<Message>>(
       `/conversations/${conversationId}/messages/${messageId}`,
       {
@@ -554,9 +605,6 @@ export const messagesClient = {
     conversationId: string,
     messageId: string
   ): Promise<ApiResponseEnvelope<SoftDeleteMessageResponse>> {
-    if (isMessagesMockEnabled()) {
-      return messagesMockAdapter.softDeleteMessage(conversationId, messageId);
-    }
     return request<ApiResponseEnvelope<SoftDeleteMessageResponse>>(
       `/conversations/${conversationId}/messages/${messageId}`,
       {
@@ -573,9 +621,6 @@ export const messagesClient = {
     messageId: string,
     reaction: string
   ): Promise<ApiResponseEnvelope<AddReactionResponse>> {
-    if (isMessagesMockEnabled()) {
-      return messagesMockAdapter.addReaction(conversationId, messageId, reaction);
-    }
     return request<ApiResponseEnvelope<AddReactionResponse>>(
       `/conversations/${conversationId}/messages/${messageId}/reactions`,
       {
@@ -593,9 +638,6 @@ export const messagesClient = {
     messageId: string,
     reaction: string
   ): Promise<ApiResponseEnvelope<AddReactionResponse>> {
-    if (isMessagesMockEnabled()) {
-      return messagesMockAdapter.removeReaction(conversationId, messageId, reaction);
-    }
     return request<ApiResponseEnvelope<AddReactionResponse>>(
       `/conversations/${conversationId}/messages/${messageId}/reactions/${encodeURIComponent(reaction)}`,
       {
@@ -611,9 +653,6 @@ export const messagesClient = {
     conversationId: string,
     messageId: string
   ): Promise<ApiResponseEnvelope<MarkReadResponse>> {
-    if (isMessagesMockEnabled()) {
-      return messagesMockAdapter.markRead(conversationId, messageId);
-    }
     return request<ApiResponseEnvelope<MarkReadResponse>>(
       `/conversations/${conversationId}/read`,
       {
@@ -627,7 +666,7 @@ export const messagesClient = {
    * Fetch total unread count across all conversations.
    */
   async getUnreadCount(): Promise<ApiResponseEnvelope<UnreadCountsResponse>> {
-    return messagesMockAdapter.getUnreadCount();
+    return request<ApiResponseEnvelope<UnreadCountsResponse>>("/messages/unread-count");
   },
 
   /**
@@ -636,9 +675,6 @@ export const messagesClient = {
   async presignAttachment(
     payload: PresignAttachmentPayload
   ): Promise<ApiResponseEnvelope<PresignAttachmentResponse>> {
-    if (isMessagesMockEnabled()) {
-      return messagesMockAdapter.presignAttachment(payload);
-    }
     return request<ApiResponseEnvelope<PresignAttachmentResponse>>(
       "/messages/attachments/presign",
       {
@@ -654,9 +690,6 @@ export const messagesClient = {
   async confirmAttachment(
     payload: ConfirmAttachmentPayload
   ): Promise<ApiResponseEnvelope<ConfirmAttachmentResponse>> {
-    if (isMessagesMockEnabled()) {
-      return messagesMockAdapter.confirmAttachment(payload);
-    }
     return request<ApiResponseEnvelope<ConfirmAttachmentResponse>>(
       "/messages/attachments/confirm",
       {
@@ -670,9 +703,6 @@ export const messagesClient = {
    * Fetch refreshed pre-signed download URL for attachment.
    */
   async getAttachmentUrl(attachmentId: string): Promise<ApiResponseEnvelope<AttachmentUrlResponse>> {
-    if (isMessagesMockEnabled()) {
-      return messagesMockAdapter.getAttachmentUrl(attachmentId);
-    }
     return request<ApiResponseEnvelope<AttachmentUrlResponse>>(
       `/messages/attachments/${attachmentId}/url`
     );
@@ -681,12 +711,9 @@ export const messagesClient = {
   /**
    * Delta synchronization endpoint for reconnect / background refresh.
    */
-  async sync(since?: string, limit?: number): Promise<DeltaSyncResponse> {
-    if (isMessagesMockEnabled()) {
-      return messagesMockAdapter.sync(since);
-    }
+  async sync(cursor?: string, limit?: number): Promise<DeltaSyncResponse> {
     const searchParams = new URLSearchParams();
-    if (since) searchParams.set("since", since);
+    if (cursor) searchParams.set("cursor", cursor);
     if (limit) searchParams.set("limit", String(limit));
     const query = searchParams.toString() ? `?${searchParams.toString()}` : "";
 
@@ -697,9 +724,6 @@ export const messagesClient = {
    * Full-text search across messages.
    */
   async search(query: MessagesSearchQuery): Promise<ApiResponseEnvelope<MessagesSearchResponse>> {
-    if (isMessagesMockEnabled()) {
-      return messagesMockAdapter.search(query);
-    }
     const searchParams = new URLSearchParams();
     searchParams.set("q", query.q);
     if (query.conversationId) searchParams.set("conversationId", query.conversationId);
@@ -709,5 +733,90 @@ export const messagesClient = {
     return request<ApiResponseEnvelope<MessagesSearchResponse>>(
       `/messages/search?${searchParams.toString()}`
     );
+  },
+
+  /**
+   * Search and list directory users available for messaging (debounced, cursor paginated).
+   */
+  async getDirectory(
+    params?: DirectoryQueryParams
+  ): Promise<ApiPaginatedEnvelope<DirectoryUser>> {
+    const searchParams = new URLSearchParams();
+    if (params?.search) searchParams.set("search", params.search);
+    if (params?.cursor) searchParams.set("cursor", params.cursor);
+    if (params?.limit) searchParams.set("limit", String(params.limit));
+    if (params?.siteId) searchParams.set("siteId", params.siteId);
+
+    const query = searchParams.toString() ? `?${searchParams.toString()}` : "";
+    const res = await request<RawPaginatedResponse<DirectoryUser>>(
+      `/messages/directory${query}`,
+      undefined,
+      params?.siteId
+    );
+    return normalizePaginatedResponse<DirectoryUser>(res);
+  },
+
+  /**
+   * Archive or unarchive a conversation: PATCH /conversations/:id { isArchived }
+   */
+  async archiveConversation(
+    conversationId: string,
+    isArchived: boolean
+  ): Promise<ApiResponseEnvelope<ConversationDetail>> {
+    return request<ApiResponseEnvelope<ConversationDetail>>(
+      `/conversations/${conversationId}`,
+      { method: "PATCH", body: JSON.stringify({ isArchived }) }
+    );
+  },
+
+  /**
+   * Leave a group conversation: POST /conversations/:id/leave
+   */
+  async leaveConversation(conversationId: string): Promise<void> {
+    return request<void>(`/conversations/${conversationId}/leave`, { method: "POST" });
+  },
+
+  /**
+   * Mute a conversation: PUT /conversations/:id/mute
+   */
+  async muteConversation(conversationId: string): Promise<void> {
+    return request<void>(`/conversations/${conversationId}/mute`, { method: "PUT" });
+  },
+
+  /**
+   * Unmute a conversation: DELETE /conversations/:id/mute
+   */
+  async unmuteConversation(conversationId: string): Promise<void> {
+    return request<void>(`/conversations/${conversationId}/mute`, { method: "DELETE" });
+  },
+
+  /**
+   * Star a conversation: PUT /conversations/:id/star
+   */
+  async starConversation(conversationId: string): Promise<void> {
+    return request<void>(`/conversations/${conversationId}/star`, { method: "PUT" });
+  },
+
+  /**
+   * Unstar a conversation: DELETE /conversations/:id/star
+   */
+  async unstarConversation(conversationId: string): Promise<void> {
+    return request<void>(`/conversations/${conversationId}/star`, { method: "DELETE" });
+  },
+
+  /**
+   * Fetch @-mention candidates for a conversation: GET /conversations/:id/mentionables
+   */
+  async getMentionables(
+    conversationId: string,
+    search?: string
+  ): Promise<ApiPaginatedEnvelope<DirectoryUser>> {
+    const searchParams = new URLSearchParams();
+    if (search) searchParams.set("search", search);
+    const query = searchParams.toString() ? `?${searchParams.toString()}` : "";
+    const res = await request<RawPaginatedResponse<DirectoryUser>>(
+      `/conversations/${conversationId}/mentionables${query}`
+    );
+    return normalizePaginatedResponse<DirectoryUser>(res);
   },
 };

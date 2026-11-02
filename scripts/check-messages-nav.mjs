@@ -4,9 +4,13 @@ async function check() {
   const browser = await chromium.launch({ channel: "msedge", headless: true });
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   
-  await page.goto("http://localhost:4000/login");
-  await page.fill("#email", "msg.f2f3+1793067324978@example.com");
-  await page.fill("#password", "Password123!");
+  const email = process.env.TEST_EMAIL || process.env.DEMO_EMAIL || "msg.f2f3+1793067324978@example.com";
+  const password = process.env.TEST_PASSWORD || process.env.DEMO_PASSWORD;
+  if (!password) {
+    throw new Error("Missing TEST_PASSWORD or DEMO_PASSWORD environment variable.");
+  }
+  await page.fill("#email", email);
+  await page.fill("#password", password);
   await page.click('button[type="submit"]');
   await page.waitForURL((u) => !u.pathname.includes("/login"));
   
