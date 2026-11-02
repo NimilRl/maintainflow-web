@@ -154,36 +154,52 @@ function UserAccessForm({
 
     const { grants, revokes } = accessDiff;
 
-    try {
-      // Apply updates / grants sequentially
-      for (const grant of grants) {
-        await usersControllerGrantSiteAccess(user.id, {
+    // Apply each change on its own so one failure does not hide what already succeeded.
+    const failures: string[] = [];
+    let succeeded = 0;
+
+    const run = async (siteName: string, action: () => Promise<unknown>) => {
+      try {
+        await action();
+        succeeded += 1;
+      } catch (err: unknown) {
+        failures.push(`${siteName}: ${mapAccessError(err)}`);
+      }
+    };
+
+    for (const grant of grants) {
+      await run(grant.siteName, () =>
+        usersControllerGrantSiteAccess(user.id, {
           siteId: grant.siteId,
           roleId: grant.roleId,
-        });
-      }
+        })
+      );
+    }
+    for (const revoke of revokes) {
+      await run(revoke.siteName, () => usersControllerRevokeSiteAccess(user.id, revoke.siteId));
+    }
 
-      // Apply revocations sequentially
-      for (const revoke of revokes) {
-        await usersControllerRevokeSiteAccess(user.id, revoke.siteId);
-      }
+    // Always refresh: some changes may have been applied even when others failed.
+    await queryClient.invalidateQueries({
+      queryKey: getUsersControllerFindAllQueryKey(),
+    });
+    setIsApplying(false);
 
-      // Success: invalidate users queries to refresh data across app
-      await queryClient.invalidateQueries({
-        queryKey: getUsersControllerFindAllQueryKey(),
-      });
-
+    if (failures.length === 0) {
       toast.success("Facility access updated successfully");
       setReviewOpen(false);
       onCancel();
       onSuccess?.();
-    } catch (err: unknown) {
-      const friendlyMessage = mapAccessError(err);
-      setApplyError(friendlyMessage);
-      toast.error(friendlyMessage);
-    } finally {
-      setIsApplying(false);
+      return;
     }
+
+    const message =
+      succeeded > 0
+        ? `${succeeded} change(s) applied, ${failures.length} failed. ${failures.join(" ")}`
+        : failures.join(" ");
+    setApplyError(message);
+    toast.error(message);
+    setReviewOpen(false);
   };
 
   return (

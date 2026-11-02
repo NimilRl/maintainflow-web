@@ -195,14 +195,25 @@ export function mapAccessError(errorOrCode: unknown): string {
 
   if (
     combined.includes("ERR_ROLE_ASSIGN_FORBIDDEN") ||
-    (statusNum === 403 && combined.includes("ASSIGN")) ||
     combined.includes("PERMISSIONS YOU DON'T HAVE")
   ) {
     return "You can't assign a role that has permissions you don't have";
   }
 
+  if (combined.includes("ERR_PERMISSION_GRANT_FORBIDDEN")) {
+    return "You can't grant permissions that you don't hold yourself";
+  }
+
+  if (combined.includes("ERR_CANNOT_EDIT_OWN_ROLE")) {
+    return "You can't edit or delete a role that is assigned to you";
+  }
+
+  if (combined.includes("ERR_SYSTEM_ROLE_IMMUTABLE")) {
+    return "System roles can't be changed";
+  }
+
   if (statusNum === 403) {
-    return "You can't assign a role that has permissions you don't have";
+    return "You don't have permission to do this";
   }
 
   if (statusNum === 404) {

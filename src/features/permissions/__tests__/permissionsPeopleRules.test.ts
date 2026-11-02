@@ -229,14 +229,26 @@ describe("permissionsPeopleRules", () => {
       ).toBe("You can't assign a role that has permissions you don't have");
     });
 
-    it("handles 403 status code generically", () => {
+    it("handles 403 status code generically (not as a role-assignment error)", () => {
       expect(
         mapAccessError({
           response: {
             status: 403,
           },
         })
-      ).toBe("You can't assign a role that has permissions you don't have");
+      ).toBe("You don't have permission to do this");
+    });
+
+    it("maps the role-editing guard codes", () => {
+      expect(mapAccessError({ code: "ERR_PERMISSION_GRANT_FORBIDDEN", status: 403 })).toBe(
+        "You can't grant permissions that you don't hold yourself"
+      );
+      expect(mapAccessError({ code: "ERR_CANNOT_EDIT_OWN_ROLE", status: 403 })).toBe(
+        "You can't edit or delete a role that is assigned to you"
+      );
+      expect(mapAccessError({ code: "ERR_SYSTEM_ROLE_IMMUTABLE", status: 400 })).toBe(
+        "System roles can't be changed"
+      );
     });
 
     it("handles 404 status code", () => {
