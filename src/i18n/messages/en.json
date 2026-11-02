@@ -27,6 +27,8 @@
     "locations": "Locations",
     "users": "People",
     "vendors": "Vendors",
+    "roles": "Roles",
+    "permissions": "Permissions",
     "settings": "Settings",
     "sections": {
       "work": "Work",

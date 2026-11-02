@@ -285,6 +285,16 @@ export const NAV_ITEMS: NavItemConfig[] = [
     status: "live",
   },
   {
+    id: "permissions",
+    labelKey: "permissions",
+    label: "Permissions",
+    icon: ShieldCheck,
+    href: "/permissions",
+    section: "admin",
+    roles: ["owner", "admin"],
+    status: "live",
+  },
+  {
     id: "security",
     labelKey: "security",
     label: "Security",

@@ -1,11 +1,12 @@
 "use client";
 
 import React, { Suspense, useState, useMemo } from "react";
+import Link from "next/link";
 import { ShieldCheck, Plus, Pencil, Trash2, Lock } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -224,6 +225,15 @@ function RolesContent() {
       <PageHeader
         title="Roles"
         subtitle="System roles are read-only. Custom roles can be created and edited."
+        actions={
+          <Link
+            href="/permissions"
+            className={buttonVariants({ variant: "outline", size: "sm" })}
+          >
+            <ShieldCheck className="h-4 w-4 mr-1.5" />
+            Open permissions matrix
+          </Link>
+        }
         primaryAction={
           canManage
             ? {

@@ -54,3 +54,12 @@ export function canManagePMPlans(ctx: PermissionContext): boolean {
   if (ctx.accountType === "Viewer" || ctx.accountType === "Requester") return false;
   return ["owner", "admin", "manager"].includes(ctx.role);
 }
+
+/**
+ * Checks whether the user can manage the permissions matrix.
+ * Visible and editable by owners and admins only (cosmetic, server enforces).
+ */
+export function canManagePermissions(ctx: PermissionContext): boolean {
+  return ctx.role === "owner" || ctx.role === "admin";
+}
+
