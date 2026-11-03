@@ -3440,3 +3440,37 @@ Step 0 done (no fix needed). F-A owed debts cleared. Standing by for F-B approva
 
 ### ▶ RESUME HERE
 Milestone F-B complete. Standing by for human approval before proceeding to Milestone F-C (Sync catch-up).
+
+---
+
+## [2026-11-02] Permissions CONTRACT v1 — History and per-person overrides
+
+### ✅ DONE
+- Owner-authorized scope: default-off custom access editor, three-state controls, optional 200-character reasons, module/search filters, review of added/changed/removed entries, discard/unload guards, own/suspended row restrictions, lazy per-open-person count badges, friendly translated contract errors.
+- Typed CONTRACT v1 bridge uses only `customInstance` and `unwrapData`; GET queries support cancellation. Successful atomic PUT updates cached overrides and invalidates user, overrides, all effective scopes, and permission history. Refetch failures do not turn a successful write into a failed write. Mutation feedback opts out of the global toast to avoid raw/untranslated server messages.
+- History uses the generated audit endpoint, two entityType-filtered cursor streams, merged loaded records, server meta.total, partial-error state, and translated expandable details. One directory page enriches names; unavailable names use neutral labels. No per-list-person override requests.
+- Scoped next-intl provider for /permissions (NEXT_LOCALE cookie or browser language; en/es/fr); no global provider or Messages changes. Phone People rows stack to keep actions reachable. Improvement over reference: explicit per-permission source/result and a single review of the entire replacement.
+
+### 📦 INSTALLED / ⚙️ CONFIG
+- No dependencies installed. package.json/pnpm-lock.yaml unchanged; Next remains 16.4.3. Added NEXT_PUBLIC_PERMISSION_OVERRIDES_ENABLED=false to .env.example. No local env files edited.
+- Next dev regenerated the existing AGENTS.md heading (# to ##); retained per the repository instruction.
+
+### 🧩 DECISION / ⚠️ WATCH OUT
+- Requested base 267bcd2 does not exist locally. `git fetch origin` failed (`could not read Username for 'https://github.com': Device not configured`). Used available local main 95b79b5 and created feat/permission-overrides-ui. No merge or force-push.
+- Backend override endpoints are not deployed. Keep the flag false until deployment; replace the bridge with generated hooks after regen.
+- History totals are sums of server totals for the two filtered streams; without both totals, show loaded count only. Loading more can insert records into the sorted loaded set (each stream has its own cursor).
+- History names outside the first 100 directory users, deleted identities, or failed lookup use a generic person/role label; historical names require audit-provided names. Future unknown catalogue labels are humanized; known modules/actions are translated. Audit timestamps currently use the explicitly configured UTC timezone.
+
+### 🧪 STATE (evidence)
+- pnpm exec tsc --noEmit: exit 0.
+- pnpm lint: exit 0; 0 errors, 42 warnings; no warnings in changed permission files.
+- pnpm vitest run: exit 0; 59 files, 445 tests passed (including 6 new permission test files).
+- pnpm build: exit 0; Next 16.4.3, /permissions dynamic due to locale selection.
+- Mocked Playwright: 7/7 checks, 0 page errors. Verified no list fan-out, own-row disabled, no horizontal dialog overflow at 390, review/discard guard, friendly 409 then retry/atomic PUT, lazy badge, History URL/details, rendered en/es/fr. Log: .scratch/permission-overrides/browser.log. Fixtures only; no real API/data writes.
+- Light/dark screenshots: .scratch/screenshots/permission-overrides-{light,dark}-{390,1440}.png; .scratch/screenshots/permissions-history-light-1440.png; .scratch/screenshots/permissions-history-dark-390.png. NEEDS HUMAN CONFIRMATION; no visual correctness claim.
+
+### ▶ RESUME HERE
+Implementation and local gates complete. Human visual confirmation and deployed-backend verification remain. Review feat/permission-overrides-ui; do not enable overrides until CONTRACT v1 is deployed. No main merge authorized.
+
+### 📋 NEXT PROMPT
+Review the saved screenshots and the feature branch; verify deployed CONTRACT v1 before enabling NEXT_PUBLIC_PERMISSION_OVERRIDES_ENABLED.

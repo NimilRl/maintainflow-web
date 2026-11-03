@@ -51,6 +51,7 @@ The owner's ranked priorities break any tie: free tier → speed → offline/con
 - [ ] 6.3 Setup Center
 
 ## Phase 7 — Settings & org config (see MAINTAINX_SETTINGS.md)
+- [~] ▶ 7.4b Permissions CONTRACT v1 (owner-authorized): default-off per-person full-replace overrides through shared mutator, review/guard/error mapping, and paginated role/override History; en/es/fr + rules/DOM tests + four gates. Visual confirmation pending.
 - [x] 7.1 Settings shell (Org Settings tabs + My Account) (done, verified with 0 TS errors, needs human confirmation)
 - [x] 7.2 General (org profile, prefs: language/currency/date/tz, import/export data) (done, needs human confirmation)
 - [x] 7.3 Features: FeatureFlags (toggle modules → gate nav/routes) + FeatureLabels (rename entities org-wide) (done, needs human confirmation)
