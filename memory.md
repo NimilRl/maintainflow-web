@@ -3440,3 +3440,19 @@ Step 0 done (no fix needed). F-A owed debts cleared. Standing by for F-B approva
 
 ### ▶ RESUME HERE
 Milestone F-B complete. Standing by for human approval before proceeding to Milestone F-C (Sync catch-up).
+
+## 2026-11-03 — Effective permissions in the UI (branch feat/effective-permissions-ui, from main 267bcd2)
+### ✅ DONE
+- GET /auth/me `activePermissions` read defensively (array of strings, else UNKNOWN). Query key is now `["auth","me",activeSiteId]` (was `["auth","me"]`; nothing else used or invalidated the old key); staleTime 60s, refetch on window focus.
+- `useEffectivePermissions()` / `useCan(key)` in `src/features/auth/hooks/useCan.ts`: true/false when known, undefined when unknown (loading, error, no facility, list not sent). Unknown never hides or disables anything.
+- Nav: `NavItemConfig.permission`; messages -> `messages.read`; `getNavItemsForSection(section, role, permissions?)`.
+- Messages: `MessagesAccessGate` (no-access state, shell not mounted until /auth/me settles), composer disabled without `messages.send`, group creation hidden without `messages.manage_channels`, People "Message" action hidden without read/send.
+- Work orders: list-page header action, table empty state and workload/calendar empty states follow `work_orders.create` (`useCanCreateWorkOrder`).
+- Self-heal: 403 "Missing required permission…"/"You do not have access…" from any query or mutation invalidates `["auth","me"]`, at most once per 30s, no toast (`lib/api/permissionSelfHeal.ts`, `lib/api/queryClient.ts`).
+### 🧩 DECISION
+- Messages route waits for /auth/me to settle before mounting the shell: otherwise a hard load fires /conversations before the no-access state can replace it (caught by test).
+- Moderation controls (`messages.moderate`) do not exist in the current Messages UI, so nothing was gated.
+### ⚠️ WATCH OUT
+- Nothing verified against the real backend (it does not send activePermissions yet; no live login was attempted). Visuals unconfirmed: NEEDS HUMAN CONFIRMATION (no-access state, disabled composer, hidden buttons; light + dark).
+### ▶ RESUME HERE
+Effective-permissions UI built and gated by tests; waiting for the backend permission-overrides deploy and human visual confirmation.
