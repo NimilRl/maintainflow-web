@@ -28,6 +28,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useAuthStore } from "@/stores/authStore";
+import { useCan } from "@/features/auth/hooks/useCan";
 import { useInfiniteDirectory } from "../hooks/useMessagesQueries";
 import { messagesClient } from "../client";
 import { messagesKeys } from "../keys";
@@ -547,9 +548,13 @@ export function NewMessageDialog({
 }: NewMessageDialogProps) {
   const isMobile = useIsMobile();
   const { user } = useAuthStore();
+  // Channel management: a KNOWN list without messages.manage_channels hides group creation even for
+  // manager-and-above roles; unknown keeps the role check below.
+  const manageChannels = useCan("messages.manage_channels");
 
   const canCreateGroup = useMemo(() => {
     if (!user) return false;
+    if (manageChannels === false) return false;
     const role = (user.role || "").toLowerCase();
     const permissions: string[] = (user as unknown as { permissions?: string[] })?.permissions || [];
     return (
@@ -558,7 +563,7 @@ export function NewMessageDialog({
       role === "manager" ||
       permissions.includes("messages.manage_channels")
     );
-  }, [user]);
+  }, [user, manageChannels]);
 
   if (isMobile) {
     return (

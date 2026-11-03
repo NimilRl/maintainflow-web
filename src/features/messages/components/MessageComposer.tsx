@@ -6,7 +6,8 @@
  * - 10,000 char maximum length limit
  * - Whitespace-only disabled
  * - Scoped localStorage drafts per tenantId + userId + conversationId
- * - RBAC permission check (replaces composer with locked notice if lacking messages.send)
+ * - RBAC permission check (replaces composer with locked notice for Viewer accounts)
+ * - Effective permissions: a KNOWN list without messages.send disables the composer and says why
  * - Quoted reply-to bar with cancel button
  */
 "use client";
@@ -15,6 +16,8 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import { Send, X, Lock, CornerDownLeft } from "lucide-react";
 import { toast } from "sonner";
 import { useAuthStore } from "@/stores/authStore";
+import { useCan } from "@/features/auth/hooks/useCan";
+import { ACCESS_COPY } from "@/features/auth/accessCopy";
 import { getMessagesStorageKey } from "../keys";
 import { Message } from "../types";
 import { messagesRealtime } from "../realtime";
@@ -38,6 +41,9 @@ export function MessageComposer({
   disabled = false,
 }: MessageComposerProps) {
   const { user } = useAuthStore();
+  // false only when the effective permission list is known and lacks messages.send; unknown keeps it enabled
+  const sendLocked = useCan("messages.send") === false;
+  const isDisabled = disabled || sendLocked;
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -140,7 +146,7 @@ export function MessageComposer({
     textarea.style.height = `${Math.max(nextHeight, 38)}px`;
   }, [body]);
 
-  const canSend = body.trim().length > 0 && body.length <= MAX_MESSAGE_LENGTH && !disabled && !isSubmitting;
+  const canSend = body.trim().length > 0 && body.length <= MAX_MESSAGE_LENGTH && !isDisabled && !isSubmitting;
 
   const handleSend = async () => {
     if (!canSend) return;
@@ -237,8 +243,15 @@ export function MessageComposer({
             onChange={(e) => updateBody(e.target.value)}
             onKeyDown={handleKeyDown}
             onBlur={emitTypingStop}
-            disabled={disabled || isSubmitting}
-            placeholder={replyingTo ? "Write a reply..." : "Type a message..."}
+            disabled={isDisabled || isSubmitting}
+            placeholder={
+              sendLocked
+                ? ACCESS_COPY.messages.composerLockedShort
+                : replyingTo
+                  ? "Write a reply..."
+                  : "Type a message..."
+            }
+            aria-describedby={sendLocked ? "message-composer-locked" : undefined}
             rows={1}
             maxLength={MAX_MESSAGE_LENGTH}
             className={cn(
@@ -276,6 +289,18 @@ export function MessageComposer({
           <Send className="w-4 h-4" />
         </button>
       </div>
+
+      {sendLocked && (
+        <p
+          id="message-composer-locked"
+          role="status"
+          data-slot="message-composer-locked"
+          className="mt-2 flex items-start gap-1.5 text-xs text-muted-foreground"
+        >
+          <Lock className="w-3.5 h-3.5 mt-0.5 shrink-0" aria-hidden="true" />
+          <span>{ACCESS_COPY.messages.composerLocked}</span>
+        </p>
+      )}
     </div>
   );
 }

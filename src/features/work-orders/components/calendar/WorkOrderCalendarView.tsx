@@ -10,6 +10,7 @@ import React, { useState, useMemo } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/states/ErrorState";
 import { EmptyState } from "@/components/states/EmptyState";
+import { ACCESS_COPY } from "@/features/auth/accessCopy";
 import { Button } from "@/components/ui/button";
 import { Calendar as CalendarIcon, FilterX, AlertTriangle } from "lucide-react";
 import type { WorkOrderSummary } from "../../types";
@@ -133,7 +134,11 @@ export function WorkOrderCalendarView({
       <EmptyState
         icon={CalendarIcon}
         title="No work orders scheduled"
-        description="There are currently no maintenance work orders recorded. Create your first work order with a due date to view it on the calendar."
+        description={
+          onCreateWorkOrder
+            ? "There are currently no maintenance work orders recorded. Create your first work order with a due date to view it on the calendar."
+            : ACCESS_COPY.workOrders.emptyNoCreate
+        }
         actionLabel="New work order"
         onAction={onCreateWorkOrder}
       />

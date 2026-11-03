@@ -36,6 +36,8 @@ import { useWorkOrdersCalendar } from "@/features/work-orders/hooks/useWorkOrder
 import { parseMonth } from "@/features/work-orders/calendarRules";
 import { getZoneDateStr } from "@/features/maintenance-plans/tzHelpers";
 import { WorkOrderCreateDialog } from "@/features/work-orders/components/WorkOrderCreateDialog";
+import { useCanCreateWorkOrder } from "@/features/work-orders/hooks/useCanCreateWorkOrder";
+import { ACCESS_COPY } from "@/features/auth/accessCopy";
 import { WorkOrderEditDialog } from "@/features/work-orders/components/WorkOrderEditDialog";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { WorkOrderSummary } from "@/features/work-orders/types";
@@ -46,6 +48,8 @@ function WorkOrdersContent() {
   const searchParams = useSearchParams();
   const { activeViewMode, setViewMode } = useUiStore();
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
+  // Hide create entry points only when the permission list is known and lacks work_orders.create
+  const canCreate = useCanCreateWorkOrder();
   const [editingWorkOrder, setEditingWorkOrder] = useState<WorkOrderSummary | null>(null);
   const [deletingWorkOrder, setDeletingWorkOrder] = useState<WorkOrderSummary | null>(null);
 
@@ -199,10 +203,11 @@ function WorkOrdersContent() {
             }}
           />
         }
-        primaryAction={{
-          label: "New work order",
-          onClick: () => setCreateDialogOpen(true),
-        }}
+        primaryAction={
+          canCreate
+            ? { label: "New work order", onClick: () => setCreateDialogOpen(true) }
+            : undefined
+        }
       />
 
       {/* Toolbar */}
@@ -257,7 +262,7 @@ function WorkOrdersContent() {
             }
             hasActiveFilters={hasActiveFilters}
             onResetFilters={handleResetFilters}
-            onCreateWorkOrder={() => setCreateDialogOpen(true)}
+            onCreateWorkOrder={canCreate ? () => setCreateDialogOpen(true) : undefined}
           />
         </div>
       ) : isError ? (
@@ -285,9 +290,13 @@ function WorkOrdersContent() {
           <EmptyState
             icon={ClipboardList}
             title="No work orders yet"
-            description="There are currently no maintenance work orders recorded in this facility. Create your first work order to get started."
-            actionLabel="New work order"
-            onAction={() => setCreateDialogOpen(true)}
+            description={
+              canCreate
+                ? "There are currently no maintenance work orders recorded in this facility. Create your first work order to get started."
+                : ACCESS_COPY.workOrders.emptyNoCreate
+            }
+            actionLabel={canCreate ? "New work order" : undefined}
+            onAction={canCreate ? () => setCreateDialogOpen(true) : undefined}
           />
         )
       ) : (

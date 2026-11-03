@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/states/ErrorState";
 import { EmptyState } from "@/components/states/EmptyState";
+import { ACCESS_COPY } from "@/features/auth/accessCopy";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -185,7 +186,11 @@ export function WorkOrderWorkloadView({
       <EmptyState
         icon={Users}
         title="No work orders recorded"
-        description="There are currently no maintenance work orders recorded in this facility. Create your first work order to evaluate technician workloads."
+        description={
+          onCreateWorkOrder
+            ? "There are currently no maintenance work orders recorded in this facility. Create your first work order to evaluate technician workloads."
+            : ACCESS_COPY.workOrders.emptyNoCreate
+        }
         actionLabel="New work order"
         onAction={onCreateWorkOrder}
       />

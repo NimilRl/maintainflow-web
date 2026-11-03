@@ -266,5 +266,16 @@
       "complete": "terminer",
       "send": "envoyer"
     }
+  },
+  "access": {
+    "messages": {
+      "noAccessTitle": "Vous n'avez pas accès à Messages",
+      "noAccessDescription": "Demandez à votre administrateur.",
+      "composerLocked": "Vous pouvez lire cette conversation, mais vous ne pouvez pas envoyer de messages. Demandez à votre administrateur.",
+      "composerLockedShort": "L'envoi est désactivé pour votre compte"
+    },
+    "workOrders": {
+      "emptyNoCreate": "Il n'y a pas encore d'ordres de travail dans cette installation."
+    }
   }
 }

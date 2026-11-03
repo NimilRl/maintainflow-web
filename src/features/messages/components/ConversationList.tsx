@@ -8,6 +8,7 @@
 import React, { useState, useMemo } from "react";
 import { Search, X, MessageSquare, AlertCircle, SquarePen, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useCan } from "@/features/auth/hooks/useCan";
 import { useConversations } from "../hooks/useMessagesQueries";
 import { ConversationItem } from "./ConversationItem";
 import { ConversationItemSkeleton } from "./ConversationItemSkeleton";
@@ -33,6 +34,8 @@ export function ConversationList({
 }: ConversationListProps) {
   const [filterType, setFilterType] = useState<FilterType>("all");
   const [searchQuery, setSearchQuery] = useState("");
+  // Group creation is channel management: hidden only when the permission list is known and lacks the key.
+  const canManageChannels = useCan("messages.manage_channels") !== false;
 
   const { data, isLoading, error, refetch } = useConversations({
     type: filterType === "all" ? undefined : filterType,
@@ -183,16 +186,18 @@ export function ConversationList({
                   Collaborate with teams on shifts, maintenance, or projects.
                 </p>
               </div>
-              <Button
-                size="sm"
-                variant="default"
-                onClick={() => onNewMessage?.("group")}
-                className="text-xs gap-1.5 h-8 min-h-[44px] sm:min-h-[32px] px-3 font-medium cursor-pointer"
-                data-testid="empty-create-group-btn"
-              >
-                <Users className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                <span>Create a group</span>
-              </Button>
+              {canManageChannels && (
+                <Button
+                  size="sm"
+                  variant="default"
+                  onClick={() => onNewMessage?.("group")}
+                  className="text-xs gap-1.5 h-8 min-h-[44px] sm:min-h-[32px] px-3 font-medium cursor-pointer"
+                  data-testid="empty-create-group-btn"
+                >
+                  <Users className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>Create a group</span>
+                </Button>
+              )}
             </div>
           ) : (
             <div className="p-6 text-center border border-dashed border-border rounded-lg m-2 my-8 space-y-3 bg-muted/20">

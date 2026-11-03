@@ -7,6 +7,7 @@
 import React, { use } from "react";
 import { MessagesShell } from "@/features/messages";
 import { MessagesGate } from "@/features/messages/components/MessagesGate";
+import { MessagesAccessGate } from "@/features/messages/components/MessagesAccessGate";
 
 export interface ConversationPageProps {
   params: Promise<{
@@ -18,7 +19,9 @@ export default function ConversationPage({ params }: ConversationPageProps) {
   const resolvedParams = use(params);
   return (
     <MessagesGate>
-      <MessagesShell initialConversationId={resolvedParams.conversationId} />
+      <MessagesAccessGate>
+        <MessagesShell initialConversationId={resolvedParams.conversationId} />
+      </MessagesAccessGate>
     </MessagesGate>
   );
 }

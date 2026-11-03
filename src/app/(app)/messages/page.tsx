@@ -7,11 +7,14 @@
 import React from "react";
 import { MessagesShell } from "@/features/messages";
 import { MessagesGate } from "@/features/messages/components/MessagesGate";
+import { MessagesAccessGate } from "@/features/messages/components/MessagesAccessGate";
 
 export default function MessagesPage() {
   return (
     <MessagesGate>
-      <MessagesShell />
+      <MessagesAccessGate>
+        <MessagesShell />
+      </MessagesAccessGate>
     </MessagesGate>
   );
 }

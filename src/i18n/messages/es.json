@@ -266,5 +266,16 @@
       "complete": "completar",
       "send": "enviar"
     }
+  },
+  "access": {
+    "messages": {
+      "noAccessTitle": "No tienes acceso a Mensajes",
+      "noAccessDescription": "Pídeselo a tu administrador.",
+      "composerLocked": "Puedes leer esta conversación, pero no puedes enviar mensajes. Pídeselo a tu administrador.",
+      "composerLockedShort": "El envío está desactivado para tu cuenta"
+    },
+    "workOrders": {
+      "emptyNoCreate": "Aún no hay órdenes de trabajo en esta instalación."
+    }
   }
 }

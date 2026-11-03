@@ -13,6 +13,7 @@ import { X, ChevronDown } from "lucide-react";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { useUiStore } from "@/stores/uiStore";
 import { useAuthStore } from "@/stores/authStore";
+import { useEffectivePermissions } from "@/features/auth/hooks/useCan";
 import {
   getNavItemsForSection,
   SECTION_LABELS,
@@ -34,7 +35,8 @@ export function MobileNavDrawer() {
   const drawerRef = useRef<HTMLDivElement>(null);
 
   const userRole = user?.role;
-  const adminItems = getNavItemsForSection("admin", userRole);
+  const { keys: permissions } = useEffectivePermissions();
+  const adminItems = getNavItemsForSection("admin", userRole, permissions);
   const isCurrentRouteAdmin =
     pathname.startsWith("/users") ||
     pathname.startsWith("/categories") ||
@@ -145,7 +147,7 @@ export function MobileNavDrawer() {
             <div className="flex-1 min-h-0 overflow-hidden">
               <ScrollArea className="h-full px-3 py-2">
                 {MAIN_SECTIONS.map((sectionKey) => {
-                  const items = getNavItemsForSection(sectionKey, userRole);
+                  const items = getNavItemsForSection(sectionKey, userRole, permissions);
                   if (items.length === 0) return null;
                   return (
                     <NavSection

@@ -64,6 +64,11 @@ export interface NavItemConfig {
   href: string;
   section: NavSectionKey;
   roles: UserRole[];
+  /**
+   * Optional permission key (e.g. "messages.read"). The item is hidden only when the effective
+   * permission list is KNOWN and lacks this key; when unknown, the role check alone decides.
+   */
+  permission?: string;
   status: NavItemStatus;
 }
 
@@ -154,6 +159,7 @@ export const NAV_ITEMS: NavItemConfig[] = [
     href: "/messages",
     section: "work",
     roles: ["owner", "admin", "manager", "technician", "requester", "operator", "viewer"],
+    permission: "messages.read",
     status: "live",
   },
 
@@ -415,10 +421,13 @@ export function getSectionForPath(pathname: string): NavSectionKey {
 /**
  * Returns navigation items for a specific section, filtered by cosmetic role permissions.
  * Both 'live' and 'soon' items are returned so roadmap items remain visible.
+ * `permissions` is the effective permission set for the active facility (useEffectivePermissions().keys):
+ * an item with a `permission` is hidden only when the set is known (not null/undefined) and lacks the key.
  */
 export function getNavItemsForSection(
   section: NavSectionKey,
-  userRole?: UserRole | null
+  userRole?: UserRole | null,
+  permissions?: ReadonlySet<string> | null
 ): NavItemConfig[] {
   return NAV_ITEMS.filter((item) => {
     if (item.section !== section) return false;
@@ -428,6 +437,11 @@ export function getNavItemsForSection(
 
     // Role-aware visibility: if a userRole is present, gate items
     if (userRole && !item.roles.includes(userRole)) {
+      return false;
+    }
+
+    // Effective-permission visibility: known list without the key hides the item; unknown keeps it.
+    if (item.permission && permissions && !permissions.has(item.permission)) {
       return false;
     }
     return true;

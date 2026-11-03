@@ -169,7 +169,9 @@ describe("Messages F7 Item 1 — Entry Points", () => {
 
     it("renders Message action on active non-current teammate rows", () => {
       const html = renderToStaticMarkup(
-        <UsersTable users={mockUsers} onMessage={vi.fn()} />
+        <QueryClientProvider client={queryClient}>
+          <UsersTable users={mockUsers} onMessage={vi.fn()} />
+        </QueryClientProvider>
       );
 
       // Active teammate should have Message button

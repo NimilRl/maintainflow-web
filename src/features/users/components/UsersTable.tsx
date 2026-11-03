@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { UserAvatar } from "./UserAvatar";
 import { RoleBadge } from "./RoleBadge";
 import { useAuthStore } from "@/stores/authStore";
+import { useCan } from "@/features/auth/hooks/useCan";
 import type { User } from "../types";
 
 export interface UsersTableProps {
@@ -96,10 +97,15 @@ export function UsersTable({
   const currentUser = useAuthStore((state) => state.user);
   const router = useRouter();
 
+  // A KNOWN permission list without messages.read or messages.send removes the entry point; unknown keeps it.
+  const canReadMessages = useCan("messages.read");
+  const canSendMessages = useCan("messages.send");
+  const messagesDenied = canReadMessages === false || canSendMessages === false;
+
   const canMessage = useMemo(() => {
-    if (!currentUser) return false;
+    if (!currentUser || messagesDenied) return false;
     return currentUser.accountType !== "Viewer";
-  }, [currentUser]);
+  }, [currentUser, messagesDenied]);
 
   const columns = useMemo<ColumnDef<User>[]>(
     () => [

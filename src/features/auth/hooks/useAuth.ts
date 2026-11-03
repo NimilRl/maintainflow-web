@@ -12,6 +12,7 @@ import { useAuthStore, AuthUser } from "@/stores/authStore";
 import { useSiteStore } from "@/stores/siteStore";
 import { customInstance } from "@/lib/api/client";
 import { unwrapData } from "@/lib/api/unwrap";
+import { authMeKey } from "../effectivePermissions";
 
 export interface UserMeResponse {
   id: string;
@@ -31,6 +32,11 @@ export interface UserMeResponse {
     role?: { id: string; name: string; slug: string };
     site?: { id: string; name: string };
   }>;
+  /**
+   * Permission keys the user holds in the active facility (X-Site-Id), overrides included.
+   * Optional: older backends do not send it. Read it through parseActivePermissions, never directly.
+   */
+  activePermissions?: string[];
 }
 
 /** GET /api/v1/auth/me — replaces deprecated POST /api/v1/auth/me */
@@ -41,13 +47,20 @@ async function fetchCurrentUser(): Promise<UserMeResponse> {
   return unwrapData<UserMeResponse>(response);
 }
 
+/**
+ * Current user for the ACTIVE facility. The key carries activeSiteId, so a facility switch refetches
+ * (the list in activePermissions is per facility). Refetches on window focus so a permission changed by
+ * an admin reaches an open tab within a minute; the server still rejects anything not allowed.
+ */
 export function useCurrentUser() {
   const { isAuthenticated } = useAuthStore();
+  const activeSiteId = useSiteStore((s) => s.activeSiteId);
   return useQuery({
-    queryKey: ["auth", "me"],
+    queryKey: authMeKey(activeSiteId),
     queryFn: fetchCurrentUser,
     enabled: isAuthenticated,
-    staleTime: 5 * 60 * 1000,
+    staleTime: 60 * 1000,
+    refetchOnWindowFocus: true,
   });
 }
 

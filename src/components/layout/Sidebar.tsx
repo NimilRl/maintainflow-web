@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { useUiStore } from "@/stores/uiStore";
 import { useAuthStore } from "@/stores/authStore";
+import { useEffectivePermissions } from "@/features/auth/hooks/useCan";
 import {
   getNavItemsForSection,
   SECTION_LABELS,
@@ -37,7 +38,8 @@ export function Sidebar() {
   const pathname = usePathname();
 
   const userRole = user?.role;
-  const adminItems = getNavItemsForSection("admin", userRole);
+  const { keys: permissions } = useEffectivePermissions();
+  const adminItems = getNavItemsForSection("admin", userRole, permissions);
   const isCurrentRouteAdmin =
     pathname.startsWith("/users") ||
     pathname.startsWith("/categories") ||
@@ -88,7 +90,7 @@ export function Sidebar() {
       <div className="flex-1 min-h-0 overflow-hidden">
         <ScrollArea className="h-full px-2 py-2">
           {MAIN_SECTIONS.map((sectionKey) => {
-            const items = getNavItemsForSection(sectionKey, userRole);
+            const items = getNavItemsForSection(sectionKey, userRole, permissions);
             if (items.length === 0) return null;
             return (
               <NavSection

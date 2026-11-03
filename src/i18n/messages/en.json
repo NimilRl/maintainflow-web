@@ -266,5 +266,16 @@
       "complete": "complete",
       "send": "send"
     }
+  },
+  "access": {
+    "messages": {
+      "noAccessTitle": "You don't have access to Messages",
+      "noAccessDescription": "Ask your administrator.",
+      "composerLocked": "You can read this conversation, but you can't send messages. Ask your administrator.",
+      "composerLockedShort": "Sending is turned off for your account"
+    },
+    "workOrders": {
+      "emptyNoCreate": "There are no work orders in this facility yet."
+    }
   }
 }
