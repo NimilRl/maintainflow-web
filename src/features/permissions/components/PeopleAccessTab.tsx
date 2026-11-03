@@ -229,16 +229,16 @@ export function PeopleAccessTab({ className = "" }: PeopleAccessTabProps) {
             <table className="block w-full text-left text-xs border-collapse sm:table">
               <thead className="hidden sm:table-header-group">
                 <tr className="border-b border-border/80 bg-muted/40 text-muted-foreground font-medium">
-                  <th scope="col" className="py-3 px-4 min-w-[200px]">
+                  <th scope="col" className="py-3 px-4 min-w-0 md:min-w-[200px]">
                     Teammate
                   </th>
-                  <th scope="col" className="py-3 px-4 min-w-[100px]">
+                  <th scope="col" className="hidden md:table-cell py-3 px-4 min-w-[100px]">
                     Status
                   </th>
-                  <th scope="col" className="py-3 px-4 min-w-[260px]">
+                  <th scope="col" className="hidden md:table-cell py-3 px-4 min-w-[260px]">
                     Facility access
                   </th>
-                  <th scope="col" className="py-3 px-4 text-right min-w-[140px]">
+                  <th scope="col" className="py-3 px-2 sm:px-4 text-right sm:min-w-[140px]">
                     Actions
                   </th>
                 </tr>
@@ -280,22 +280,27 @@ export function PeopleAccessTab({ className = "" }: PeopleAccessTabProps) {
                             <span className="text-muted-foreground text-[11px] truncate block">
                               {user.email}
                             </span>
+                            {/* Phone layout: status + facility badges live under the name */}
+                            <div className="md:hidden mt-1.5 flex flex-wrap items-center gap-1.5">
+                              <TeammateStatusBadge status={user.status} />
+                              <UserSiteBadges siteAccess={user.siteAccess} />
+                            </div>
                           </div>
                         </div>
                       </td>
 
                       {/* Status */}
-                      <td className="py-3 px-4">
+                      <td className="hidden md:table-cell py-3 px-4">
                         <TeammateStatusBadge status={user.status} />
                       </td>
 
                       {/* Facility access badges */}
-                      <td className="py-3 px-4">
+                      <td className="hidden md:table-cell py-3 px-4">
                         <UserSiteBadges siteAccess={user.siteAccess} />
                       </td>
 
                       {/* Action button */}
-                      <td className="py-3 px-4 text-right">
+                      <td className="py-3 px-2 sm:px-4 text-right">
                         {overridesEnabled && <div className="mb-2 flex flex-col items-end gap-1">
                           <Button variant="outline" className="min-h-11" disabled={!activeSiteId || !canEditOwnRow(currentUserId, user.id, activeSiteId ?? "", activeSiteId, user.status, "overrides").allowed} onClick={(event) => { event.stopPropagation(); setOverrideUser(user); }}>{t("customAccess")}</Button>
                           {isCurrent && <span className="max-w-48 text-xs text-muted-foreground">{t("ownDisabled")}</span>}
@@ -313,7 +318,7 @@ export function PeopleAccessTab({ className = "" }: PeopleAccessTabProps) {
                           className="min-h-[44px] min-w-[44px] text-xs gap-1.5 font-medium cursor-pointer"
                         >
                           <Settings2 className="size-3.5" aria-hidden="true" />
-                          <span>Manage access</span>
+                          <span className="hidden sm:inline">Manage access</span>
                         </Button>
                       </td>
                     </tr>

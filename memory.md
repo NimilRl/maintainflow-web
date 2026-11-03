@@ -3474,3 +3474,12 @@ Implementation and local gates complete. Human visual confirmation and deployed-
 
 ### 📋 NEXT PROMPT
 Review the saved screenshots and the feature branch; verify deployed CONTRACT v1 before enabling NEXT_PUBLIC_PERMISSION_OVERRIDES_ENABLED.
+
+### Base correction and final verification (same session)
+- GitHub authentication recovered: the first feature push succeeded. A subsequent fetch revealed requested main 267bcd2 (one commit beyond local 95b79b5). Fast-forwarded the local main reference to origin/main, then merged main **into the feature branch** to preserve pushed history. No merge to main and no force-push.
+- Resolved the single PeopleAccessTab conflict by retaining main's phone badges/spacing and the new Custom access row controls. Main's role-name Select render function and its two regression tests are preserved.
+- Re-ran the final integrated tree: tsc exit 0; lint exit 0 (0 errors, 42 warnings); Vitest 60 files / 447 tests passed; build exit 0 (Next 16.4.3). Mocked Playwright again 7/7, 0 page errors; replaced the same six light/dark screenshots. No real rows touched. Task-owned dev server/browser stopped.
+- Final RAW report, including function bodies: .scratch/permission-overrides/FINAL_REPORT.txt. The earlier unavailable-base note is superseded by this correction; final branch includes exact requested 267bcd2.
+
+▶ RESUME HERE
+Permissions implementation on feat/permission-overrides-ui is based on main 267bcd2 with all local gates verified. Human visual confirmation and deployed-backend checks remain; default override flag stays false. Do not merge to main without the owner's instruction.
