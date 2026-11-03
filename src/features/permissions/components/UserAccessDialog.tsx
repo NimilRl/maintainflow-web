@@ -325,7 +325,13 @@ function UserAccessForm({
                           aria-label={`Role at ${site.name}`}
                           className="h-8 w-full text-xs cursor-pointer justify-between"
                         >
-                          <SelectValue placeholder="Select a role" />
+                          <SelectValue placeholder="Select a role">
+                            {(value: string | null) =>
+                              !value || value === "none"
+                                ? "No access"
+                                : (roles.find((r) => r.id === value)?.name ?? "Unknown role")
+                            }
+                          </SelectValue>
                         </SelectTrigger>
                         <SelectContent align="end" className="min-w-[200px]">
                           {/* Option: No access */}
