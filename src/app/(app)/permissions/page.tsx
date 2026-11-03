@@ -13,7 +13,7 @@ import { useTranslations } from "next-intl";
 import { PermissionsHistoryTab } from "@/features/permissions/components/PermissionsHistoryTab";
 import React, { Suspense, useCallback } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
-import { ShieldCheck, Shield, Users } from "lucide-react";
+import { History, ShieldCheck, Shield, Users } from "lucide-react";
 import { PageShell, PageHeader, Toolbar, EmptyState } from "@/components/shared";
 import { ErrorState } from "@/components/states/ErrorState";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -221,7 +221,13 @@ function PermissionsContent() {
               <Users className="w-3.5 h-3.5" />
               People access
             </TabsTrigger>
-            <TabsTrigger value="history" className="min-h-11 px-3.5">{t("history")}</TabsTrigger>
+            <TabsTrigger
+              value="history"
+              className="min-h-11 gap-2 px-3.5 py-1.5 text-xs font-medium rounded-lg cursor-pointer data-active:bg-card data-active:text-foreground data-active:shadow-xs"
+            >
+              <History className="w-3.5 h-3.5" aria-hidden="true" />
+              {t("history")}
+            </TabsTrigger>
           </TabsList>
         </div>
 
