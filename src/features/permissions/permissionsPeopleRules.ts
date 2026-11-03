@@ -258,6 +258,9 @@ export function canEditOwnRow(
   }
 
   const isSelf = Boolean(currentUserId && targetUserId && currentUserId === targetUserId);
+  if (isSelf && action === "overrides") {
+    return { allowed: false, reason: "You cannot change your own custom access.", canRevoke: false };
+  }
   const isActiveSite = Boolean(siteId && activeSiteId && siteId === activeSiteId);
 
   if (isSelf && isActiveSite) {
