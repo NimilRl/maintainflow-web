@@ -8,6 +8,12 @@
 
 "use client";
 
+import { useTranslations } from "next-intl";
+import { Badge } from "@/components/ui/badge";
+import { canManagePermissions } from "@/lib/permissions";
+import { isPermissionOverridesEnabled } from "../flag";
+import { canEditOwnRow } from "../permissionsPeopleRules";
+import { UserOverridesDialog } from "./UserOverridesDialog";
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { Users, Settings2, UserX } from "lucide-react";
 import { Toolbar, EmptyState } from "@/components/shared";
@@ -107,6 +113,12 @@ export interface PeopleAccessTabProps {
 }
 
 export function PeopleAccessTab({ className = "" }: PeopleAccessTabProps) {
+  const t = useTranslations("permissionAccess");
+  const actor = useAuthStore((s) => s.user);
+  const overridesEnabled = isPermissionOverridesEnabled() && canManagePermissions({ role: actor?.role ?? "operator" });
+  const [overrideUser, setOverrideUser] = useState<User | null>(null);
+  const [counts, setCounts] = useState<Record<string, number>>({});
+  const onOverrideCount = useCallback((id: string, count: number) => setCounts((previous) => previous[id] === count ? previous : { ...previous, [id]: count }), []);
   const currentUserId = useAuthStore((s) => s.userId);
   const { activeSiteId, sites: storeSites } = useSiteStore();
 
@@ -214,8 +226,8 @@ export function PeopleAccessTab({ className = "" }: PeopleAccessTabProps) {
         /* 4. Success state: Users table */
         <div className="border border-border rounded-xl bg-card overflow-hidden shadow-xs">
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs border-collapse">
-              <thead>
+            <table className="block w-full text-left text-xs border-collapse sm:table">
+              <thead className="hidden sm:table-header-group">
                 <tr className="border-b border-border/80 bg-muted/40 text-muted-foreground font-medium">
                   <th scope="col" className="py-3 px-4 min-w-[200px]">
                     Teammate
@@ -231,7 +243,7 @@ export function PeopleAccessTab({ className = "" }: PeopleAccessTabProps) {
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border/60">
+              <tbody className="block divide-y divide-border/60 sm:table-row-group">
                 {users.map((user) => {
                   const isCurrent = user.id === currentUserId;
                   const fullName =
@@ -240,7 +252,7 @@ export function PeopleAccessTab({ className = "" }: PeopleAccessTabProps) {
                   return (
                     <tr
                       key={user.id}
-                      className="hover:bg-muted/30 transition-colors cursor-pointer group"
+                      className="grid grid-cols-1 hover:bg-muted/30 transition-colors cursor-pointer group sm:table-row"
                       onClick={() => handleOpenUserAccess(user)}
                     >
                       {/* Teammate Name & Email */}
@@ -258,6 +270,7 @@ export function PeopleAccessTab({ className = "" }: PeopleAccessTabProps) {
                               <span className="font-semibold text-foreground truncate group-hover:text-primary transition-colors">
                                 {fullName}
                               </span>
+                              {overridesEnabled && counts[user.id] !== undefined && <Badge variant="outline">{t("customCount", { count: counts[user.id] })}</Badge>}
                               {isCurrent && (
                                 <span className="px-1.5 py-0.2 rounded text-[10px] font-medium bg-muted text-muted-foreground border border-border/80 shrink-0">
                                   You
@@ -283,6 +296,12 @@ export function PeopleAccessTab({ className = "" }: PeopleAccessTabProps) {
 
                       {/* Action button */}
                       <td className="py-3 px-4 text-right">
+                        {overridesEnabled && <div className="mb-2 flex flex-col items-end gap-1">
+                          <Button variant="outline" className="min-h-11" disabled={!activeSiteId || !canEditOwnRow(currentUserId, user.id, activeSiteId ?? "", activeSiteId, user.status, "overrides").allowed} onClick={(event) => { event.stopPropagation(); setOverrideUser(user); }}>{t("customAccess")}</Button>
+                          {isCurrent && <span className="max-w-48 text-xs text-muted-foreground">{t("ownDisabled")}</span>}
+                          {!isCurrent && user.status === "suspended" && <span className="max-w-48 text-xs text-muted-foreground">{t("suspendedDisabled")}</span>}
+                          {!activeSiteId && <span className="max-w-48 text-xs text-muted-foreground">{t("chooseFacility")}</span>}
+                        </div>}
                         <Button
                           variant="outline"
                           size="sm"
@@ -314,6 +333,8 @@ export function PeopleAccessTab({ className = "" }: PeopleAccessTabProps) {
           />
         </div>
       )}
+
+      {overridesEnabled && overrideUser && <UserOverridesDialog open onOpenChange={(open) => { if (!open) setOverrideUser(null); }} user={overrideUser} siteId={activeSiteId ?? ""} onCount={onOverrideCount} />}
 
       {/* Modal for managing site access */}
       <UserAccessDialog

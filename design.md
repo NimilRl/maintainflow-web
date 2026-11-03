@@ -98,6 +98,7 @@ How it is wired (so future pages inherit it automatically):
 | Asset status | online=`--success`, offline_planned=`--warning`, offline_unplanned=`--danger`, decommissioned=`--neutral-status` |
 | Criticality | high=`--danger`, medium=`--warning`, low=`--muted-foreground` |
 | Part stock | low stock=`--danger` badge |
+| Permission source | from role=`--muted-foreground` + shield, allowed=`--success` + check, blocked=`--danger` + ban; always include translated label |
 
 ## 7. Typography
 - UI: Plus Jakarta Sans (400, 500, 600). Codes, IDs, dates, money and quantities: JetBrains Mono with tabular-nums.

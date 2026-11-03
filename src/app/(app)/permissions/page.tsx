@@ -9,6 +9,8 @@
 
 "use client";
 
+import { useTranslations } from "next-intl";
+import { PermissionsHistoryTab } from "@/features/permissions/components/PermissionsHistoryTab";
 import React, { Suspense, useCallback } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { ShieldCheck, Shield, Users } from "lucide-react";
@@ -139,6 +141,7 @@ function RolesPermissionsContent() {
 }
 
 function PermissionsContent() {
+  const t = useTranslations("permissionAccess");
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -149,7 +152,7 @@ function PermissionsContent() {
   });
 
   const tabParam = searchParams.get("tab");
-  const activeTab = tabParam === "people" ? "people" : "roles";
+  const activeTab = tabParam === "history" ? "history" : tabParam === "people" ? "people" : "roles";
 
   const handleTabChange = useCallback(
     (newTab: string) => {
@@ -202,10 +205,10 @@ function PermissionsContent() {
         className="w-full space-y-6"
       >
         <div className="w-full overflow-x-auto pb-1">
-          <TabsList className="h-10 p-1 bg-muted/60 border border-border/80 rounded-xl inline-flex w-auto min-w-full sm:min-w-0">
+          <TabsList className="min-h-11 h-auto p-1 bg-muted/60 border border-border/80 rounded-xl inline-flex w-auto min-w-full sm:min-w-0">
             <TabsTrigger
               value="roles"
-              className="gap-2 px-3.5 py-1.5 text-xs font-medium rounded-lg cursor-pointer data-active:bg-card data-active:text-foreground data-active:shadow-xs"
+              className="min-h-11 gap-2 px-3.5 py-1.5 text-xs font-medium rounded-lg cursor-pointer data-active:bg-card data-active:text-foreground data-active:shadow-xs"
             >
               <Shield className="w-3.5 h-3.5" />
               Roles × Permissions
@@ -213,11 +216,12 @@ function PermissionsContent() {
 
             <TabsTrigger
               value="people"
-              className="gap-2 px-3.5 py-1.5 text-xs font-medium rounded-lg cursor-pointer data-active:bg-card data-active:text-foreground data-active:shadow-xs"
+              className="min-h-11 gap-2 px-3.5 py-1.5 text-xs font-medium rounded-lg cursor-pointer data-active:bg-card data-active:text-foreground data-active:shadow-xs"
             >
               <Users className="w-3.5 h-3.5" />
               People access
             </TabsTrigger>
+            <TabsTrigger value="history" className="min-h-11 px-3.5">{t("history")}</TabsTrigger>
           </TabsList>
         </div>
 
@@ -228,6 +232,7 @@ function PermissionsContent() {
         <TabsContent value="people" className="mt-0 outline-none">
           <PeopleAccessTab />
         </TabsContent>
+        <TabsContent value="history" className="mt-0 outline-none"><PermissionsHistoryTab /></TabsContent>
       </Tabs>
     </PageShell>
   );
