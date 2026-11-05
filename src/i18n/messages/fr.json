@@ -265,7 +265,19 @@
       "invite": "inviter",
       "complete": "terminer",
       "send": "envoyer"
-    }
+    },
+    "lockedNote": "Les rôles intégrés sont verrouillés pour rester identiques pour tous. Dupliquez-en un pour créer votre propre version.",
+    "duplicateAndEdit": "Dupliquer et modifier",
+    "duplicateAria": "Dupliquer {role} et modifier la copie",
+    "systemRoleHint": "Rôle système (lecture seule). Utilisez Dupliquer et modifier pour le personnaliser.",
+    "duplicateTitle": "Dupliquer {role}",
+    "duplicateDescription": "Crée un rôle personnalisé modifiable avec les mêmes permissions que {role}.",
+    "duplicateNameLabel": "Nom du nouveau rôle",
+    "duplicateNameRequired": "Saisissez un nom pour le nouveau rôle.",
+    "duplicateConfirm": "Créer la copie",
+    "duplicateCreating": "Création…",
+    "duplicateCancel": "Annuler",
+    "duplicateFailed": "Impossible de créer la copie du rôle."
   },
   "access": {
     "messages": {

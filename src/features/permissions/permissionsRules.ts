@@ -218,3 +218,32 @@ export function wouldLoseRolesAccess(
   const draftHasRoles = draftKeys.some((k) => k.startsWith("roles."));
   return !draftHasRoles;
 }
+
+/** Same limit as the Roles page name field. */
+export const ROLE_NAME_MAX_LENGTH = 100;
+
+/** Prefilled name for a duplicated role, clamped to the name limit. */
+export function defaultDuplicateName(role: Pick<RoleResponseDto, "name">): string {
+  return `${role.name} (copy)`.slice(0, ROLE_NAME_MAX_LENGTH);
+}
+
+/** Create-role payload copying a role's current grants; null when the name is blank. */
+export function buildDuplicatePayload(
+  role: RoleResponseDto,
+  name: string
+): { name: string; permissionKeys: string[] } | null {
+  const trimmed = name.trim().slice(0, ROLE_NAME_MAX_LENGTH);
+  if (!trimmed) return null;
+  return { name: trimmed, permissionKeys: Array.from(getRolePermissionKeys(role)).sort() };
+}
+
+/** Pulls the new role id out of whichever envelope the create call returns. */
+export function extractCreatedRoleId(result: unknown): string | undefined {
+  let cur: unknown = result;
+  for (let i = 0; i < 3 && cur && typeof cur === "object"; i++) {
+    const rec = cur as { id?: unknown; data?: unknown };
+    if (typeof rec.id === "string") return rec.id;
+    cur = rec.data;
+  }
+  return undefined;
+}

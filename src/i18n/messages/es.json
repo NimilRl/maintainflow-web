@@ -265,7 +265,19 @@
       "invite": "invitar",
       "complete": "completar",
       "send": "enviar"
-    }
+    },
+    "lockedNote": "Los roles integrados están bloqueados para que sean iguales para todos. Duplica uno para crear tu propia versión.",
+    "duplicateAndEdit": "Duplicar y editar",
+    "duplicateAria": "Duplicar {role} y editar la copia",
+    "systemRoleHint": "Rol del sistema (solo lectura). Usa Duplicar y editar para personalizarlo.",
+    "duplicateTitle": "Duplicar {role}",
+    "duplicateDescription": "Crea un rol personalizado editable con los mismos permisos que {role}.",
+    "duplicateNameLabel": "Nombre del nuevo rol",
+    "duplicateNameRequired": "Introduce un nombre para el nuevo rol.",
+    "duplicateConfirm": "Crear copia",
+    "duplicateCreating": "Creando…",
+    "duplicateCancel": "Cancelar",
+    "duplicateFailed": "No se pudo crear la copia del rol."
   },
   "access": {
     "messages": {

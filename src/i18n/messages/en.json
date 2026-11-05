@@ -265,7 +265,19 @@
       "invite": "invite",
       "complete": "complete",
       "send": "send"
-    }
+    },
+    "lockedNote": "Built-in roles are locked so they stay the same for everyone. Duplicate one to make your own version.",
+    "duplicateAndEdit": "Duplicate & edit",
+    "duplicateAria": "Duplicate {role} and edit the copy",
+    "systemRoleHint": "System role (read-only). Use Duplicate & edit to customize.",
+    "duplicateTitle": "Duplicate {role}",
+    "duplicateDescription": "Creates an editable custom role with the same permissions as {role}.",
+    "duplicateNameLabel": "New role name",
+    "duplicateNameRequired": "Enter a name for the new role.",
+    "duplicateConfirm": "Create copy",
+    "duplicateCreating": "Creating…",
+    "duplicateCancel": "Cancel",
+    "duplicateFailed": "Could not create the role copy."
   },
   "access": {
     "messages": {
