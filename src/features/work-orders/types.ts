@@ -168,9 +168,15 @@ export interface TimeLog {
   workOrderId: string;
   userId: string;
   startTime: string;
-  endTime: string;
-  durationMinutes: number;
+  endTime?: string | null;
+  durationMinutes?: number | null;
   notes?: string | null;
+  user?: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    email?: string;
+  } | null;
 }
 
 export const costTypeEnum = z.enum(["labor", "parts", "other"]);
@@ -360,4 +366,36 @@ export function formatDuration(totalMinutes: number): string {
   if (hours === 0) return `${mins}m`;
   if (mins === 0) return `${hours}h`;
   return `${hours}h ${mins}m`;
+}
+
+/**
+ * Format estimated hours and minutes into a unified human-readable string.
+ * Handles zero values correctly and returns null when neither is provided.
+ */
+export function formatEstimatedDuration(
+  hours: number | null | undefined,
+  minutes: number | null | undefined
+): string | null {
+  const hasHours = typeof hours === "number" && !isNaN(hours) && hours >= 0;
+  const hasMinutes = typeof minutes === "number" && !isNaN(minutes) && minutes >= 0;
+
+  if (!hasHours && !hasMinutes) return null;
+
+  const h = hasHours ? Math.floor(hours) : 0;
+  const m = hasMinutes ? Math.floor(minutes) : 0;
+
+  if (h === 0 && m === 0) return "0m";
+  if (h === 0) return `${m}m`;
+  if (m === 0) return `${h}h`;
+  return `${h}h ${m}m`;
+}
+
+/** Compute total estimated labor minutes from hours and minutes. */
+export function computeEstimatedMinutes(
+  hours: number | null | undefined,
+  minutes: number | null | undefined
+): number {
+  const h = typeof hours === "number" && !isNaN(hours) && hours >= 0 ? Math.floor(hours) : 0;
+  const m = typeof minutes === "number" && !isNaN(minutes) && minutes >= 0 ? Math.floor(minutes) : 0;
+  return h * 60 + m;
 }

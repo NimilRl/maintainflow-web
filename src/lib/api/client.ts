@@ -104,9 +104,15 @@ export const ERROR_MESSAGES: Record<ApiErrorCode, string> = {
 
 export function getErrorMessage(error: ApiError): string {
   if (error.code && error.code in ERROR_MESSAGES) {
-    return ERROR_MESSAGES[error.code];
+    const isGenericCode =
+      error.code === "BAD_REQUEST" ||
+      error.code === "UNPROCESSABLE" ||
+      error.code === "VALIDATION_ERROR";
+    if (!isGenericCode) {
+      return ERROR_MESSAGES[error.code];
+    }
   }
-  return error.message;
+  return error.message || "An unexpected error occurred.";
 }
 
 // ─── Refresh logic ───────────────────────────────────────────────────────────
@@ -249,9 +255,16 @@ export function parseErrorResponse(
     }
   }
 
-  // Apply code-based message override
+  // Generic error codes (BAD_REQUEST, UNPROCESSABLE) should never mask specific server messages (BUG-02)
+  const isGenericCode =
+    code === "BAD_REQUEST" ||
+    code === "UNPROCESSABLE" ||
+    code === "VALIDATION_ERROR";
+
   if (code && code in ERROR_MESSAGES) {
-    message = ERROR_MESSAGES[code];
+    if (!isGenericCode || !message || message === "Bad Request" || message === "The request could not be processed. Please try again.") {
+      message = ERROR_MESSAGES[code];
+    }
   }
 
   return new ApiError(status, message, code, details, requestId, errorData);
@@ -274,12 +287,20 @@ export async function customInstance<T>(
 
   const url = buildUrl(rawUrl, params);
 
+  const isFormData =
+    typeof FormData !== "undefined" && bodyData instanceof FormData;
+
   const headers: Record<string, string> = {
-    "Content-Type": "application/json",
+    ...(!isFormData && { "Content-Type": "application/json" }),
     ...(isUrlString
       ? (requestOptions?.headers as Record<string, string>)
       : configOrUrl.headers),
   };
+
+  if (isFormData) {
+    delete headers["Content-Type"];
+    delete headers["content-type"];
+  }
 
   // Inject Bearer token
   let { accessToken } = useAuthStore.getState();
@@ -310,7 +331,9 @@ export async function customInstance<T>(
 
   const body =
     bodyData !== undefined
-      ? typeof bodyData === "string"
+      ? isFormData
+        ? (bodyData as unknown as BodyInit)
+        : typeof bodyData === "string"
         ? bodyData
         : JSON.stringify(bodyData)
       : undefined;

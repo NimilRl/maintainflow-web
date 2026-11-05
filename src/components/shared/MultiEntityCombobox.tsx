@@ -8,7 +8,8 @@
 "use client";
 
 import React, { useState } from "react";
-import { Check, ChevronsUpDown, X } from "lucide-react";
+import { Check, ChevronsUpDown, X, Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import {
   Popover,
   PopoverContent,
@@ -41,6 +42,8 @@ export interface MultiEntityComboboxProps {
   disabled?: boolean;
   className?: string;
   maxSelected?: number;
+  onAddNew?: () => void;
+  addNewLabel?: string;
 }
 
 export function MultiEntityCombobox({
@@ -58,6 +61,8 @@ export function MultiEntityCombobox({
   disabled = false,
   className = "",
   maxSelected,
+  onAddNew,
+  addNewLabel,
 }: MultiEntityComboboxProps) {
   const [open, setOpen] = useState(false);
   const generatedId = React.useId();
@@ -127,7 +132,25 @@ export function MultiEntityCombobox({
           <Command id={`${inputId}-listbox`}>
             <CommandInput placeholder={searchPlaceholder} />
             <CommandList>
-              <CommandEmpty>{emptyText}</CommandEmpty>
+              <CommandEmpty className="py-5 px-3 text-center text-xs text-muted-foreground flex flex-col items-center gap-2">
+                <span>{emptyText}</span>
+                {onAddNew && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-7 text-xs gap-1.5 cursor-pointer mt-1"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setOpen(false);
+                      onAddNew();
+                    }}
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    {addNewLabel || "Add new"}
+                  </Button>
+                )}
+              </CommandEmpty>
               <CommandGroup>
                 {options.map((option) => {
                   const isSelected = values.includes(option.id);

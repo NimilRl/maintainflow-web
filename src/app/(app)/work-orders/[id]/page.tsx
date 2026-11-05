@@ -42,6 +42,9 @@ import { useWorkOrderDetail } from "@/features/work-orders/hooks/useWorkOrderDet
 import { ProcedureChecklist } from "@/features/work-orders/components/ProcedureChecklist";
 import { SignWorkOrderDialog } from "@/features/work-orders/components/SignWorkOrderDialog";
 import { WorkOrderEditDialog } from "@/features/work-orders/components/WorkOrderEditDialog";
+import { WorkOrderAttachmentsSection } from "@/features/work-orders/components/WorkOrderAttachmentsSection";
+import { SubWorkOrdersSection } from "@/features/work-orders/components/SubWorkOrdersSection";
+import { formatEstimatedDuration } from "@/features/work-orders/types";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useWorkOrdersControllerRemove, getWorkOrdersControllerFindAllQueryKey } from "@/lib/api/generated/work-orders/work-orders";
 import { useQueryClient } from "@tanstack/react-query";
@@ -139,26 +142,7 @@ function InfoRow({
   );
 }
 
-/** Placeholder card for deferred features. */
-function PlaceholderSection({
-  icon: Icon,
-  title,
-  description,
-}: {
-  icon: React.ComponentType<{ className?: string }>;
-  title: string;
-  description: string;
-}) {
-  return (
-    <Card className="border-dashed">
-      <CardContent className="py-6 text-center">
-        <Icon className="h-8 w-8 text-muted-foreground/40 mx-auto mb-2" />
-        <p className="text-sm font-medium text-muted-foreground">{title}</p>
-        <p className="text-xs text-muted-foreground/60 mt-1">{description}</p>
-      </CardContent>
-    </Card>
-  );
-}
+
 
 export default function WorkOrderDetailPage() {
   const params = useParams<{ id: string }>();
@@ -377,10 +361,12 @@ export default function WorkOrderDetailPage() {
             timeLogs={Array.isArray(wo.timeLogs) ? wo.timeLogs : []}
             onAddManualTime={addManualTime}
             onStartTimer={() => startTimer()}
-            onStopTimer={() => stopTimer()}
+            onStopTimer={(notes) => stopTimer(notes)}
             isAddingTime={isAddingTime}
             isTimerLoading={isTimerLoading}
             readOnly={isTerminal}
+            estimatedHours={wo.estimatedHours}
+            estimatedMinutes={wo.estimatedMinutes}
           />
 
           {/* Costs */}
@@ -442,20 +428,16 @@ export default function WorkOrderDetailPage() {
             </CardContent>
           </Card>
 
-          {/* Deferred placeholders */}
-          <Separator />
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <PlaceholderSection
-              icon={Layers}
-              title="Sub–work orders"
-              description="Deferred to next phase"
-            />
-            <PlaceholderSection
-              icon={Paperclip}
-              title="Attachments"
-              description="Deferred to next phase"
-            />
-          </div>
+          {/* Attachments and Sub-Work Orders powered by Real APIs */}
+          <WorkOrderAttachmentsSection
+            workOrderId={wo.id}
+            readOnly={isTerminal}
+          />
+
+          <SubWorkOrdersSection
+            parentWorkOrderId={wo.id}
+            readOnly={isTerminal}
+          />
 
           {/* Sign work order dialog */}
           <SignWorkOrderDialog
@@ -509,11 +491,10 @@ export default function WorkOrderDetailPage() {
                 </InfoRow>
               )}
 
-              {(wo.estimatedHours || wo.estimatedMinutes) && (
+              {formatEstimatedDuration(wo.estimatedHours, wo.estimatedMinutes) && (
                 <InfoRow icon={Clock} label="Estimated duration">
                   <span className="font-mono tabular-nums">
-                    {wo.estimatedHours ? `${wo.estimatedHours}h ` : ""}
-                    {wo.estimatedMinutes ? `${wo.estimatedMinutes}m` : ""}
+                    {formatEstimatedDuration(wo.estimatedHours, wo.estimatedMinutes)}
                   </span>
                 </InfoRow>
               )}

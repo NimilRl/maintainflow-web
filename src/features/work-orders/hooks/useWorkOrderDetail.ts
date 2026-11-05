@@ -148,7 +148,7 @@ export function useWorkOrderDetail(id: string) {
   });
 
   const stopTimerMutation = useMutation({
-    mutationFn: () => workOrdersControllerStopTimer(id, {}),
+    mutationFn: (notes?: string) => workOrdersControllerStopTimer(id, notes ? { notes } : {}),
     onSuccess: () => {
       toast.success("Timer stopped");
       invalidateAll();
@@ -314,7 +314,7 @@ export function useWorkOrderDetail(id: string) {
 
     // Timer
     startTimer: startTimerMutation.mutate,
-    stopTimer: stopTimerMutation.mutate,
+    stopTimer: (notes?: string) => stopTimerMutation.mutate(notes),
     isTimerLoading:
       startTimerMutation.isPending || stopTimerMutation.isPending,
 

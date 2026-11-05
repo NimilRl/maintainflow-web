@@ -7,7 +7,8 @@
 "use client";
 
 import React, { useState } from "react";
-import { Check, ChevronsUpDown } from "lucide-react";
+import { Check, ChevronsUpDown, Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Command,
@@ -45,6 +46,8 @@ export interface EntityComboboxProps {
   disabled?: boolean;
   className?: string;
   triggerClassName?: string;
+  onAddNew?: () => void;
+  addNewLabel?: string;
 }
 
 export function EntityCombobox({
@@ -65,6 +68,8 @@ export function EntityCombobox({
   disabled = false,
   className = "",
   triggerClassName = "",
+  onAddNew,
+  addNewLabel,
 }: EntityComboboxProps) {
   const [open, setOpen] = useState(false);
   const generatedId = React.useId();
@@ -134,8 +139,24 @@ export function EntityCombobox({
               className="h-8 text-xs"
             />
             <CommandList className="max-h-60 overflow-y-auto p-1">
-              <CommandEmpty className="py-5 text-center text-xs text-muted-foreground">
-                {emptyText}
+              <CommandEmpty className="py-5 px-3 text-center text-xs text-muted-foreground flex flex-col items-center gap-2">
+                <span>{emptyText}</span>
+                {onAddNew && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-7 text-xs gap-1.5 cursor-pointer mt-1"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setOpen(false);
+                      onAddNew();
+                    }}
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    {addNewLabel || "Add new"}
+                  </Button>
+                )}
               </CommandEmpty>
               <CommandGroup>
                 {clearable && (
