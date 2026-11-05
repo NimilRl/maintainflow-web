@@ -13,6 +13,8 @@ import {
 } from "@/components/ui/command";
 import { useSearchControllerSearch } from "@/lib/api/generated/search/search";
 import { useSiteStore } from "@/stores/siteStore";
+import { useEffectivePermissions } from "@/features/auth/hooks/useCan";
+import { filterHitsByPermission } from "../searchAccess";
 import type { SearchHitDto } from "@/lib/api/generated/model";
 
 /* ─── Helpers ─────────────────────────────────────────────── */
@@ -46,6 +48,7 @@ function groupByType(hits: SearchHitDto[]): Record<string, SearchHitDto[]> {
 export function GlobalSearch() {
   const router = useRouter();
   const { activeSiteId } = useSiteStore();
+  const { keys: permissions } = useEffectivePermissions();
 
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -74,7 +77,10 @@ export function GlobalSearch() {
     { query: { enabled: debouncedQuery.trim().length >= 2 } }
   );
 
-  const results: SearchHitDto[] = (data as { data?: { results?: SearchHitDto[] } })?.data?.results ?? [];
+  const results: SearchHitDto[] = filterHitsByPermission(
+    (data as { data?: { results?: SearchHitDto[] } })?.data?.results ?? [],
+    permissions
+  );
   const grouped = groupByType(results);
 
   const handleSelect = useCallback(
