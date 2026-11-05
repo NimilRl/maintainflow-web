@@ -11,14 +11,15 @@
 
 import { useTranslations } from "next-intl";
 import { PermissionsHistoryTab } from "@/features/permissions/components/PermissionsHistoryTab";
-import React, { Suspense, useCallback } from "react";
+import React, { Suspense, useCallback, useEffect, useState } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
-import { History, ShieldCheck, Shield, Users } from "lucide-react";
+import { History, Info, ShieldCheck, Shield, Users } from "lucide-react";
 import { PageShell, PageHeader, Toolbar, EmptyState } from "@/components/shared";
 import { ErrorState } from "@/components/states/ErrorState";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { useAuthStore } from "@/stores/authStore";
-import { canManagePermissions } from "@/lib/permissions";
+import { canManagePermissions, canManageSettings } from "@/lib/permissions";
+import type { RoleResponseDto } from "@/lib/api/generated/model";
 import {
   usePermissionsMatrix,
   PermissionsMatrixTable,
@@ -27,11 +28,24 @@ import {
   PermissionsReviewDialog,
   PermissionsSkeleton,
   PeopleAccessTab,
+  extractCreatedRoleId,
 } from "@/features/permissions";
+import { DuplicateRoleDialog } from "@/features/permissions/components/DuplicateRoleDialog";
 
 function RolesPermissionsContent() {
+  const t = useTranslations("permissionAccess");
+  const user = useAuthStore((state) => state.user);
+  const canDuplicate = canManageSettings({ role: user?.role ?? ("viewer" as never) });
+  const [duplicateSource, setDuplicateSource] = useState<RoleResponseDto | null>(null);
+  const [highlightRoleId, setHighlightRoleId] = useState<string | null>(null);
+  useEffect(() => {
+    if (!highlightRoleId) return;
+    const timer = setTimeout(() => setHighlightRoleId(null), 4000);
+    return () => clearTimeout(timer);
+  }, [highlightRoleId]);
   const {
     roles,
+    createRole,
     modules,
     catalogue,
     searchQuery,
@@ -86,6 +100,11 @@ function RolesPermissionsContent() {
 
   return (
     <div className="space-y-4">
+      <p className="flex items-start gap-2 rounded-lg border border-border bg-muted/40 p-3 text-sm text-muted-foreground">
+        <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+        <span>{t("lockedNote")}</span>
+      </p>
+
       {/* Toolbar with Search filter */}
       <Toolbar
         searchValue={searchQuery}
@@ -103,6 +122,8 @@ function RolesPermissionsContent() {
           getRoleKeys={getRoleKeys}
           togglePermission={togglePermission}
           toggleModuleForRole={toggleModuleForRole}
+          onDuplicate={canDuplicate ? setDuplicateSource : undefined}
+          highlightRoleId={highlightRoleId}
         />
       </div>
 
@@ -116,6 +137,8 @@ function RolesPermissionsContent() {
           getRoleKeys={getRoleKeys}
           togglePermission={togglePermission}
           toggleModuleForRole={toggleModuleForRole}
+          onDuplicate={canDuplicate ? setDuplicateSource : undefined}
+          highlightRoleId={highlightRoleId}
         />
       </div>
 
@@ -135,6 +158,15 @@ function RolesPermissionsContent() {
         catalogue={catalogue}
         onConfirm={saveChanges}
         isSaving={isSaving}
+      />
+
+      <DuplicateRoleDialog
+        role={duplicateSource}
+        onClose={() => setDuplicateSource(null)}
+        onCreate={async (payload) => {
+          const created = await createRole(payload);
+          setHighlightRoleId(extractCreatedRoleId(created) ?? null);
+        }}
       />
     </div>
   );

@@ -35,7 +35,7 @@ export interface RoleDiffItem {
 }
 
 export function usePermissionsMatrix() {
-  const { roles, isLoading, isError, error, refetch, updateRole, isUpdating } = useRoles();
+  const { roles, isLoading, isError, error, refetch, updateRole, isUpdating, createRole } = useRoles();
   const { user } = useAuthStore();
 
   const [drafts, setDrafts] = useState<RoleDrafts>({});
@@ -283,6 +283,7 @@ export function usePermissionsMatrix() {
 
   return {
     roles: sortedRoles,
+    createRole,
     catalogue,
     modules: filteredModules,
     allModules,
