@@ -5,20 +5,15 @@
  * calls /conversations or /messages and no realtime connection opens.
  */
 import React from "react";
-import { Lock } from "lucide-react";
-import { PageShell } from "@/components/shared";
-import { EmptyState } from "@/components/states/EmptyState";
+import { NoAccess } from "@/components/states/NoAccess";
 import { ACCESS_COPY } from "@/features/auth/accessCopy";
 
 export function MessagesNoAccess() {
   return (
-    <PageShell>
-      <EmptyState
-        icon={Lock}
-        title={ACCESS_COPY.messages.noAccessTitle}
-        description={ACCESS_COPY.messages.noAccessDescription}
-      />
-    </PageShell>
+    <NoAccess
+      title={ACCESS_COPY.messages.noAccessTitle}
+      description={ACCESS_COPY.messages.noAccessDescription}
+    />
   );
 }
 

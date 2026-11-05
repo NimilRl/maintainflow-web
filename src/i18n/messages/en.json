@@ -276,6 +276,10 @@
     },
     "workOrders": {
       "emptyNoCreate": "There are no work orders in this facility yet."
+    },
+    "route": {
+      "noAccessTitle": "You don't have access to this page",
+      "noAccessDescription": "Ask your administrator."
     }
   }
 }

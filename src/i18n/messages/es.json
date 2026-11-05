@@ -276,6 +276,10 @@
     },
     "workOrders": {
       "emptyNoCreate": "Aún no hay órdenes de trabajo en esta instalación."
+    },
+    "route": {
+      "noAccessTitle": "No tienes acceso a esta página",
+      "noAccessDescription": "Consulta con tu administrador."
     }
   }
 }

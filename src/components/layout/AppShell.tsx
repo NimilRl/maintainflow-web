@@ -14,6 +14,7 @@ import { MobileNavDrawer } from "./MobileNavDrawer";
 import { Topbar } from "./Topbar";
 import { KeyboardShortcutsDialog } from "./KeyboardShortcutsDialog";
 import { getSectionForPath } from "./navConfig";
+import { RouteAccessGate } from "./RouteAccessGate";
 
 export interface AppShellProps {
   children: React.ReactNode;
@@ -38,7 +39,7 @@ export function AppShell({ children }: AppShellProps) {
           transition={{ duration: 0.18, ease: "easeOut" }}
           className="flex-1 overflow-y-auto px-4 pt-4 pb-6 sm:px-6 sm:pt-6 sm:pb-8 lg:px-8 lg:pt-8 lg:pb-10 safe-pb bg-background"
         >
-          {children}
+          <RouteAccessGate>{children}</RouteAccessGate>
         </motion.main>
       </div>
       <KeyboardShortcutsDialog />
