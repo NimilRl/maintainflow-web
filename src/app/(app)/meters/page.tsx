@@ -1,251 +1,201 @@
 "use client";
 
-import React, { Suspense, useState } from "react";
-import { Gauge, Plus, Activity } from "lucide-react";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
-import { Button } from "@/components/ui/button";
+import React, { Suspense, useState, useMemo } from "react";
+import { Gauge, Plus, Zap, Boxes, Search, SlidersHorizontal } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
 import { PageShell, PageHeader, EmptyState } from "@/components/shared";
-import { FormSelect } from "@/components/shared/FormSelect";
 import { ErrorState } from "@/components/states/ErrorState";
 import { useMeters } from "@/features/meters/hooks/useMeters";
 import { useSiteStore } from "@/stores/siteStore";
-import { MeterType } from "@/lib/api/generated/model";
-import type { CreateMeterDto } from "@/lib/api/generated/model";
-
-/* ─── Schemas ─────────────────────────────────────────────── */
-
-const createSchema = z.object({
-  name: z.string().min(1, "Name is required").max(255),
-  unitOfMeasure: z.string().min(1, "Unit is required").max(50),
-  type: z.enum(["MANUAL", "AUTOMATED"]),
-  frequency: z.string().max(100).optional(),
-  isCumulative: z.boolean().optional(),
-});
-
-const readingSchema = z.object({
-  value: z
-    .string()
-    .min(1, "Value is required")
-    .refine((v) => !isNaN(parseFloat(v)), "Must be a valid number"),
-});
-
-type CreateValues = z.infer<typeof createSchema>;
-type ReadingValues = z.infer<typeof readingSchema>;
-
-/* ─── Skeletons ───────────────────────────────────────────── */
+import type { Meter } from "@/features/meters/types";
+import type { CreateMeterDto, UpdateMeterDto } from "@/lib/api/generated/model";
+import {
+  MeterCard,
+  CreateMeterDialog,
+  EditMeterDialog,
+  LinkEquipmentDialog,
+  SubmitReadingDialog,
+  DeleteMeterDialog,
+} from "@/features/meters/components";
 
 function MetersSkeleton() {
   return (
-    <div className="space-y-2">
-      {[1, 2, 3].map((n) => <Skeleton key={n} className="h-20 w-full rounded-lg" />)}
+    <div className="space-y-3">
+      {[1, 2, 3].map((n) => (
+        <Skeleton key={n} className="h-32 w-full rounded-xl" />
+      ))}
     </div>
   );
 }
 
-/* ─── Create meter dialog ─────────────────────────────────── */
-
-interface CreateMeterDialogProps {
-  open: boolean;
-  onOpenChange: (v: boolean) => void;
-  siteId: string;
-  onSubmit: (dto: CreateMeterDto) => Promise<void>;
-  isSubmitting: boolean;
-}
-
-function CreateMeterDialog({ open, onOpenChange, siteId, onSubmit, isSubmitting }: CreateMeterDialogProps) {
-  const {
-    register,
-    handleSubmit,
-    reset,
-    watch,
-    setValue,
-    formState: { errors },
-  } = useForm<CreateValues>({
-    resolver: zodResolver(createSchema),
-    defaultValues: { name: "", unitOfMeasure: "", type: "MANUAL", isCumulative: false },
-  });
-
-  const typeVal = watch("type");
-
-  async function handleCreate(values: CreateValues) {
-    await onSubmit({
-      name: values.name,
-      unitOfMeasure: values.unitOfMeasure,
-      type: values.type as typeof MeterType[keyof typeof MeterType],
-      siteId,
-      frequency: values.frequency || undefined,
-      isCumulative: values.isCumulative,
-    });
-    reset();
-  }
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>New meter</DialogTitle>
-          <DialogDescription>Create a meter to track equipment readings.</DialogDescription>
-        </DialogHeader>
-        <form onSubmit={handleSubmit(handleCreate)} className="space-y-4 pt-1">
-          <div className="space-y-1.5">
-            <label className="text-xs font-medium">Name <span className="text-danger">*</span></label>
-            <Input {...register("name")} placeholder="e.g. Compressor Hours" disabled={isSubmitting} />
-            {errors.name && <p className="text-xs text-danger">{errors.name.message}</p>}
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium">Unit <span className="text-danger">*</span></label>
-              <Input {...register("unitOfMeasure")} placeholder="e.g. hours, PSI" disabled={isSubmitting} maxLength={50} />
-              {errors.unitOfMeasure && <p className="text-xs text-danger">{errors.unitOfMeasure.message}</p>}
-            </div>
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium">Type</label>
-              <FormSelect
-                value={typeVal}
-                onValueChange={(v) => setValue("type", v as "MANUAL" | "AUTOMATED")}
-                options={[
-                  { value: "MANUAL", label: "Manual" },
-                  { value: "AUTOMATED", label: "Automated" },
-                ]}
-                disabled={isSubmitting}
-              />
-            </div>
-          </div>
-          <div className="space-y-1.5">
-            <label className="text-xs font-medium">Frequency</label>
-            <Input {...register("frequency")} placeholder="e.g. daily, weekly" disabled={isSubmitting} maxLength={100} />
-          </div>
-          <div className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              id="isCumulative"
-              {...register("isCumulative")}
-              disabled={isSubmitting}
-              className="h-4 w-4 rounded border-border"
-            />
-            <label htmlFor="isCumulative" className="text-xs">
-              Cumulative (readings cannot decrease)
-            </label>
-          </div>
-          <div className="flex justify-end gap-2 pt-2">
-            <Button type="button" variant="outline" size="sm" onClick={() => onOpenChange(false)} disabled={isSubmitting}>Cancel</Button>
-            <Button type="submit" size="sm" disabled={isSubmitting}>
-              {isSubmitting ? "Creating…" : "Create meter"}
-            </Button>
-          </div>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-/* ─── Submit reading dialog ────────────────────────────────── */
-
-interface SubmitReadingDialogProps {
-  open: boolean;
-  onOpenChange: (v: boolean) => void;
-  meterName: string;
-  unit: string;
-  onSubmit: (value: number) => Promise<void>;
-  isSubmitting: boolean;
-}
-
-function SubmitReadingDialog({ open, onOpenChange, meterName, unit, onSubmit, isSubmitting }: SubmitReadingDialogProps) {
-  const { register, handleSubmit, reset, formState: { errors } } = useForm<ReadingValues>({
-    resolver: zodResolver(readingSchema),
-  });
-
-  async function handleReading(values: ReadingValues) {
-    await onSubmit(parseFloat(values.value));
-    reset();
-  }
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-sm">
-        <DialogHeader>
-          <DialogTitle>Submit reading</DialogTitle>
-          <DialogDescription>{meterName}</DialogDescription>
-        </DialogHeader>
-        <form onSubmit={handleSubmit(handleReading)} className="space-y-4 pt-1">
-          <div className="space-y-1.5">
-            <label className="text-xs font-medium">
-              Value <span className="text-muted-foreground ml-1 font-normal">({unit})</span>
-            </label>
-            <Input
-              {...register("value")}
-              type="number"
-              step="any"
-              placeholder="0.0"
-              className="text-lg h-11 font-mono tabular-nums"
-              autoFocus
-              disabled={isSubmitting}
-            />
-            {errors.value && <p className="text-xs text-danger">{errors.value.message}</p>}
-          </div>
-          <div className="flex justify-end gap-2">
-            <Button type="button" variant="outline" size="sm" onClick={() => onOpenChange(false)} disabled={isSubmitting}>Cancel</Button>
-            <Button type="submit" size="sm" disabled={isSubmitting} className="gap-1.5">
-              <Activity className="h-3.5 w-3.5" />
-              {isSubmitting ? "Submitting…" : "Submit"}
-            </Button>
-          </div>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-/* ─── Main content ─────────────────────────────────────────── */
-
 function MetersContent() {
   const { activeSiteId } = useSiteStore();
-  const { meters, isLoading, isError, error, refetch, createMeter, isCreating, submitReading, isSubmittingReading } =
-    useMeters();
+  const {
+    meters,
+    isLoading,
+    isError,
+    error,
+    refetch,
+    createMeter,
+    isCreating,
+    updateMeter,
+    deleteMeter,
+    submitReading,
+    isSubmittingReading,
+  } = useMeters();
 
+  const [searchQuery, setSearchQuery] = useState("");
+  const [filterTriggerOnly, setFilterTriggerOnly] = useState(false);
+
+  // Dialog States
   const [createOpen, setCreateOpen] = useState(false);
-  const [readingTarget, setReadingTarget] = useState<{ id: string; name: string; unit: string } | null>(null);
+  const [editingMeter, setEditingMeter] = useState<Meter | null>(null);
+  const [readingMeter, setReadingMeter] = useState<Meter | null>(null);
+  const [linkingMeter, setLinkingMeter] = useState<Meter | null>(null);
+  const [deletingMeter, setDeletingMeter] = useState<Meter | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [isUpdating, setIsUpdating] = useState(false);
 
-  async function handleCreate(dto: CreateMeterDto) {
+  // Filtered meters
+  const filteredMeters = useMemo(() => {
+    return meters.filter((m) => {
+      const q = searchQuery.toLowerCase().trim();
+      const matchesSearch =
+        !q ||
+        m.name.toLowerCase().includes(q) ||
+        m.unitOfMeasure.toLowerCase().includes(q) ||
+        (m.asset?.name && m.asset.name.toLowerCase().includes(q)) ||
+        (m.asset?.assetTag && m.asset.assetTag.toLowerCase().includes(q));
+
+      const matchesTrigger = !filterTriggerOnly || Boolean(m.triggerEnabled);
+
+      return matchesSearch && matchesTrigger;
+    });
+  }, [meters, searchQuery, filterTriggerOnly]);
+
+  // Counts for summary
+  const totalMeters = meters.length;
+  const pmTriggerCount = meters.filter((m) => m.triggerEnabled).length;
+  const boundEquipmentCount = meters.filter((m) => m.assetId || m.asset).length;
+
+  const handleCreate = async (dto: CreateMeterDto) => {
     await createMeter(dto);
     setCreateOpen(false);
-  }
+  };
 
-  async function handleReading(value: number) {
-    if (!readingTarget) return;
-    await submitReading(readingTarget.id, { value, source: "MANUAL" as never });
-    setReadingTarget(null);
-  }
+  const handleUpdate = async (id: string, dto: UpdateMeterDto) => {
+    setIsUpdating(true);
+    try {
+      await updateMeter(id, dto);
+      setEditingMeter(null);
+    } finally {
+      setIsUpdating(false);
+    }
+  };
+
+  const handleSaveEquipmentLink = async (meterId: string, assetId: string | null) => {
+    setIsUpdating(true);
+    try {
+      await updateMeter(meterId, { assetId });
+      setLinkingMeter(null);
+    } finally {
+      setIsUpdating(false);
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    setIsDeleting(true);
+    try {
+      await deleteMeter(id);
+      setDeletingMeter(null);
+    } finally {
+      setIsDeleting(false);
+    }
+  };
 
   return (
     <PageShell>
       {/* Header */}
       <PageHeader
-        title="Meters"
-        subtitle="Track equipment readings, hours, and sensor data."
+        title="Meters & Condition Monitoring"
+        subtitle="Track equipment runtime hours, sensor readings, and configure condition-based PM triggers."
         primaryAction={{
-          label: "New meter",
+          label: "New Meter",
           onClick: () => setCreateOpen(true),
         }}
       />
 
-      {/* States */}
+      {/* KPI Stats / Summary Row */}
+      {totalMeters > 0 && (
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+          <div className="rounded-xl border border-border bg-card p-3.5 flex items-center gap-3">
+            <div className="h-9 w-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
+              <Gauge className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="text-xl font-bold text-foreground">{totalMeters}</p>
+              <p className="text-xs text-muted-foreground">Active Meters</p>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-border bg-card p-3.5 flex items-center gap-3">
+            <div className="h-9 w-9 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+              <Zap className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="text-xl font-bold text-foreground">{pmTriggerCount}</p>
+              <p className="text-xs text-muted-foreground">Condition PM Triggers</p>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-border bg-card p-3.5 flex items-center gap-3">
+            <div className="h-9 w-9 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+              <Boxes className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="text-xl font-bold text-foreground">{boundEquipmentCount}</p>
+              <p className="text-xs text-muted-foreground">Bound to Equipment</p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Search and Filter Bar */}
+      {totalMeters > 0 && (
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 mb-4">
+          <div className="relative w-full sm:w-80">
+            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Search meters, equipment, or units..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-9 h-9 text-xs"
+            />
+          </div>
+
+          <div className="flex items-center gap-2 self-start sm:self-center">
+            <button
+              type="button"
+              onClick={() => setFilterTriggerOnly((prev) => !prev)}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
+                filterTriggerOnly
+                  ? "bg-amber-500/15 border-amber-500/40 text-amber-700 dark:text-amber-300"
+                  : "bg-card border-border text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <Zap className="h-3.5 w-3.5 text-amber-500" />
+              <span>PM Triggers Only ({pmTriggerCount})</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* States & Meter Cards */}
       {isError ? (
         <ErrorState
           title="Failed to load meters"
-          message={(error as unknown as Error)?.message ?? "An error occurred"}
+          message={(error as unknown as Error)?.message ?? "An error occurred while fetching meters."}
           onRetry={() => refetch()}
         />
       ) : isLoading ? (
@@ -254,54 +204,34 @@ function MetersContent() {
         <EmptyState
           icon={Gauge}
           title="No meters yet"
-          description="Create a meter to start tracking equipment readings and condition data."
-          actionLabel="New meter"
+          description="Register meters to track equipment operating hours, sensor telemetry, and trigger automated condition-based maintenance."
+          actionLabel="Create First Meter"
           onAction={() => setCreateOpen(true)}
         />
+      ) : filteredMeters.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-border p-8 text-center space-y-2">
+          <p className="text-sm font-medium text-foreground">No meters match your search</p>
+          <p className="text-xs text-muted-foreground">
+            Try adjusting your search query or removing the PM trigger filter.
+          </p>
+        </div>
       ) : (
-        <div className="space-y-2">
-          {meters.map((meter) => {
-            const m = meter as { id: string; name: string; unitOfMeasure: string; type: string; frequency?: string; isCumulative?: boolean };
-            return (
-              <div
-                key={m.id}
-                className="flex items-center justify-between rounded-lg border border-border bg-card px-4 py-3 gap-3"
-              >
-                <div className="space-y-0.5 min-w-0 flex-1">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <p className="text-sm font-semibold truncate">{m.name}</p>
-                    <Badge variant="outline" className="text-[10px] h-4 font-mono px-1.5">
-                      {m.unitOfMeasure}
-                    </Badge>
-                    <Badge variant="secondary" className="text-[10px] h-4 capitalize px-1.5">
-                      {m.type?.toLowerCase()}
-                    </Badge>
-                    {m.isCumulative && (
-                      <Badge variant="outline" className="text-[10px] h-4 px-1.5">cumulative</Badge>
-                    )}
-                  </div>
-                  {m.frequency && (
-                    <p className="text-xs text-muted-foreground">Every {m.frequency}</p>
-                  )}
-                </div>
-                {m.type !== "AUTOMATED" && (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="gap-1.5 shrink-0 h-8 text-xs"
-                    onClick={() => setReadingTarget({ id: m.id, name: m.name, unit: m.unitOfMeasure })}
-                  >
-                    <Activity className="h-3.5 w-3.5" />
-                    Submit reading
-                  </Button>
-                )}
-              </div>
-            );
-          })}
+        <div className="space-y-3">
+          {filteredMeters.map((meter) => (
+            <MeterCard
+              key={meter.id}
+              meter={meter}
+              onSubmitReading={(m) => setReadingMeter(m)}
+              onEdit={(m) => setEditingMeter(m)}
+              onDelete={(m) => setDeletingMeter(m)}
+              onLinkEquipment={(m) => setLinkingMeter(m)}
+              onUnlinkEquipment={(m) => handleSaveEquipmentLink(m.id, null)}
+            />
+          ))}
         </div>
       )}
 
-      {/* Create dialog */}
+      {/* Create Meter Dialog */}
       <CreateMeterDialog
         open={createOpen}
         onOpenChange={setCreateOpen}
@@ -310,14 +240,46 @@ function MetersContent() {
         isSubmitting={isCreating}
       />
 
-      {/* Submit reading dialog */}
+      {/* Edit Meter Dialog */}
+      <EditMeterDialog
+        open={Boolean(editingMeter)}
+        onOpenChange={(open) => !open && setEditingMeter(null)}
+        meter={editingMeter}
+        onSubmit={handleUpdate}
+        isSubmitting={isUpdating}
+      />
+
+      {/* Quick Link Equipment Dialog */}
+      <LinkEquipmentDialog
+        open={Boolean(linkingMeter)}
+        onOpenChange={(open) => !open && setLinkingMeter(null)}
+        meter={linkingMeter}
+        onSave={handleSaveEquipmentLink}
+        isSubmitting={isUpdating}
+      />
+
+      {/* Submit Reading Dialog */}
       <SubmitReadingDialog
-        open={!!readingTarget}
-        onOpenChange={(v) => !v && setReadingTarget(null)}
-        meterName={readingTarget?.name ?? ""}
-        unit={readingTarget?.unit ?? ""}
-        onSubmit={handleReading}
+        open={Boolean(readingMeter)}
+        onOpenChange={(open) => !open && setReadingMeter(null)}
+        meter={readingMeter}
+        onSubmit={async (val) => {
+          if (!readingMeter) return;
+          return await submitReading(readingMeter.id, {
+            value: val,
+            source: "MANUAL",
+          });
+        }}
         isSubmitting={isSubmittingReading}
+      />
+
+      {/* Delete Meter Dialog */}
+      <DeleteMeterDialog
+        open={Boolean(deletingMeter)}
+        onOpenChange={(open) => !open && setDeletingMeter(null)}
+        meter={deletingMeter}
+        onConfirm={handleDelete}
+        isDeleting={isDeleting}
       />
     </PageShell>
   );
@@ -328,7 +290,7 @@ export default function MetersPage() {
     <Suspense
       fallback={
         <PageShell>
-          <Skeleton className="h-8 w-48" />
+          <Skeleton className="h-8 w-48 mb-4" />
           <MetersSkeleton />
         </PageShell>
       }

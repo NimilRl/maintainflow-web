@@ -34,7 +34,8 @@ import type {
   CreateMeterDto,
   MetersControllerFindAllParams,
   MetersControllerFindOne200,
-  SubmitMeterReadingDto
+  SubmitMeterReadingDto,
+  UpdateMeterDto
 } from '../model';
 
 import { customInstance } from '../../client';
@@ -566,3 +567,36 @@ export const useMetersControllerSubmitReading = <TError = void,
       > => {
       return useMutation(getMetersControllerSubmitReadingMutationOptions(options), queryClient);
     }
+
+export const getMetersControllerUpdateUrl = (id: string) => `/api/v1/meters/${id}`;
+
+export const metersControllerUpdate = async (
+  id: string,
+  updateMeterDto: UpdateMeterDto,
+  options?: Parameters<typeof customInstance>[1]
+) => {
+  return customInstance<MetersControllerFindOne200>(
+    {
+      url: getMetersControllerUpdateUrl(id),
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      data: updateMeterDto,
+    },
+    options
+  );
+};
+
+export const getMetersControllerRemoveUrl = (id: string) => `/api/v1/meters/${id}`;
+
+export const metersControllerRemove = async (
+  id: string,
+  options?: Parameters<typeof customInstance>[1]
+) => {
+  return customInstance<{ success: boolean; message: string }>(
+    {
+      url: getMetersControllerRemoveUrl(id),
+      method: 'DELETE',
+    },
+    options
+  );
+};

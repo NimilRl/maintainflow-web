@@ -110,6 +110,7 @@ export * from './createCategoryDto';
 export * from './createEscalationRuleDto';
 export * from './createLocationDto';
 export * from './createMeterDto';
+export * from './updateMeterDto';
 export * from './createPartDto';
 export * from './createPmDto';
 export * from './createPmDtoFrequency';
