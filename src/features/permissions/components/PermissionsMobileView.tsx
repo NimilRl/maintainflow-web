@@ -7,8 +7,10 @@
 
 "use client";
 
-import React, { useState, useMemo } from "react";
-import { Lock, ChevronDown, ChevronRight } from "lucide-react";
+import React, { useEffect, useState, useMemo } from "react";
+import { useTranslations } from "next-intl";
+import { Lock, ChevronDown, ChevronRight, Copy } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import type { RoleResponseDto } from "@/lib/api/generated/model";
@@ -27,6 +29,9 @@ export interface PermissionsMobileViewProps {
     moduleKeys: string[],
     grantAll: boolean
   ) => void;
+  onDuplicate?: (role: RoleResponseDto) => void;
+  /** Role to select and briefly highlight (a freshly created role). */
+  highlightRoleId?: string | null;
 }
 
 export function PermissionsMobileView({
@@ -37,11 +42,24 @@ export function PermissionsMobileView({
   getRoleKeys,
   togglePermission,
   toggleModuleForRole,
+  onDuplicate,
+  highlightRoleId,
 }: PermissionsMobileViewProps) {
+  const t = useTranslations("permissionAccess");
   const [selectedRoleId, setSelectedRoleId] = useState<string>(
     roles[0]?.id ?? ""
   );
   const [collapsedModules, setCollapsedModules] = useState<Record<string, boolean>>({});
+
+  // Adopt a newly highlighted role during render (avoids setState-in-effect).
+  const [seenHighlight, setSeenHighlight] = useState<string | null>(null);
+  if (highlightRoleId && highlightRoleId !== seenHighlight && roles.some((r) => r.id === highlightRoleId)) {
+    setSeenHighlight(highlightRoleId);
+    setSelectedRoleId(highlightRoleId);
+  }
+  useEffect(() => {
+    if (highlightRoleId) document.getElementById("mobile-role-card")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [highlightRoleId]);
 
   const selectedRole = useMemo(() => {
     return roles.find((r) => r.id === selectedRoleId) ?? roles[0];
@@ -71,7 +89,12 @@ export function PermissionsMobileView({
   return (
     <div className="md:hidden flex flex-col gap-4">
       {/* Role Picker Card */}
-      <div className="rounded-lg border border-border bg-card p-4 space-y-3 shadow-xs">
+      <div
+        id="mobile-role-card"
+        className={`rounded-lg border bg-card p-4 space-y-3 shadow-xs transition-colors ${
+          selectedRole.id === highlightRoleId ? "border-primary ring-2 ring-primary" : "border-border"
+        }`}
+      >
         <label
           htmlFor="mobile-role-select"
           className="text-xs font-semibold text-foreground uppercase tracking-wider block"
@@ -100,7 +123,7 @@ export function PermissionsMobileView({
             {!editable ? (
               <span className="inline-flex items-center gap-1 rounded px-2 py-0.5 font-medium bg-muted text-muted-foreground border border-border text-[11px]">
                 <Lock className="size-3" />
-                <span>System role (read-only)</span>
+                <span>{t("systemRoleHint")}</span>
               </span>
             ) : (
               <Badge variant="outline" className="text-[11px] h-5 font-normal">
@@ -112,6 +135,18 @@ export function PermissionsMobileView({
             {roleGrantedCount} of {catalogue.length} granted
           </span>
         </div>
+        {!editable && onDuplicate && (
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-11 w-full gap-2"
+            aria-label={t("duplicateAria", { role: selectedRole.name })}
+            onClick={() => onDuplicate(selectedRole)}
+          >
+            <Copy className="size-4" aria-hidden="true" />
+            {t("duplicateAndEdit")}
+          </Button>
+        )}
       </div>
 
       {/* Permissions List Grouped by Module */}

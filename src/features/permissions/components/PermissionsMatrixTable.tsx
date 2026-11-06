@@ -8,8 +8,10 @@
 
 "use client";
 
-import React, { useState } from "react";
-import { Lock, ChevronDown, ChevronRight, Check } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
+import { Lock, ChevronDown, ChevronRight, Check, Copy } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
@@ -29,6 +31,10 @@ export interface PermissionsMatrixTableProps {
     moduleKeys: string[],
     grantAll: boolean
   ) => void;
+  /** Present only when the user may create roles; adds "Duplicate & edit" to system columns. */
+  onDuplicate?: (role: RoleResponseDto) => void;
+  /** Column to scroll into view and briefly highlight (a freshly created role). */
+  highlightRoleId?: string | null;
 }
 
 export function PermissionsMatrixTable({
@@ -39,7 +45,16 @@ export function PermissionsMatrixTable({
   getRoleKeys,
   togglePermission,
   toggleModuleForRole,
+  onDuplicate,
+  highlightRoleId,
 }: PermissionsMatrixTableProps) {
+  const t = useTranslations("permissionAccess");
+  useEffect(() => {
+    if (!highlightRoleId) return;
+    document
+      .getElementById(`role-col-${highlightRoleId}`)
+      ?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+  }, [highlightRoleId, roles]);
   // Collapsed modules state (expanded by default)
   const [collapsedModules, setCollapsedModules] = useState<Record<string, boolean>>({});
 
@@ -74,8 +89,11 @@ export function PermissionsMatrixTable({
               return (
                 <th
                   key={role.id}
+                  id={`role-col-${role.id}`}
                   scope="col"
-                  className="p-3 text-center min-w-[130px] border-b border-r border-border last:border-r-0 align-top"
+                  className={`p-3 text-center min-w-[130px] border-b border-r border-border last:border-r-0 align-top ${
+                    role.id === highlightRoleId ? "bg-primary/15 ring-2 ring-inset ring-primary transition-colors" : ""
+                  }`}
                 >
                   <div className="flex flex-col items-center gap-1">
                     <div className="flex items-center gap-1 font-semibold text-foreground text-xs text-center">
@@ -95,13 +113,26 @@ export function PermissionsMatrixTable({
                           }
                         />
                         <TooltipContent side="top">
-                          <span>System role (read-only)</span>
+                          <span>{t("systemRoleHint")}</span>
                         </TooltipContent>
                       </Tooltip>
                     ) : (
                       <Badge variant="outline" className="text-[10px] h-4 font-normal">
                         Custom
                       </Badge>
+                    )}
+                    {!editable && onDuplicate && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="mt-1 h-auto min-h-8 gap-1 whitespace-normal px-2 py-1 text-[11px]"
+                        aria-label={t("duplicateAria", { role: role.name })}
+                        onClick={() => onDuplicate(role)}
+                      >
+                        <Copy className="size-3 shrink-0" aria-hidden="true" />
+                        {t("duplicateAndEdit")}
+                      </Button>
                     )}
                   </div>
                 </th>
