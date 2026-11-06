@@ -25,6 +25,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { FormSelect } from "@/components/shared/FormSelect";
 import { EntityCombobox } from "@/components/shared/EntityCombobox";
+import { UnitOfMeasureSelect } from "@/components/shared/UnitOfMeasureSelect";
 import { useAssets } from "@/features/assets/hooks/useAssets";
 import { useUsers } from "@/features/users/hooks/useUsers";
 import type { UpdateMeterDto } from "@/lib/api/generated/model";
@@ -263,23 +264,22 @@ export function EditMeterDialog({
           </div>
 
           {/* Unit and Type */}
-          <div className="grid grid-cols-2 gap-3 text-left">
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium text-foreground">
-                Unit of Measure <span className="text-destructive">*</span>
-              </label>
-              <Input
-                {...register("unitOfMeasure")}
-                placeholder="e.g. Hours, PSI, °C, RPM, Bar"
-                disabled={isSubmitting}
-                maxLength={50}
-              />
-              {errors.unitOfMeasure && (
-                <p className="text-xs text-destructive">
-                  {errors.unitOfMeasure.message}
-                </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left">
+            <Controller
+              name="unitOfMeasure"
+              control={control}
+              render={({ field }) => (
+                <UnitOfMeasureSelect
+                  id="edit-meter-uom"
+                  label="Unit of Measure"
+                  required
+                  value={field.value}
+                  onChange={field.onChange}
+                  error={errors.unitOfMeasure?.message}
+                  disabled={isSubmitting}
+                />
               )}
-            </div>
+            />
 
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-foreground">Meter Type</label>

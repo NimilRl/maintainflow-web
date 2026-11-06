@@ -3053,4 +3053,61 @@ Session 22 completed. Proceeded to Session 23.
 - Next.js production build: 35 routes generated (PASS).
 
 ### ▶ RESUME HERE
-Core Work Order ↔ Parts Inventory loop (Restock + Automatic Completion Deduction) is complete, tested, and live. Standing by for user verification.
+Core Work Order ↔ Parts Inventory loop (Restock + Automatic Completion Deduction) is complete, tested, and live.
+
+---
+
+## [2026-11-06] Session 66 — Priority 2: Condition-Based Maintenance & Meter Linkage
+
+### 🎯 OBJECTIVE
+1. **Asset-to-Meter Association (`/meters`)**: Link meters directly to parent equipment / machines (e.g. Carrier Chiller #1 Runtime Hours, Atlas Copco Compressor PSI). Purge all legacy `localStorage` mock fakes and store real foreign-key equipment bindings in PostgreSQL via API.
+2. **Meter-Triggered Condition-Based Preventive Maintenance (PM)**: Trigger an automated PM Work Order when a meter reading crosses a defined threshold (e.g., generate inspection every 500 runtime hours, or when vibration > 8.5 mm/s, or pressure < 25 PSI).
+
+### ✅ DONE
+
+- **Backend Architecture & Database Migration (`E:\antigravity demo\backend`)**:
+  - Created and executed migration `20261106010000_meter_pm_triggers/migration.sql`:
+    - `trigger_enabled`: boolean (default false)
+    - `trigger_threshold`: double precision
+    - `trigger_condition`: varchar(50) (default 'every_n_units', also supports 'greater_than', 'less_than')
+    - `last_trigger_value`: double precision
+    - `pm_title`: varchar(255)
+    - `pm_description`: text
+    - `pm_priority`: "WorkOrderPriority" (default 'medium')
+    - `pm_assigned_to_user_id`: uuid referencing `users(id)`
+  - Updated Prisma Schema `schema.prisma` with meter PM fields and user relation.
+  - Generated Prisma client (`npx prisma generate`).
+  - Updated `CreateMeterDto` and `UpdateMeterDto` with all condition-based PM fields.
+  - Added `PATCH /api/v1/meters/:id` (`update`) in `meters.controller.ts` & `meters.service.ts` with equipment verification and audit logging.
+  - Added `DELETE /api/v1/meters/:id` (`remove`) with cascade deletion of readings.
+  - Included `asset: { select: { id: true, name: true, assetTag: true } }` in all meter queries.
+  - Built automated Condition-Based PM engine inside `submitReading`:
+    - Evaluates `every_n_units` (cumulative threshold), `greater_than` (high threshold), and `less_than` (low threshold).
+    - When threshold is crossed: atomically creates a Preventive Work Order (`workType: 'preventive'`, status: `'open'`), attaches the linked `assetId` to `WorkOrderAsset`, assigns `pmAssignedToUserId` to `WorkOrderAssignee`, increments `tenantCounter` for `woNumber`, updates `lastTriggerValue`, logs audit event `PM_TRIGGER`, and returns `{ ...reading, triggeredWorkOrder: { id, woNumber, title } }`.
+  - Git commit: `feat(meters): add asset equipment binding, PATCH/DELETE endpoints, and condition-based PM work order triggers` (`ec62c0e`).
+
+- **Frontend Architecture & Components (`maintainflow-web`)**:
+  - Removed all `localStorage` mock fakes from `src/app/(app)/meters/page.tsx`.
+  - Created `src/features/meters/types.ts` with complete domain models.
+  - Updated API client `src/lib/api/generated/meters/meters.ts` with `metersControllerUpdate` and `metersControllerRemove`.
+  - Updated `useMeters.ts` to export `updateMeter`, `deleteMeter`, and reactive toast alerts on PM trigger generation.
+  - Created modular component suite under `src/features/meters/components/`:
+    - `MeterCard.tsx`: Displays meter status, real bound equipment badge with direct Change/Unlink actions, active PM trigger status card (condition, threshold, next PM calculation, priority, assignee), and action buttons.
+    - `CreateMeterDialog.tsx`: Full form with Zod validation, asset selector (`EntityCombobox`), cumulative checkbox, and collapsible condition-based PM trigger configuration.
+    - `EditMeterDialog.tsx`: Full edit form pre-populated with meter and PM rules.
+    - `LinkEquipmentDialog.tsx`: Focused 1-click modal to link or unlink physical equipment to a meter.
+    - `SubmitReadingDialog.tsx`: Reading input with condition-monitoring awareness and instant post-submission celebration view with direct link to the auto-generated Work Order.
+    - `DeleteMeterDialog.tsx`: Confirmation modal with asset unlinking warning.
+  - Refactored `src/app/(app)/meters/page.tsx` with KPI stat cards (Active Meters, Condition PM Triggers, Bound to Equipment), live search, PM filter toggle, and full React Query state management.
+  - Git commit: `feat(meters): real asset binding and condition-based PM work order triggers` (`d5c476b`).
+
+### 🧪 STATE (Evidence)
+- Backend: `nest build` PASS (0 errors), live server on port 3000 (`task-2360`).
+- Live E2E Integration Test: PASS (Reading 1 at 250 hrs: no trigger; Reading 2 at 500 hrs: generated Work Order `WO-0349` with title `[PM] Automated 500-Hour Scheduled Inspection` and linked asset `Air Compressor #1`).
+- Vitest suite: 6/6 meter unit tests passing (`meters.test.ts`).
+- TypeScript compiler (`tsc --noEmit`): 0 errors across entire frontend.
+- Next.js production build (`next build`): 0 errors, all 35 routes prerendered cleanly.
+
+### ▶ RESUME HERE
+Priority 2 (Condition-Based Maintenance & Meter Linkage) is fully built, tested, committed to git in both backend and frontend, and verified end-to-end. Ready for user confirmation.
+
