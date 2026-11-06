@@ -2,12 +2,12 @@
  * @file page.tsx
  * @description Parts inventory page with live backend data, stock tracking, and low-stock filtering.
  * Reuses the DataTable/FilterBar/Dialog architecture with Calm Precision styling,
- * a one-click low-stock toggle, 4 states, and zero 'any'.
+ * a one-click low-stock toggle, restock and transfer actions, 4 states, and zero 'any'.
  */
 "use client";
 
 import React, { useState, useMemo } from "react";
-import { Plus, Package, AlertTriangle, ArrowRightLeft, List, Receipt } from "lucide-react";
+import { Plus, Package, AlertTriangle, ArrowRightLeft, List, Receipt, PackagePlus } from "lucide-react";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -20,6 +20,7 @@ import {
 import { PartsTable } from "@/features/parts/components/PartsTable";
 import { PartDialog } from "@/features/parts/components/PartDialog";
 import { TransferDialog } from "@/features/inventory/components/TransferDialog";
+import { RestockDialog } from "@/features/inventory/components/RestockDialog";
 import { useParts } from "@/features/parts/hooks/useParts";
 import { useInventory } from "@/features/inventory/hooks/useInventory";
 import { useLocations } from "@/features/locations/hooks/useLocations";
@@ -39,6 +40,10 @@ export default function PartsPage() {
   // Dialog state for create / edit
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingPart, setEditingPart] = useState<Part | null>(null);
+
+  // Restock Dialog state
+  const [restockOpen, setRestockOpen] = useState(false);
+  const [restockPart, setRestockPart] = useState<Part | null>(null);
 
   // View tab
   const [activeTab, setActiveTab] = useState<"parts" | "transactions">("parts");
@@ -92,6 +97,11 @@ export default function PartsPage() {
     setDialogOpen(true);
   };
 
+  const handleOpenRestock = (part?: Part) => {
+    setRestockPart(part ?? null);
+    setRestockOpen(true);
+  };
+
   const handleFormSubmit = async (values: PartFormValues) => {
     if (editingPart) {
       await updatePart(editingPart.id, values);
@@ -116,15 +126,26 @@ export default function PartsPage() {
         title="Parts inventory"
         subtitle="Monitor stock levels, reorder thresholds, and equipment replacement parts"
         actions={
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setTransferOpen(true)}
-            className="gap-1.5 h-9 rounded-full text-xs font-medium cursor-pointer"
-          >
-            <ArrowRightLeft className="w-3.5 h-3.5" />
-            <span>Transfer</span>
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => handleOpenRestock()}
+              className="gap-1.5 h-9 rounded-full text-xs font-medium cursor-pointer"
+            >
+              <PackagePlus className="w-3.5 h-3.5 text-primary" />
+              <span>Restock</span>
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setTransferOpen(true)}
+              className="gap-1.5 h-9 rounded-full text-xs font-medium cursor-pointer"
+            >
+              <ArrowRightLeft className="w-3.5 h-3.5" />
+              <span>Transfer</span>
+            </Button>
+          </div>
         }
         primaryAction={{
           label: "New part",
@@ -239,6 +260,7 @@ export default function PartsPage() {
           parts={filteredParts}
           isLoading={isLoading}
           onEdit={handleOpenEdit}
+          onRestock={handleOpenRestock}
         />
       ))}
 
@@ -249,6 +271,16 @@ export default function PartsPage() {
         part={editingPart}
         onSubmit={handleFormSubmit}
         isSubmitting={isCreating || isUpdating}
+      />
+
+      {/* Restock Dialog */}
+      <RestockDialog
+        open={restockOpen}
+        onOpenChange={setRestockOpen}
+        preselectedPart={restockPart}
+        parts={parts}
+        locations={locations.map((l) => ({ id: l.id, name: l.name }))}
+        onSuccess={() => refetch()}
       />
 
       {/* Transfer dialog */}

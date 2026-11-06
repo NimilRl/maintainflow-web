@@ -1,6 +1,7 @@
 /**
  * @file workOrdersEnhancements.test.ts
- * @description Unit tests for Work Order time fields, durations, and validation schemas.
+ * @description Unit tests for Work Order time fields, durations, validation schemas,
+ * and completion with automatic parts deduction payloads.
  */
 import { describe, it, expect } from "vitest";
 import {
@@ -11,6 +12,7 @@ import {
   computeTotalMinutes,
   formatDuration,
 } from "../types";
+import type { CompleteWorkOrderDto, WorkOrderCompletionPartItem } from "@/lib/api/generated/model";
 
 describe("Work Order Estimated Duration & Labor Helpers", () => {
   it("formats estimated duration correctly for various inputs", () => {
@@ -115,3 +117,43 @@ describe("Work Order Form Validation Schema", () => {
   });
 });
 
+describe("Work Order Completion Payload with Parts Deduction", () => {
+  it("constructs valid CompleteWorkOrderDto with notes and deducted parts", () => {
+    const partsToDeduct: WorkOrderCompletionPartItem[] = [
+      {
+        partId: "part-uuid-1",
+        locationId: "loc-uuid-1",
+        quantity: 2,
+        notes: "Consumed on completion of WO-1001",
+      },
+      {
+        partId: "part-uuid-2",
+        locationId: "loc-uuid-2",
+        quantity: 1,
+      },
+    ];
+
+    const dto: CompleteWorkOrderDto = {
+      notes: "Pump rebuilt and tested under pressure for 30 minutes without leaks.",
+      parts: partsToDeduct,
+    };
+
+    expect(dto.notes).toContain("Pump rebuilt");
+    expect(dto.parts).toHaveLength(2);
+    expect(dto.parts?.[0].quantity).toBe(2);
+    expect(dto.parts?.[0].partId).toBe("part-uuid-1");
+    expect(dto.parts?.[1].quantity).toBe(1);
+  });
+
+  it("handles empty or notes-only completion cleanly", () => {
+    const notesOnly: CompleteWorkOrderDto = {
+      notes: "Routine inspection complete.",
+    };
+    expect(notesOnly.notes).toBe("Routine inspection complete.");
+    expect(notesOnly.parts).toBeUndefined();
+
+    const emptyDto: CompleteWorkOrderDto = {};
+    expect(emptyDto.notes).toBeUndefined();
+    expect(emptyDto.parts).toBeUndefined();
+  });
+});

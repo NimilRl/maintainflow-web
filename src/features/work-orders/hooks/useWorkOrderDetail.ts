@@ -89,6 +89,8 @@ export function useWorkOrderDetail(id: string) {
     queryClient.invalidateQueries({ queryKey: detailQueryKey });
     queryClient.invalidateQueries({ queryKey: listQueryKey });
     queryClient.invalidateQueries({ queryKey: costsQueryKey });
+    queryClient.invalidateQueries({ queryKey: ["/api/v1/inventory/parts"] });
+    queryClient.invalidateQueries({ queryKey: ["/api/v1/inventory/transactions"] });
   }
 
   // ─── Status action mutations ────────────────────────────────
@@ -97,16 +99,21 @@ export function useWorkOrderDetail(id: string) {
       targetStatus,
       reason,
       notes,
+      parts,
     }: {
       targetStatus: WorkOrderStatus;
       reason?: string;
       notes?: string;
+      parts?: Array<{ partId: string; locationId: string; quantity: number; notes?: string }>;
     }) => {
       switch (targetStatus) {
         case "in_progress":
           return workOrdersControllerStart(id);
         case "complete": {
-          const dto: CompleteWorkOrderDto = notes ? { notes } : {};
+          const dto: CompleteWorkOrderDto = {
+            ...(notes ? { notes } : {}),
+            ...(parts && parts.length > 0 ? { parts } : {}),
+          };
           return workOrdersControllerComplete(id, dto);
         }
         case "on_hold": {
@@ -308,8 +315,9 @@ export function useWorkOrderDetail(id: string) {
     changeStatus: (
       targetStatus: WorkOrderStatus,
       reason?: string,
-      notes?: string
-    ) => statusMutation.mutate({ targetStatus, reason, notes }),
+      notes?: string,
+      parts?: Array<{ partId: string; locationId: string; quantity: number; notes?: string }>
+    ) => statusMutation.mutateAsync({ targetStatus, reason, notes, parts }),
     isChangingStatus: statusMutation.isPending,
 
     // Timer

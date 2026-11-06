@@ -2,13 +2,13 @@
  * @file PartsTable.tsx
  * @description Composed parts inventory table reusing the generic DataTable component.
  * Displays part name, SKU (mono), stock quantity, min threshold, unit cost ($ mono),
- * storage location, category dot, low stock warning badge, and edit action.
+ * storage location, category dot, low stock warning badge, and restock/edit actions.
  */
 "use client";
 
 import React, { useMemo } from "react";
 import { format } from "date-fns";
-import { Package, Edit2 } from "lucide-react";
+import { Package, Edit2, PackagePlus } from "lucide-react";
 import { DataTable, ColumnDef } from "@/components/shared/DataTable";
 import { Button } from "@/components/ui/button";
 import { CategoryColorDot } from "@/features/categories/components/CategoryColorDot";
@@ -19,6 +19,7 @@ export interface PartsTableProps {
   parts: Part[];
   isLoading?: boolean;
   onEdit: (part: Part) => void;
+  onRestock?: (part: Part) => void;
   onRowClick?: (part: Part) => void;
   emptyState?: React.ReactNode;
   className?: string;
@@ -41,6 +42,7 @@ export function PartsTable({
   parts,
   isLoading = false,
   onEdit,
+  onRestock,
   onRowClick,
   emptyState,
   className = "",
@@ -142,26 +144,43 @@ export function PartsTable({
       {
         id: "actions",
         header: "",
-        width: "70px",
+        width: "130px",
         align: "right",
         cell: (row) => (
-          <Button
-            variant="ghost"
-            size="xs"
-            onClick={(e) => {
-              e.stopPropagation();
-              onEdit(row);
-            }}
-            className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground cursor-pointer"
-            aria-label={`Edit ${row.name}`}
-          >
-            <Edit2 className="w-3.5 h-3.5" />
-            <span className="sr-only sm:not-sr-only sm:ml-1">Edit</span>
-          </Button>
+          <div className="flex items-center justify-end gap-1">
+            {onRestock && (
+              <Button
+                variant="outline"
+                size="xs"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onRestock(row);
+                }}
+                className="h-7 px-2 text-xs font-medium text-primary hover:text-primary-foreground hover:bg-primary border-primary/30 cursor-pointer"
+                aria-label={`Restock ${row.name}`}
+              >
+                <PackagePlus className="w-3.5 h-3.5 mr-1" />
+                <span>Restock</span>
+              </Button>
+            )}
+            <Button
+              variant="ghost"
+              size="xs"
+              onClick={(e) => {
+                e.stopPropagation();
+                onEdit(row);
+              }}
+              className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground cursor-pointer"
+              aria-label={`Edit ${row.name}`}
+            >
+              <Edit2 className="w-3.5 h-3.5" />
+              <span className="sr-only sm:not-sr-only sm:ml-1">Edit</span>
+            </Button>
+          </div>
         ),
       },
     ],
-    [onEdit]
+    [onEdit, onRestock]
   );
 
   return (

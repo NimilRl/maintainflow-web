@@ -18,6 +18,7 @@ export * from "./components/TimeLogSection";
 export * from "./components/CostSection";
 export * from "./components/ReverseCostDialog";
 export * from "./components/AddPartDialog";
+export * from "./components/CompleteWorkOrderDialog";
 export * from "./components/WorkOrderForm";
 export * from "./components/WorkOrderCreateDialog";
 export * from "./components/WorkOrderEditDialog";

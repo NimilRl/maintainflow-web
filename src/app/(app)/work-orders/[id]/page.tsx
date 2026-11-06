@@ -41,6 +41,7 @@ import { CommentsSection } from "@/features/work-orders/components/CommentsSecti
 import { useWorkOrderDetail } from "@/features/work-orders/hooks/useWorkOrderDetail";
 import { ProcedureChecklist } from "@/features/work-orders/components/ProcedureChecklist";
 import { SignWorkOrderDialog } from "@/features/work-orders/components/SignWorkOrderDialog";
+import { CompleteWorkOrderDialog } from "@/features/work-orders/components/CompleteWorkOrderDialog";
 import { WorkOrderEditDialog } from "@/features/work-orders/components/WorkOrderEditDialog";
 import { WorkOrderAttachmentsSection } from "@/features/work-orders/components/WorkOrderAttachmentsSection";
 import { SubWorkOrdersSection } from "@/features/work-orders/components/SubWorkOrdersSection";
@@ -151,6 +152,7 @@ export default function WorkOrderDetailPage() {
   const [signOpen, setSignOpen] = React.useState(false);
   const [editOpen, setEditOpen] = React.useState(false);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = React.useState(false);
+  const [completeDialogOpen, setCompleteDialogOpen] = React.useState(false);
 
   const queryClient = useQueryClient();
   const deleteMutation = useWorkOrdersControllerRemove();
@@ -328,7 +330,13 @@ export default function WorkOrderDetailPage() {
         <CardContent className="py-4">
           <StatusActions
             currentStatus={wo.status}
-            onChangeStatus={changeStatus}
+            onChangeStatus={(target) => {
+              if (target === "complete") {
+                setCompleteDialogOpen(true);
+              } else {
+                changeStatus(target);
+              }
+            }}
             isChanging={isChangingStatus}
           />
         </CardContent>
@@ -601,6 +609,17 @@ export default function WorkOrderDetailPage() {
         open={editOpen}
         onOpenChange={setEditOpen}
         workOrder={wo}
+      />
+
+      {/* Complete Work Order Dialog with Automatic Parts Deduction */}
+      <CompleteWorkOrderDialog
+        open={completeDialogOpen}
+        onOpenChange={setCompleteDialogOpen}
+        workOrder={wo}
+        onComplete={async ({ notes, parts }) => {
+          await changeStatus("complete", undefined, notes, parts);
+        }}
+        isCompleting={isChangingStatus}
       />
 
       {/* Delete Confirmation Dialog */}

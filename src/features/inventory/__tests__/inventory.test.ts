@@ -1,5 +1,5 @@
 /**
- * HTTP-layer tests for inventory transactions and transfer API functions.
+ * HTTP-layer tests for inventory transactions, transfer, and restock adjustment API functions.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
@@ -69,5 +69,24 @@ describe("inventoryControllerAdjustInventory", () => {
     expect(url).toMatch(/\/api\/v1\/inventory\/parts\/part-1\/adjust/);
     expect(opts.method?.toUpperCase()).toBe("POST");
     expect(JSON.parse(opts.body as string).quantity).toBe(10);
+  });
+
+  it("POSTs to /api/v1/inventory/:id/adjust with restock receipt, unitCost and referenceId", async () => {
+    await inventoryControllerAdjustInventory("part-1", {
+      locationId: "loc-a",
+      quantity: 25,
+      type: "receipt",
+      unitCost: 14.5,
+      referenceId: "PO-2026-089",
+      notes: "Received shipment",
+    });
+    const [url, opts] = vi.mocked(globalThis.fetch).mock.calls[0] as [string, RequestInit];
+    expect(url).toMatch(/\/api\/v1\/inventory\/parts\/part-1\/adjust/);
+    expect(opts.method?.toUpperCase()).toBe("POST");
+    const body = JSON.parse(opts.body as string);
+    expect(body.quantity).toBe(25);
+    expect(body.type).toBe("receipt");
+    expect(body.unitCost).toBe(14.5);
+    expect(body.referenceId).toBe("PO-2026-089");
   });
 });
