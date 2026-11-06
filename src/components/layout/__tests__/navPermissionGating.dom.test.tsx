@@ -20,7 +20,7 @@ const visibleIds = (set: ReadonlySet<string> | null) =>
   NAV_SECTIONS_ORDER.flatMap((s) => getNavItemsForSection(s, "admin", set)).map((i) => i.id);
 
 describe("getNavItemsForSection permission gating", () => {
-  it("gates the 15 agreed items", () => { expect(gated.map((i) => i.id).sort()).toEqual(["asset-collections","assets","audit-log","escalation-rules","meters","parts","permissions","plans","purchase-orders","reporting","requests","roles","users","webhooks","work-orders"]); });
+  it("gates the 16 agreed items", () => { expect(gated.map((i) => i.id).sort()).toEqual(["asset-collections","assets","audit-log","escalation-rules","meters","parts","permissions","plans","purchase-orders","reporting","requests","roles","users","webhooks","wo-templates","work-orders"]); });
   it.each(gated.map((i) => [i.id, i.permission!]))("%s: hidden without %s, kept with it, kept when unknown", (id, key) => {
     const without = new Set(NAV_ITEMS.map((i) => i.permission!).filter((k) => k && k !== key));
     expect(visibleIds(without)).not.toContain(id);
@@ -64,6 +64,10 @@ describe("getRouteAccess + RouteAccessGate", () => {
   it("renders children when the set is unknown", () => {
     perms = { keys: null, ready: true }; mount();
     expect(screen.getByText("PAGE")).toBeTruthy();
+  });
+  it("denies work-order templates without work_orders.read (longer prefix, same key)", () => {
+    expect(getRouteAccess("/work-orders/templates", new Set(["assets.read"]), true)).toBe("denied");
+    expect(getRouteAccess("/work-orders/templates", new Set(["work_orders.read"]), true)).toBe("allowed");
   });
   it("never blocks ungated paths or Messages (own gate)", () => {
     expect(getRouteAccess("/", new Set(), false)).toBe("allowed");

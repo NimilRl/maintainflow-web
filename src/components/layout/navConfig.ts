@@ -142,6 +142,8 @@ export const NAV_ITEMS: NavItemConfig[] = [
     href: "/work-orders/templates",
     section: "work",
     roles: ["owner", "admin", "manager"],
+    // Templates live under work orders: a person denied work_orders.read must not reach them either.
+    permission: "work_orders.read",
     status: "live",
   },
   {
