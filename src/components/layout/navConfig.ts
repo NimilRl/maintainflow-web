@@ -109,6 +109,7 @@ export const NAV_ITEMS: NavItemConfig[] = [
     href: "/work-orders",
     section: "work",
     roles: ["owner", "admin", "manager", "technician", "viewer"],
+    permission: "work_orders.read",
     status: "live",
   },
   {
@@ -119,6 +120,7 @@ export const NAV_ITEMS: NavItemConfig[] = [
     href: "/requests",
     section: "work",
     roles: ["owner", "admin", "manager", "technician", "requester", "operator", "viewer"],
+    permission: "work_requests.read",
     status: "live",
   },
   {
@@ -129,6 +131,7 @@ export const NAV_ITEMS: NavItemConfig[] = [
     href: "/plans",
     section: "work",
     roles: ["owner", "admin", "manager", "technician", "viewer"],
+    permission: "preventive_maintenance.read",
     status: "live",
   },
   {
@@ -139,6 +142,8 @@ export const NAV_ITEMS: NavItemConfig[] = [
     href: "/work-orders/templates",
     section: "work",
     roles: ["owner", "admin", "manager"],
+    // Templates live under work orders: a person denied work_orders.read must not reach them either.
+    permission: "work_orders.read",
     status: "live",
   },
   {
@@ -172,6 +177,7 @@ export const NAV_ITEMS: NavItemConfig[] = [
     href: "/asset-collections",
     section: "equipment",
     roles: ["owner", "admin", "manager", "technician", "viewer"],
+    permission: "asset_collections.manage",
     status: "live",
   },
   {
@@ -182,6 +188,7 @@ export const NAV_ITEMS: NavItemConfig[] = [
     href: "/assets",
     section: "equipment",
     roles: ["owner", "admin", "manager", "technician", "viewer"],
+    permission: "assets.read",
     status: "live",
   },
   {
@@ -202,6 +209,7 @@ export const NAV_ITEMS: NavItemConfig[] = [
     href: "/meters",
     section: "equipment",
     roles: ["owner", "admin", "manager", "technician", "viewer"],
+    permission: "meters.read",
     status: "live",
   },
 
@@ -214,6 +222,7 @@ export const NAV_ITEMS: NavItemConfig[] = [
     href: "/parts",
     section: "supply",
     roles: ["owner", "admin", "manager", "technician", "viewer"],
+    permission: "inventory.read",
     status: "live",
   },
   {
@@ -234,6 +243,7 @@ export const NAV_ITEMS: NavItemConfig[] = [
     href: "/purchase-orders",
     section: "supply",
     roles: ["owner", "admin", "manager"],
+    permission: "procurement.read",
     status: "live",
   },
 
@@ -246,6 +256,7 @@ export const NAV_ITEMS: NavItemConfig[] = [
     href: "/reporting",
     section: "insights",
     roles: ["owner", "admin", "manager", "viewer"],
+    permission: "reports.read",
     status: "live",
   },
 
@@ -258,6 +269,7 @@ export const NAV_ITEMS: NavItemConfig[] = [
     href: "/users",
     section: "admin",
     roles: ["owner", "admin", "manager"],
+    permission: "users.read",
     status: "live",
   },
   {
@@ -288,6 +300,7 @@ export const NAV_ITEMS: NavItemConfig[] = [
     href: "/roles",
     section: "admin",
     roles: ["owner", "admin"],
+    permission: "roles.manage",
     status: "live",
   },
   {
@@ -298,6 +311,7 @@ export const NAV_ITEMS: NavItemConfig[] = [
     href: "/permissions",
     section: "admin",
     roles: ["owner", "admin"],
+    permission: "roles.manage",
     status: "live",
   },
   {
@@ -318,6 +332,7 @@ export const NAV_ITEMS: NavItemConfig[] = [
     href: "/audit-log",
     section: "admin",
     roles: ["owner", "admin"],
+    permission: "audit.read",
     status: "live",
   },
   {
@@ -338,6 +353,7 @@ export const NAV_ITEMS: NavItemConfig[] = [
     href: "/webhooks",
     section: "admin",
     roles: ["owner", "admin"],
+    permission: "webhooks.manage",
     status: "live",
   },
   {
@@ -348,6 +364,7 @@ export const NAV_ITEMS: NavItemConfig[] = [
     href: "/escalation-rules",
     section: "admin",
     roles: ["owner", "admin"],
+    permission: "escalation.manage",
     status: "live",
   },
   {
@@ -446,4 +463,17 @@ export function getNavItemsForSection(
     }
     return true;
   });
+}
+
+/**
+ * The registered nav item that owns a pathname (longest href prefix wins; "/" matches only itself).
+ * Used by the route gate so a page and its sidebar entry share one permission source.
+ */
+export function getNavItemForPath(pathname: string): NavItemConfig | undefined {
+  let best: NavItemConfig | undefined;
+  for (const item of NAV_ITEMS) {
+    const hit = item.href === "/" ? pathname === "/" : pathname === item.href || pathname.startsWith(`${item.href}/`);
+    if (hit && (!best || item.href.length > best.href.length)) best = item;
+  }
+  return best;
 }

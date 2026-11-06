@@ -38,7 +38,7 @@ describe("nav item permission", () => {
   });
 
   it("does not hide items that declare no permission, even with an empty known set", () => {
-    expect(ids(new Set())).toContain("work-orders");
+    expect(ids(new Set())).toContain("today");
   });
 
   it("still applies the role check on top", () => {

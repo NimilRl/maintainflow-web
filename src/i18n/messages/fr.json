@@ -288,6 +288,10 @@
     },
     "workOrders": {
       "emptyNoCreate": "Il n'y a pas encore d'ordres de travail dans cette installation."
+    },
+    "route": {
+      "noAccessTitle": "Vous n'avez pas accès à cette page",
+      "noAccessDescription": "Contactez votre administrateur."
     }
   }
 }
