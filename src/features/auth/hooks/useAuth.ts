@@ -5,14 +5,14 @@
  */
 "use client";
 
-import { useCallback } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useCallback, useEffect } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useAuthStore, AuthUser } from "@/stores/authStore";
 import { useSiteStore } from "@/stores/siteStore";
 import { customInstance } from "@/lib/api/client";
 import { unwrapData } from "@/lib/api/unwrap";
-import { authMeKey } from "../effectivePermissions";
+import { authMeKey, AUTH_ME_KEY, PERMISSIONS_CHANGED_EVENT } from "../effectivePermissions";
 
 export interface UserMeResponse {
   id: string;
@@ -55,6 +55,18 @@ async function fetchCurrentUser(): Promise<UserMeResponse> {
 export function useCurrentUser() {
   const { isAuthenticated } = useAuthStore();
   const activeSiteId = useSiteStore((s) => s.activeSiteId);
+  const queryClient = useQueryClient();
+
+  // A permission was taken away while the page is open (socket kick): refetch so the nav follows.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onChanged = () => {
+      void queryClient.invalidateQueries({ queryKey: AUTH_ME_KEY });
+    };
+    window.addEventListener(PERMISSIONS_CHANGED_EVENT, onChanged);
+    return () => window.removeEventListener(PERMISSIONS_CHANGED_EVENT, onChanged);
+  }, [queryClient]);
+
   return useQuery({
     queryKey: authMeKey(activeSiteId),
     queryFn: fetchCurrentUser,

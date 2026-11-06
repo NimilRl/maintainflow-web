@@ -17,6 +17,7 @@ import { io, Socket } from "socket.io-client";
 import { useAuthStore } from "@/stores/authStore";
 import { getMessagesWsUrl } from "./client";
 import { clearMessagesUserData } from "./keys";
+import { PERMISSIONS_CHANGED_EVENT } from "@/features/auth/effectivePermissions";
 import {
   RealtimeConnectionStatus,
   ConversationTypingUsers,
@@ -49,6 +50,8 @@ export class MessagesRealtimeManager implements MessagesRealtimeInterface {
   private status: RealtimeConnectionStatus = "disconnected";
   private activeConversationId: string | null = null;
   private authRevoked = false;
+  /** The server took messages access away (not the session). No reconnect, no logout, until next login. */
+  private permissionDenied = false;
   private badTokenLoopDetected = false;
 
   // Typing state: conversationId -> (userId -> TypingUserState)
@@ -118,16 +121,20 @@ export class MessagesRealtimeManager implements MessagesRealtimeInterface {
 
     this.authUnsubscribe = useAuthStore.subscribe((state) => {
       // Connect on login
-      if (state.isAuthenticated && state.accessToken && !this.socket && !this.authRevoked) {
+      if (state.isAuthenticated && state.accessToken && !this.socket && !this.authRevoked && !this.permissionDenied) {
         this.lastKnownToken = state.accessToken;
         this.connect();
         return;
       }
 
       // Disconnect on logout
-      if (!state.isAuthenticated && this.socket) {
-        this.disconnect();
-        return;
+      if (!state.isAuthenticated) {
+        // A new login gets a fresh attempt, even for a user whose access was just denied.
+        this.permissionDenied = false;
+        if (this.socket) {
+          this.disconnect();
+          return;
+        }
       }
 
       // Reauth on token refresh
@@ -166,7 +173,7 @@ export class MessagesRealtimeManager implements MessagesRealtimeInterface {
    */
   public connect(): void {
     if (typeof window === "undefined") return;
-    if (this.socket || this.authRevoked || this.badTokenLoopDetected) return;
+    if (this.socket || this.authRevoked || this.permissionDenied || this.badTokenLoopDetected) return;
 
     const { accessToken, isAuthenticated } = useAuthStore.getState();
     if (!isAuthenticated || !accessToken) {
@@ -543,8 +550,15 @@ export class MessagesRealtimeManager implements MessagesRealtimeInterface {
    * Handle account revocation per MESSAGES_API.md Amendment 4.
    */
   private handleAuthRevoked(payload?: AuthRevokedEventPayload) {
-    if (payload?.reason) {
-      // Reason captured for audit trail
+    // "Permission messages.read revoked or not granted" is about ACCESS, not the session. The user stays
+    // signed in: stop the socket, do not reconnect, and let /auth/me hide Messages from the nav.
+    if (isPermissionRevocation(payload?.reason)) {
+      this.permissionDenied = true;
+      this.disconnect();
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new Event(PERMISSIONS_CHANGED_EVENT));
+      }
+      return;
     }
     this.authRevoked = true;
     this.disconnect();
@@ -741,10 +755,19 @@ export class MessagesRealtimeManager implements MessagesRealtimeInterface {
     }
   }
 
+  public _handleAuthRevokedForTesting(payload?: AuthRevokedEventPayload) {
+    this.handleAuthRevoked(payload);
+  }
+
+  public _isPermissionDeniedForTesting() {
+    return this.permissionDenied;
+  }
+
   public _resetForTesting() {
     this.clearAllTypingTimers();
     this.presenceMap = {};
     this.authRevoked = false;
+    this.permissionDenied = false;
     this.badTokenLoopDetected = false;
     this.status = "disconnected";
     if (this.socket) {
@@ -752,6 +775,11 @@ export class MessagesRealtimeManager implements MessagesRealtimeInterface {
       this.socket = null;
     }
   }
+}
+
+/** True for the gateway's "Permission <key> revoked ..." reason; false for token / account reasons. */
+export function isPermissionRevocation(reason: string | undefined): boolean {
+  return typeof reason === "string" && /^Permission\s/i.test(reason);
 }
 
 export const messagesRealtime = new MessagesRealtimeManager();

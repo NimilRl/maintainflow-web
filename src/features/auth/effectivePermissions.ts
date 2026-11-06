@@ -10,6 +10,12 @@
 export const AUTH_ME_KEY = ["auth", "me"] as const;
 
 /**
+ * Window event fired when the server says this user lost a permission while the page is open (the Messages
+ * socket was kicked). Listeners refetch /auth/me so the nav and the route gates follow. It never logs out.
+ */
+export const PERMISSIONS_CHANGED_EVENT = "maintainflow:permissions-changed";
+
+/**
  * "Current user" query key, scoped to the active facility. /auth/me answers per X-Site-Id, so the
  * permission list is only valid for the facility it was fetched for: switching facility changes the key.
  */
