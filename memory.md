@@ -2891,3 +2891,166 @@ Step 0 done (no fix needed). F-A owed debts cleared. Standing by for F-B approva
 
 ### ▶ RESUME HERE
 Milestone F-B complete. Standing by for human approval before proceeding to Milestone F-C (Sync catch-up).
+
+
+## [2026-11-03] Session 33 — Manufacturing Work Order CRUD Prototype
+
+### ✅ DONE
+1. **Isolated Prototype Directory & State Architecture**:
+   - Created `src/features/work-orders-prototype/` containing dedicated types, rich mock dataset, Zustand + localStorage persistence store, and modular UI components.
+   - Built client-side persistence store (`maintainflow_wo_prototype_v1`) supporting full CRUD: create, read, update, delete, duplicate, bulk assignment, bulk priority, status transitions, labor entries, downtime logs, parts allocation, checklist updates, comments, and supervisor sign-offs.
+   - Added 15+ comprehensive manufacturing work orders for Brampton Manufacturing Facility (Assembly Line 01, Stamping Line A, Paint Booth 02, Packaging Line 03, CNC Machining Cell 04) covering all statuses, priorities, and work types.
+
+2. **Routes & Sidebar Integration**:
+   - Registered `/prototype/work-orders` under Work section in `src/components/layout/navConfig.ts` as "Work Orders Preview".
+   - Added subtle `DEMO` badge pill to the navigation item in `src/components/layout/NavSection.tsx`.
+   - Created page routes:
+     - `/prototype/work-orders` (Listing with summary cards, table, filters, bulk actions)
+     - `/prototype/work-orders/new` (Advanced 7-section create form)
+     - `/prototype/work-orders/[id]` (12-section manufacturing work order detail)
+     - `/prototype/work-orders/[id]/edit` (Prepopulated edit form)
+   - Added persistent, interactive `DemoModeBadge` with "Reset Demo Data" capability across all prototype views.
+
+3. **Manufacturing Work Order Listing**:
+   - 6 KPI summary cards: Total, Open/Assigned, In Progress, Overdue, Completed, and Critical Priority (interactive quick-filters).
+   - Multi-dimensional filter toolbar: live debounced search, status, priority, work type, technician, asset, location, and due date presets.
+   - Manufacturing data table: WO#, Title, Asset/Equipment, Location & Production Line, Priority, Work Type, Status, Multi-Technician avatars, Overdue due date highlights, and action dropdowns.
+   - Bulk actions bar: multi-record selection, Bulk Assign Technicians modal, Bulk Priority modal, and Export CSV download.
+
+4. **Advanced 7-Section Work Order Form**:
+   - Collapsible accordion sections with expand/collapse all:
+     1. Basic Information (Title, Description, Type, Priority, Urgency, Category, Requested By, Department)
+     2. Equipment and Production (Site, Location, Line, Asset with instant spec card, status, impact, production stopped switch, expected downtime)
+     3. Failure Information (Failure type, problem code, failure description, symptoms, previous failure reference, recurring switch)
+     4. Scheduling and Assignment (Requested, Scheduled Start/End, Due Date, Estimated Labor, Multi-technicians, Required skills)
+     5. Safety Requirements (LOTO switch, Permit required, PPE checklist, Hazard assessment, Safety instructions)
+     6. Parts and Resources (Interactive multi-row table with catalog selection, quantity, unit cost, live line totals, and contractor costs)
+     7. Attachments (Mock drag-and-drop uploader with file type icons, size, and preview cards)
+   - Inline field validation, date checks, and clear success confirmations.
+
+5. **Improved 12-Section Work Order Details View**:
+   - Status-aware Top Header with valid workflow action buttons (Start, Hold, Resume, Complete, Reopen, Supervisor Review, Edit, Delete).
+   - Sections A & B: Overview & Equipment OEM specs.
+   - Sections C & D: Standard Work Instructions & Reliability Failure Analysis (5-Whys root cause, corrective action, recurring flag).
+   - Sections E & F: Labor Tracking (with live stopwatch timer & manual entry) and Equipment Downtime tracking (with financial loss calculator).
+   - Section G: Parts & Total Cost Ledger (material costs, labor costs, external vendor costs, and grand total).
+   - Section H: Safety & Environmental Compliance (LOTO lock status, PPE checklist, digital safety sign-off).
+   - Section I: Procedures & Checklists (Pass/Fail/NA toggles, quantitative measurement recordings, technician notes, completion progress meter).
+   - Section J: Media & Photo Evidence (before/after photo gallery and document preview lightbox).
+   - Section K: Unified chronological audit log and team collaboration feed with comment composer.
+   - Section L: Technician completion handover report and Supervisor review panel (Approve & Close, Reject with mandatory rework reason, Request info, Reopen).
+
+6. **Safety & Zero Disruption Guarantee**:
+   - Zero modifications to existing live Work Orders pages (`src/app/(app)/work-orders/`).
+   - Zero modifications to existing Work Order components (`src/features/work-orders/`).
+   - Zero backend API changes.
+   - Automated test suite `src/features/work-orders-prototype/__tests__/prototypeStore.test.ts` (8/8 tests passing).
+
+### 🧪 STATE (Evidence)
+- `tsc --noEmit`: **0 errors** (PASS)
+- `vitest run src/features/work-orders-prototype/__tests__/prototypeStore.test.ts`: **8 passed, 8/8 tests passed** (PASS)
+- ESLint on prototype: **0 errors, 0 warnings** (PASS)
+
+### ▶ RESUME HERE
+Prototype ready for human evaluation at `/prototype/work-orders`. Standing by for feedback before any backend planning.
+
+---
+
+## [2026-11-06] Session 22 — Data Export Center Full API Integration (7 Endpoints)
+
+### ✅ DONE
+- Fully aligned and implemented all 7 Data Export Center API endpoints across the frontend:
+  1. `GET /api/v1/export/:dataset` (Mode 1: Direct chunked CSV stream for datasets <50k records with UTF-8 BOM, siteId/startDate/endDate/status/categoryId query params).
+  2. `POST /api/v1/exports` (Mode 2: BullMQ background export job creation returning job ID and queued state).
+  3. `GET /api/v1/exports` (Mode 2: Paginated list of export jobs for current organization with smart 3s refetch interval when jobs are pending/processing).
+  4. `GET /api/v1/exports/:id` (Mode 2: Real-time single job monitoring, progress %, record counts, status, and download URL via `useExportJob`).
+  5. `GET /api/v1/exports/:id/download` (Mode 2: Streams completed CSV file from private storage with RFC 4180 headers; fixed fallback URL routing).
+  6. `POST /api/v1/exports/:id/cancel` (Mode 2: Aborts active background export and purges partial scratch files).
+  7. `DELETE /api/v1/exports/:id` (Mode 2: Deletes job record and removes file from S3/MinIO).
+- Refactored `useDataExports.ts`:
+  - Strictly typed: zero `any` types, typed error narrowing `(err: unknown)`.
+  - Added standalone client functions: `streamDatasetExport`, `createExportJobApi`, `fetchExportJobsApi`, `fetchExportJobApi`, `downloadExportJobFile`, `cancelExportJobApi`, `deleteExportJobApi`.
+  - Added `useExportJob` hook for granular single-job monitoring.
+  - Added `downloadJob` helper to ensure proper `/api/v1/exports/:id/download` endpoint invocation with authentication Bearer token.
+- Enhanced `ExportJobHistoryTable.tsx`:
+  - Corrected download endpoint to `/api/v1/exports/:id/download`.
+  - Added real-time progress bar with percentage and processed rows vs total rows.
+  - Added error message tooltips for failed exports.
+  - Refined status badges (Queued, Processing with spin, Completed, Failed, Cancelled, Expired).
+- Enhanced `ExportDialog.tsx`:
+  - Upgraded Mode 1 (Direct Stream <50k rows) vs Mode 2 (BullMQ Background Worker) descriptions to accurately match backend contracts.
+  - Integrated facility and date range filters with both streaming and background job submission.
+- Exported `buildUrl` from `src/lib/api/client.ts` to allow authenticated file streaming helpers to normalize backend paths across environments.
+- Added comprehensive unit test suite `src/features/settings/__tests__/dataExports.test.ts` (9/9 tests passing) testing all 7 endpoints, query parameter serialization, auth header injection, error handling, and file downloads.
+- Fixed type mismatch in `WorkOrderForm.tsx` (`parentLocationId` and `purchaseCost`).
+- Resolved 404 issue: The backend process on port 3000 had been running continuously since before the export controller was compiled into `dist`. Restarted the NestJS process; endpoints `/api/v1/exports` and `/api/v1/export/:dataset` are now live and serving authenticated traffic through both Tailscale (`:8443`) and the frontend `/api/backend/` proxy.
+
+### 🧪 STATE (Evidence)
+- `node node_modules/typescript/bin/tsc --noEmit`: **0 errors** (PASS)
+- `node node_modules/vitest/vitest.mjs run`: **40 test suites passed, 270 unit tests passed** (PASS)
+- `node node_modules/next/dist/bin/next build`: **All 35 Next.js App Router routes compiled and statically generated with 0 errors** (PASS)
+
+### ▶ RESUME HERE
+Session 22 completed. Proceeded to Session 23.
+
+---
+
+## [2026-11-06] Session 23 — Automatic Parts Inventory Deduction & Restock Modal
+
+### ✅ DONE
+- **Backend Enhancements (`E:\antigravity demo\backend`)**:
+  - `adjust-inventory.dto.ts`: Added optional `type?: InventoryTransactionType` (`receipt`, `adjustment`, etc.), `unitCost?: number`, and `referenceId?: string` (PO # / slip reference) with Swagger documentation.
+  - `inventory.service.ts`:
+    - Updated `adjustInventory` to support `type: 'receipt'` transactions when restocking.
+    - Added guarded upsert logic so parts can be received into new storage locations even if no prior inventory record existed for that location.
+    - Updated `Part.costPerUnit` when restocking with a provided unit purchase cost.
+    - Recorded `unitCost` and `referenceId` in `InventoryTransaction` and created an audit log entry (`RESTOCK` / `ADJUST`).
+  - `transition-action.dto.ts`: Added `WorkOrderCompletionPartDto` and updated `CompleteWorkOrderDto` with optional `parts: WorkOrderCompletionPartDto[]`.
+  - `work-orders.service.ts` & `work-orders.controller.ts`:
+    - Enhanced `transition(..., 'complete', ...)` to automatically process `parts` consumption atomically during work order completion.
+    - Reused race-safe guarded decrements (`updateMany`) from `consumePart` — ensuring that if stock is insufficient at any location, a 409 `PART_OUT_OF_STOCK` error is raised before the status transitions.
+    - Rebuilt backend and restarted process (`PID 12844` / `task-2078`), serving live on port 3000.
+    - Committed changes to backend repository with descriptive commit message:
+      `feat(inventory): add restock ledger fields and automatic parts deduction on work order completion`.
+
+- **Frontend Restock Modal (`src/features/inventory/components/RestockDialog.tsx`)**:
+  - Created industrial-grade `RestockDialog` component:
+    - Searchable part picker (`EntityCombobox`) with stock badges, or preselected part when opened from a table row.
+    - Destination location selector showing real-time stock levels at each location.
+    - Quantity stepper with quick-add chips (`+5`, `+10`, `+25`, `+50`, `+100`).
+    - Unit purchase cost input prepopulated from part default.
+    - Purchase Order / packing slip reference field (`referenceId`).
+    - Receipt notes textarea.
+    - Real-time stock balance preview: `Current at location + Received = New Total Balance`, plus total value calculation.
+    - Integrated with `useInventory().adjustInventory`, toast notification, and error banners.
+  - Integrated `RestockDialog` in `src/app/(app)/parts/page.tsx` via header button and wired into `PartsTable.tsx` on each row.
+  - Exported `RestockDialog` from `src/features/inventory/index.ts`.
+
+- **Frontend Work Order Completion with Automatic Parts Deduction (`src/features/work-orders/components/CompleteWorkOrderDialog.tsx`)**:
+  - Created `CompleteWorkOrderDialog`:
+    - Work order summary banner with status and number.
+    - Completion notes field.
+    - Dedicated "Deduct parts from inventory stock" section with toggle switch (checked by default).
+    - Lists all planned or attached parts from `wo.parts` with current stock at locations, quantity steppers, and location pickers.
+    - Searchable combobox to add additional consumed parts on the fly.
+    - Estimated total parts cost summary preview.
+    - Full error handling displaying backend 409/404 messages in accessible alert banners.
+  - Updated `useWorkOrderDetail.ts` mutation hook to accept `parts` payload on completion and invalidate inventory caches (`/api/v1/inventory/parts`, `/api/v1/inventory/transactions`).
+  - Intercepted "Complete" action in `src/app/(app)/work-orders/[id]/page.tsx` to open `CompleteWorkOrderDialog`.
+
+- **Verification & Testing**:
+  - `inventory.test.ts`: Added unit test for restock receipts with unit cost and reference ID.
+  - `workOrdersEnhancements.test.ts`: Added unit test for `CompleteWorkOrderDto` payload serialization with parts deduction.
+  - Full Vitest suite: 40/40 test files passed, 273/273 tests passing.
+  - TypeScript compiler (`tsc --noEmit`): 0 errors across entire frontend.
+  - Next.js production build (`next build`): 0 errors across all 35 routes.
+  - Clean git commit: `feat(work-orders): add automatic parts inventory deduction on completion and restock modal`.
+
+### 🧪 STATE (Evidence)
+- Backend: `nest build` PASS (0 errors), node server live on port 3000.
+- Frontend: `tsc --noEmit` PASS (0 errors).
+- Vitest: 40 test files passed, 273 tests passed (PASS).
+- Next.js production build: 35 routes generated (PASS).
+
+### ▶ RESUME HERE
+Core Work Order ↔ Parts Inventory loop (Restock + Automatic Completion Deduction) is complete, tested, and live. Standing by for user verification.
