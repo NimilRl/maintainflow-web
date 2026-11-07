@@ -1,8 +1,9 @@
 /**
  * @file UnitOfMeasureSelect.tsx
- * @description Dynamic & searchable Unit of Measure selector for meters, parts, and maintenance readings.
- * Features categorized industrial standard presets (Hours, PSI, °C, RPM, Cycles, etc.),
- * dynamic custom unit creation ("Use custom unit..."), and quick-select suggestion pills.
+ * @description Dynamic & searchable Unit of Measure selector for meters, parts inventory, and maintenance readings.
+ * Features categorized industrial standard presets (Hours, PSI, °C, RPM, Cycles, etc. for meters;
+ * pcs, box, tube, gal, L, roll, ft, kg, etc. for parts inventory),
+ * dynamic custom unit creation ("Use custom unit..."), and 1-click quick-select suggestion pills.
  */
 "use client";
 
@@ -15,18 +16,11 @@ import { cn } from "@/lib/utils";
 export interface UnitOption {
   value: string;
   label: string;
-  category:
-    | "Runtime & Time"
-    | "Cycles & Counts"
-    | "Pressure"
-    | "Temperature"
-    | "Speed & Vibration"
-    | "Electrical"
-    | "Flow & Fluid"
-    | "Distance";
+  category: string;
   description?: string;
 }
 
+/** Standard units for meters, telemetry, and condition monitoring */
 export const COMMON_UNITS_OF_MEASURE: UnitOption[] = [
   // Runtime & Time
   { value: "Hours", label: "Hours (hrs)", category: "Runtime & Time", description: "Equipment operating / runtime hours" },
@@ -73,7 +67,55 @@ export const COMMON_UNITS_OF_MEASURE: UnitOption[] = [
   { value: "Kilometers", label: "Kilometers (km)", category: "Distance", description: "Metric vehicle odometer" },
 ];
 
-export const POPULAR_QUICK_UNITS = [
+/** Standard units for parts inventory, consumables, packaging, and materials */
+export const PARTS_UNITS_OF_MEASURE: UnitOption[] = [
+  // Count & Individual
+  { value: "pcs", label: "Pieces (pcs)", category: "Count & Individual", description: "Individual discrete parts, fasteners, or fittings" },
+  { value: "ea", label: "Each (ea)", category: "Count & Individual", description: "Single standalone item or unit" },
+  { value: "set", label: "Set", category: "Count & Individual", description: "Matched set of items (bearings, gasket sets)" },
+  { value: "pair", label: "Pair (pr)", category: "Count & Individual", description: "Pair of items (gloves, carbon brushes)" },
+  { value: "kit", label: "Kit", category: "Count & Individual", description: "Assembly or rebuild repair kit" },
+
+  // Packaging & Containers
+  { value: "box", label: "Box (bx)", category: "Packaging & Containers", description: "Box of fasteners, O-rings, or small supplies" },
+  { value: "pack", label: "Pack (pk)", category: "Packaging & Containers", description: "Pack of fuses, bulbs, or filters" },
+  { value: "case", label: "Case (cs)", category: "Packaging & Containers", description: "Case of consumables or supplies" },
+  { value: "carton", label: "Carton (ctn)", category: "Packaging & Containers", description: "Bulk carton packaging" },
+  { value: "roll", label: "Roll (rl)", category: "Packaging & Containers", description: "Tape, gasket material, insulation wrap" },
+  { value: "spool", label: "Spool (sp)", category: "Packaging & Containers", description: "Electrical wire, cable, welding solder" },
+  { value: "tube", label: "Tube (tb)", category: "Packaging & Containers", description: "Grease cartridge, adhesive, silicone sealant" },
+  { value: "can", label: "Can (cn)", category: "Packaging & Containers", description: "Aerosol spray, cleaner, WD-40, solvent" },
+  { value: "bottle", label: "Bottle (btl)", category: "Packaging & Containers", description: "Chemicals, threadlocker, lubricants" },
+  { value: "bucket", label: "Bucket / Pail", category: "Packaging & Containers", description: "5-gallon grease pail or wash bucket" },
+  { value: "drum", label: "Drum (drm)", category: "Packaging & Containers", description: "55-gallon oil or chemical drum" },
+  { value: "bundle", label: "Bundle (bdl)", category: "Packaging & Containers", description: "Bundle of tubing, conduit, or ties" },
+  { value: "pallet", label: "Pallet (plt)", category: "Packaging & Containers", description: "Palletized bulk shipment" },
+
+  // Volume & Fluids
+  { value: "L", label: "Liters (L)", category: "Volume & Fluids", description: "Metric liquid volume (oil, coolant)" },
+  { value: "mL", label: "Milliliters (mL)", category: "Volume & Fluids", description: "Small metric fluid volume" },
+  { value: "gal", label: "Gallons (gal)", category: "Volume & Fluids", description: "US fluid gallons" },
+  { value: "qt", label: "Quarts (qt)", category: "Volume & Fluids", description: "Quart container (engine/hydraulic oil)" },
+  { value: "pt", label: "Pints (pt)", category: "Volume & Fluids", description: "Pint container" },
+  { value: "fl oz", label: "Fluid Ounces (fl oz)", category: "Volume & Fluids", description: "Fluid ounce measure" },
+
+  // Length & Linear
+  { value: "m", label: "Meters (m)", category: "Length & Linear", description: "Metric length (hose, tubing, cable)" },
+  { value: "cm", label: "Centimeters (cm)", category: "Length & Linear", description: "Metric small length" },
+  { value: "mm", label: "Millimeters (mm)", category: "Length & Linear", description: "Metric precision dimension" },
+  { value: "ft", label: "Feet (ft)", category: "Length & Linear", description: "Imperial length (piping, belt, hose)" },
+  { value: "in", label: "Inches (in)", category: "Length & Linear", description: "Linear inches" },
+  { value: "yd", label: "Yards (yd)", category: "Length & Linear", description: "Linear yards" },
+
+  // Weight & Mass
+  { value: "kg", label: "Kilograms (kg)", category: "Weight & Mass", description: "Metric mass (bulk grease, metal stock)" },
+  { value: "g", label: "Grams (g)", category: "Weight & Mass", description: "Small metric mass" },
+  { value: "lbs", label: "Pounds (lbs)", category: "Weight & Mass", description: "Imperial weight" },
+  { value: "oz", label: "Ounces (oz)", category: "Weight & Mass", description: "Imperial ounces" },
+  { value: "ton", label: "Tons", category: "Weight & Mass", description: "Heavy bulk weight" },
+];
+
+export const POPULAR_METER_QUICK_UNITS = [
   "Hours",
   "PSI",
   "°C",
@@ -82,6 +124,21 @@ export const POPULAR_QUICK_UNITS = [
   "Bar",
   "Amps",
   "CFM",
+];
+
+export const POPULAR_PARTS_QUICK_UNITS = [
+  "pcs",
+  "ea",
+  "box",
+  "pack",
+  "set",
+  "roll",
+  "tube",
+  "can",
+  "gal",
+  "L",
+  "ft",
+  "kg",
 ];
 
 export interface UnitOfMeasureSelectProps {
@@ -97,6 +154,8 @@ export interface UnitOfMeasureSelectProps {
   disabled?: boolean;
   className?: string;
   showQuickPills?: boolean;
+  /** Select whether to show meter units (Hours, PSI) or parts units (pcs, box, roll) */
+  variant?: "meters" | "parts";
 }
 
 export function UnitOfMeasureSelect({
@@ -105,31 +164,38 @@ export function UnitOfMeasureSelect({
   required = false,
   error,
   description,
-  placeholder = "Select or enter unit...",
+  placeholder,
   value = "",
   onChange,
   disabled = false,
   className = "",
   showQuickPills = true,
+  variant = "meters",
 }: UnitOfMeasureSelectProps) {
   const [open, setOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+
+  // Determine standard units and quick pills based on variant
+  const unitsPool = variant === "parts" ? PARTS_UNITS_OF_MEASURE : COMMON_UNITS_OF_MEASURE;
+  const quickPills = variant === "parts" ? POPULAR_PARTS_QUICK_UNITS : POPULAR_METER_QUICK_UNITS;
+  const defaultPlaceholder =
+    placeholder || (variant === "parts" ? "Select or enter unit (e.g. pcs, box, L)..." : "Select or enter unit...");
 
   // Normalize search query
   const trimmedQuery = searchQuery.trim();
 
   // Filter options by search query
   const filteredOptions = useMemo(() => {
-    if (!trimmedQuery) return COMMON_UNITS_OF_MEASURE;
+    if (!trimmedQuery) return unitsPool;
     const q = trimmedQuery.toLowerCase();
-    return COMMON_UNITS_OF_MEASURE.filter(
+    return unitsPool.filter(
       (opt) =>
         opt.value.toLowerCase().includes(q) ||
         opt.label.toLowerCase().includes(q) ||
         opt.category.toLowerCase().includes(q) ||
         (opt.description && opt.description.toLowerCase().includes(q))
     );
-  }, [trimmedQuery]);
+  }, [unitsPool, trimmedQuery]);
 
   // Group filtered options by category
   const groupedOptions = useMemo(() => {
@@ -145,20 +211,20 @@ export function UnitOfMeasureSelect({
 
   // Check if current value matches one of the standard options
   const matchedStandardOption = useMemo(() => {
-    return COMMON_UNITS_OF_MEASURE.find(
+    return unitsPool.find(
       (opt) => opt.value.toLowerCase() === value?.toLowerCase()
     );
-  }, [value]);
+  }, [unitsPool, value]);
 
   // Check if search query exactly matches an existing standard unit
   const exactMatchExists = useMemo(() => {
     if (!trimmedQuery) return false;
-    return COMMON_UNITS_OF_MEASURE.some(
+    return unitsPool.some(
       (opt) =>
         opt.value.toLowerCase() === trimmedQuery.toLowerCase() ||
         opt.label.toLowerCase() === trimmedQuery.toLowerCase()
     );
-  }, [trimmedQuery]);
+  }, [unitsPool, trimmedQuery]);
 
   const handleSelect = (unitVal: string) => {
     onChange(unitVal);
@@ -223,7 +289,7 @@ export function UnitOfMeasureSelect({
                 )}
               </>
             ) : (
-              placeholder
+              defaultPlaceholder
             )}
           </span>
           <ChevronsUpDown className="w-3.5 h-3.5 shrink-0 opacity-50 ml-1" />
@@ -250,7 +316,7 @@ export function UnitOfMeasureSelect({
                     }
                   }
                 }}
-                placeholder="Search unit or type custom..."
+                placeholder={variant === "parts" ? "Search unit or type custom (e.g. spool, pail)..." : "Search unit or type custom..."}
                 className="w-full h-8 pl-2.5 pr-8 rounded-md border border-border bg-background text-xs text-foreground placeholder:text-muted-foreground outline-none focus:border-ring focus:ring-1 focus:ring-ring"
                 autoFocus
               />
@@ -347,7 +413,7 @@ export function UnitOfMeasureSelect({
       {showQuickPills && (
         <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
           <span className="text-[10px] text-muted-foreground select-none">Quick:</span>
-          {POPULAR_QUICK_UNITS.map((u) => {
+          {quickPills.map((u) => {
             const isSelected = value?.toLowerCase() === u.toLowerCase();
             return (
               <button
@@ -378,4 +444,3 @@ export function UnitOfMeasureSelect({
     </div>
   );
 }
-

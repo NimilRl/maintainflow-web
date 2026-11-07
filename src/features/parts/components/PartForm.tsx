@@ -2,7 +2,7 @@
  * @file PartForm.tsx
  * @description React Hook Form + Zod form component for creating and editing inventory parts.
  * Features searchable entity comboboxes for Location, Category, and Vendor, numeric stock inputs,
- * and Calm Precision styling.
+ * dynamic Unit of Measure dropdown with industrial presets and custom unit support, and Calm Precision styling.
  */
 "use client";
 
@@ -13,6 +13,8 @@ import { Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { EntityCombobox } from "@/components/shared/EntityCombobox";
+import { FormErrorSummary } from "@/components/shared";
+import { UnitOfMeasureSelect } from "@/components/shared/UnitOfMeasureSelect";
 import { unwrapArray } from "@/lib/api/unwrap";
 import { partSchema, PartFormValues } from "../types";
 
@@ -41,6 +43,7 @@ export function PartForm({
     register,
     handleSubmit,
     control,
+    setError,
     formState: { errors },
   } = useForm<PartFormValues>({
     mode: "onBlur",
@@ -64,9 +67,20 @@ export function PartForm({
   const safeLocations = unwrapArray<{ id: string; name: string }>(locations);
   const safeVendors = unwrapArray<{ id: string; name: string }>(vendors);
 
+  const handleFormSubmit = async (values: PartFormValues) => {
+    try {
+      await onSubmit(values);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "";
+      if (msg && /sku/i.test(msg)) {
+        setError("sku", { type: "server", message: msg });
+      }
+    }
+  };
+
   return (
     <form
-      onSubmit={handleSubmit(onSubmit)}
+      onSubmit={handleSubmit(handleFormSubmit)}
       className="space-y-4 max-h-[75vh] overflow-y-auto pr-1"
     >
       {/* Basic Info: Name & SKU */}
@@ -189,26 +203,22 @@ export function PartForm({
           )}
         </div>
 
-        <div className="space-y-1.5">
-          <label
-            htmlFor="part-uom"
-            className="text-xs font-medium text-foreground select-none"
-          >
-            Unit of measure <span className="text-destructive">*</span>
-          </label>
-          <Input
-            id="part-uom"
-            placeholder="e.g. pcs, box, m"
-            {...register("unitOfMeasure")}
-            aria-invalid={!!errors.unitOfMeasure}
-            className="h-8 text-xs bg-card border-border"
-          />
-          {errors.unitOfMeasure && (
-            <p className="text-[11px] text-destructive font-medium">
-              {errors.unitOfMeasure.message}
-            </p>
+        <Controller
+          name="unitOfMeasure"
+          control={control}
+          render={({ field }) => (
+            <UnitOfMeasureSelect
+              id="part-uom"
+              label="Unit of measure"
+              required
+              variant="parts"
+              value={field.value}
+              onChange={field.onChange}
+              error={errors.unitOfMeasure?.message}
+              disabled={isSubmitting}
+            />
           )}
-        </div>
+        />
       </div>
 
       {/* Relations: Category, Location, Vendor */}
