@@ -15,6 +15,7 @@
  */
 
 import {
+  LayoutDashboard,
   ClipboardList,
   Inbox,
   CalendarCheck,
@@ -38,6 +39,7 @@ import {
   FolderOpen,
   Webhook,
   Bell,
+  Sparkles,
   type LucideIcon,
 } from "lucide-react";
 
@@ -84,6 +86,16 @@ export const SECTION_LABELS: Record<NavSectionKey, string> = {
 export const NAV_ITEMS: NavItemConfig[] = [
   // ─── Work ──────────────────────────────────────────────────
   {
+    id: "dashboard",
+    labelKey: "dashboard",
+    label: "Dashboard",
+    icon: LayoutDashboard,
+    href: "/dashboard",
+    section: "work",
+    roles: ["owner", "admin", "manager", "technician", "viewer"],
+    status: "live",
+  },
+  {
     id: "work-orders",
     labelKey: "workOrders",
     label: "Work orders",
@@ -93,6 +105,16 @@ export const NAV_ITEMS: NavItemConfig[] = [
     roles: ["owner", "admin", "manager", "technician", "viewer"],
     status: "live",
   },
+  // {
+  //   id: "work-orders-preview",
+  //   labelKey: "workOrdersPreview",
+  //   label: "Work Orders Preview",
+  //   icon: Sparkles,
+  //   href: "/prototype/work-orders",
+  //   section: "work",
+  //   roles: ["owner", "admin", "manager", "technician", "viewer"],
+  //   status: "live",
+  // },
   {
     id: "requests",
     labelKey: "requests",
@@ -131,7 +153,7 @@ export const NAV_ITEMS: NavItemConfig[] = [
     href: "/automations",
     section: "work",
     roles: ["owner", "admin", "manager"],
-    status: "soon",
+    status: "live",
   },
   {
     id: "messages",
