@@ -81,7 +81,7 @@ export function AdminDashboardView({ filters }: { filters: DashboardFilterState 
     return (
       <ErrorState
         title="Failed to load Admin Dashboard"
-        description={(error as Error)?.message || "Could not retrieve operational metrics"}
+        message={(error as Error)?.message || "Could not retrieve operational metrics"}
         onRetry={() => refetch()}
       />
     );

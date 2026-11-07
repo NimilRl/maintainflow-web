@@ -71,7 +71,7 @@ export function TechnicianDashboardView({ technicianIdOverride }: { technicianId
     return (
       <ErrorState
         title="Failed to load Technician Dashboard"
-        description={(error as Error)?.message || "Could not retrieve assigned tasks"}
+        message={(error as Error)?.message || "Could not retrieve assigned tasks"}
         onRetry={() => refetch()}
       />
     );

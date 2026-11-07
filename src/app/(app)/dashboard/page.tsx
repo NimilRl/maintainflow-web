@@ -97,7 +97,7 @@ export default function DashboardPage() {
       <div className="space-y-6">
         <PageHeader
           title={getPerspectiveTitle()}
-          description={getPerspectiveDescription()}
+          subtitle={getPerspectiveDescription()}
         />
 
         <DashboardFilters

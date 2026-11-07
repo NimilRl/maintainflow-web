@@ -64,7 +64,7 @@ export function ManagerDashboardView({ filters }: { filters: DashboardFilterStat
     return (
       <ErrorState
         title="Failed to load Manager Dashboard"
-        description={(error as Error)?.message || "Could not retrieve performance metrics"}
+        message={(error as Error)?.message || "Could not retrieve performance metrics"}
         onRetry={() => refetch()}
       />
     );
