@@ -3170,3 +3170,42 @@ Priority 2 (Condition-Based Maintenance & Meter Linkage) is fully built, tested,
 
 ### ▶ RESUME HERE
 Webhook feature is confirmed to be 100% REAL (not a mock), runtime worker tenant context and event contract issues are resolved, and end-to-end delivery has been verified with live cryptographic signature proof.
+
+
+---
+
+## [2026-11-06] Session — Company Settings (`/company-settings`) Modernization & Real-Data Integration
+
+### CONTEXT & SCOPE
+- User requested improvement of the Company Settings page (`/company-settings`): *"improve this page company-settings / Company / Organisation name, branding, and locale defaults."*
+- Fixed critical data envelope unwrapping bug, established clean feature module architecture under `src/features/company`, and implemented a MaintainX-class enterprise experience.
+
+### ✅ WHAT WAS BUILT & FIXED
+1. **Critical Data-Unwrapping Bug Resolved**:
+   - `src/app/(app)/company-settings/page.tsx` previously had `if (raw?.status === 200 && raw.data) return raw.data;` on the parsed JSON body returned by `customInstance`. Because the parsed JSON body contains no `status` field, `profile` was ALWAYS evaluated to `null`.
+   - As a result, the form always loaded blank, the organization overview card was empty, and company name/plan badges never rendered.
+   - Migrated to `useCompany()` hook which leverages `unwrapData<CompanyControllerGetProfile200 | null>`, correctly loading `Demo Manufacturing Co.` from backend API (`GET /api/v1/company`).
+
+2. **Clean Modular Architecture (`src/features/company/`)**:
+   - `src/features/company/types.ts`: Zod schema `companySchema`, `CompanyFormValues`, `TIMEZONE_OPTIONS` (18 standard global zones with UTC offsets and regions), `LOCALE_OPTIONS` (8 major industrial locales with native names & flag icons), and `INDUSTRIAL_COLOR_PRESETS` (MaintainFlow Blue, Safety Amber, Emerald Green, Industrial Navy, Tech Cyan, Crimson Red, Slate Graphite, Royal Purple).
+   - `src/features/company/components/CompanyOverviewCard.tsx`: Hero organization summary card showing company logo/avatar with fallback initials, subscription plan badge (`STARTER`, `PRO`, `ENTERPRISE`), 1-click copyable slug and workspace ID, membership date, and feature highlights.
+   - `src/features/company/components/GeneralInfoCard.tsx`: Organization name input with character counter (max 255) and copyable workspace slug with login guidance.
+   - `src/features/company/components/BrandingCard.tsx`: Logo URL input with live image loader & clear button, primary brand color with native color picker `<input type="color">` synced to text input, industrial color swatches, and a live visual mockup demonstrating how branding renders on Work Order banners and email headers.
+   - `src/features/company/components/LocaleDefaultsCard.tsx`: Searchable Timezone Combobox with UTC offsets and quick-select pills (`Eastern`, `Central`, `Pacific`, `UTC`, `London`, `CET`, `Tokyo`), language/locale selector cards with native names, and a real-time live date/time format preview box powered by `Intl.DateTimeFormat`.
+   - `src/features/company/components/SecurityPolicyCard.tsx`: SSO federation status badge (SAML 2.0 / Okta) and direct navigation links to `/security` and `/audit-log`.
+   - `src/features/company/index.ts`: Centralized barrel export.
+
+3. **Page UX Enhancements (`src/app/(app)/company-settings/page.tsx`)**:
+   - Sticky floating "Unsaved changes" notification banner with Discard and Save buttons when form is dirty.
+   - Global keyboard shortcut `(Ctrl/Cmd + S)` to save changes instantly.
+   - Read-only informative banner for non-administrative roles (viewers, technicians).
+   - Integrated sonner toasts and optimistic React Query invalidation.
+
+### 🧪 STATE & EVIDENCE
+- **Unit Tests**: 9/9 company tests passing (`src/features/company/__tests__/company.test.ts`), 287/287 total vitest suite passing across all 41 test files.
+- **TypeScript Compiler**: `npx tsc --noEmit` completed with 0 errors.
+- **Production Next.js Build**: `npm run build` completed with code 0; all 35 routes prerendered cleanly.
+- **Git Commit**: `feat(company-settings): full enterprise company settings with branding preview, timezone search, and locale defaults` (`a8b4b54`).
+
+### ▶ RESUME HERE
+Company Settings page is fully upgraded to an industrial-grade enterprise experience with live real-data integration, branding preview, timezone search, and locale formatting.
