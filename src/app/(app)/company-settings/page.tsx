@@ -1,248 +1,243 @@
+/**
+ * @file page.tsx
+ * @description Company Settings page: Organization name, branding, logo, and locale defaults.
+ */
 "use client";
 
 import React, { Suspense, useEffect } from "react";
-import { Building2 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
-import { toast } from "sonner";
+import { Building2, Save, Undo2, Lock, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { EmptyState } from "@/components/states/EmptyState";
-import { ErrorState } from "@/components/states/ErrorState";
 import { PageShell, PageHeader } from "@/components/shared";
-import {
-  useCompanyControllerGetProfile,
-  useCompanyControllerUpdateProfile,
-  getCompanyControllerGetProfileQueryKey,
-} from "@/lib/api/generated/company/company";
-import { useQueryClient } from "@tanstack/react-query";
-import { handleApiError } from "@/lib/api/handleApiError";
+import { ErrorState } from "@/components/states/ErrorState";
 import { useAuthStore } from "@/stores/authStore";
 import { canManageSettings } from "@/lib/permissions";
-import type { CompanyControllerGetProfile200 } from "@/lib/api/generated/model";
-
-/* ─── Schema ──────────────────────────────────────────────── */
-
-const companySchema = z.object({
-  name: z.string().max(255).optional(),
-  logoUrl: z.string().url("Must be a valid URL").optional().or(z.literal("")),
-  brandColor: z
-    .string()
-    .max(20)
-    .regex(/^#[0-9A-Fa-f]{3,8}$/, "Must be a CSS hex color (e.g. #FF5500)")
-    .optional()
-    .or(z.literal("")),
-  defaultTimezone: z.string().max(50).optional(),
-  defaultLocale: z.string().max(10).optional(),
-});
-
-type CompanyFormValues = z.infer<typeof companySchema>;
-
-/* ─── Content ─────────────────────────────────────────────── */
+import {
+  useCompany,
+  CompanyOverviewCard,
+  GeneralInfoCard,
+  BrandingCard,
+  LocaleDefaultsCard,
+  SecurityPolicyCard,
+  companySchema,
+  type CompanyFormValues,
+} from "@/features/company";
 
 function CompanySettingsContent() {
   const { user } = useAuthStore();
   const canManage = canManageSettings({ role: user?.role ?? ("viewer" as never) });
-  const queryClient = useQueryClient();
 
-  const profileQuery = useCompanyControllerGetProfile();
-  const updateMutation = useCompanyControllerUpdateProfile();
+  const { profile, isLoading, isError, error, refetch, updateProfile, isUpdating } = useCompany();
 
-  const profile: CompanyControllerGetProfile200 | null = (() => {
-    const raw = profileQuery.data as { data?: CompanyControllerGetProfile200; status?: number } | undefined;
-    if (raw?.status === 200 && raw.data) return raw.data;
-    return null;
-  })();
-
-  const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { errors, isDirty },
-  } = useForm<CompanyFormValues>({
+  const form = useForm<CompanyFormValues>({
     resolver: zodResolver(companySchema),
     defaultValues: {
       name: "",
       logoUrl: "",
-      brandColor: "",
-      defaultTimezone: "",
-      defaultLocale: "",
+      brandColor: "#2563EB",
+      defaultTimezone: "UTC",
+      defaultLocale: "en-US",
     },
   });
 
+  const {
+    handleSubmit,
+    reset,
+    formState: { isDirty },
+  } = form;
+
+  // Sync profile into form when loaded
   useEffect(() => {
     if (profile) {
       reset({
         name: profile.name ?? "",
         logoUrl: profile.logoUrl ?? "",
-        brandColor: profile.brandColor ?? "",
-        defaultTimezone: profile.defaultTimezone ?? "",
-        defaultLocale: profile.defaultLocale ?? "",
+        brandColor: profile.brandColor ?? "#2563EB",
+        defaultTimezone: profile.defaultTimezone ?? "UTC",
+        defaultLocale: profile.defaultLocale ?? "en-US",
       });
     }
   }, [profile, reset]);
 
-  async function handleSave(values: CompanyFormValues) {
-    try {
-      await updateMutation.mutateAsync({
-        data: {
-          name: values.name || undefined,
-          logoUrl: values.logoUrl || undefined,
-          brandColor: values.brandColor || undefined,
-          defaultTimezone: values.defaultTimezone || undefined,
-          defaultLocale: values.defaultLocale || undefined,
-        },
-      });
-      queryClient.invalidateQueries({ queryKey: getCompanyControllerGetProfileQueryKey() });
-      toast.success("Company settings saved");
-    } catch (err) {
-      handleApiError(err);
-    }
-  }
+  // Keyboard shortcut: Ctrl/Cmd + S
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "s") {
+        e.preventDefault();
+        if (canManage && isDirty && !isUpdating) {
+          handleSubmit(handleSave)();
+        }
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [canManage, isDirty, isUpdating, handleSubmit]);
 
-  if (profileQuery.isLoading) {
+  const handleDiscard = () => {
+    if (profile) {
+      reset({
+        name: profile.name ?? "",
+        logoUrl: profile.logoUrl ?? "",
+        brandColor: profile.brandColor ?? "#2563EB",
+        defaultTimezone: profile.defaultTimezone ?? "UTC",
+        defaultLocale: profile.defaultLocale ?? "en-US",
+      });
+    }
+  };
+
+  const handleSave = async (values: CompanyFormValues) => {
+    try {
+      await updateProfile({
+        name: values.name.trim(),
+        logoUrl: values.logoUrl?.trim() || undefined,
+        brandColor: values.brandColor?.trim() || undefined,
+        defaultTimezone: values.defaultTimezone.trim(),
+        defaultLocale: values.defaultLocale.trim(),
+      });
+      reset(values);
+    } catch {
+      // Handled by useCompany toast / handleApiError
+    }
+  };
+
+  if (isLoading) {
     return (
-      <PageShell className="space-y-3">
-        <Skeleton className="h-8 w-56" />
-        {[1, 2, 3, 4, 5].map((n) => <Skeleton key={n} className="h-10 w-full rounded-md" />)}
+      <PageShell className="space-y-4">
+        <div className="flex items-center justify-between pb-2">
+          <Skeleton className="h-8 w-60" />
+          <Skeleton className="h-9 w-28" />
+        </div>
+        <Skeleton className="h-32 w-full rounded-xl" />
+        <div className="grid grid-cols-1 gap-4">
+          <Skeleton className="h-44 w-full rounded-xl" />
+          <Skeleton className="h-64 w-full rounded-xl" />
+          <Skeleton className="h-56 w-full rounded-xl" />
+        </div>
       </PageShell>
     );
   }
 
-  if (profileQuery.isError) {
-    return (
-      <ErrorState
-        title="Failed to load company settings"
-        message={(profileQuery.error as unknown as Error)?.message ?? "An error occurred"}
-        onRetry={() => profileQuery.refetch()}
-      />
-    );
-  }
-
-  if (!canManage) {
+  if (isError) {
     return (
       <PageShell>
-        <PageHeader
-          title="Company settings"
-          subtitle="Organisation name, branding, and locale defaults."
-        />
-        <EmptyState
-          icon={Building2}
-          title="Access restricted"
-          description="Only owners and admins can edit company settings."
+        <ErrorState
+          title="Failed to load company profile"
+          message={(error as unknown as Error)?.message ?? "An unexpected error occurred while fetching company data"}
+          onRetry={() => refetch()}
         />
       </PageShell>
     );
   }
 
   return (
-    <PageShell>
+    <PageShell className="space-y-5 pb-12">
+      {/* Top Header */}
       <PageHeader
         title="Company"
         subtitle="Organisation name, branding, and locale defaults."
         primaryAction={
           canManage
             ? {
-                label: updateMutation.isPending ? "Saving…" : "Save changes",
-                onClick: () => {
-                  handleSubmit(handleSave)();
-                },
-                disabled: updateMutation.isPending || !isDirty,
+                label: isUpdating ? "Saving changes…" : "Save changes",
+                onClick: handleSubmit(handleSave),
+                disabled: isUpdating || !isDirty,
+                icon: Save,
               }
             : undefined
         }
       />
 
-      <div className="rounded-2xl border border-border bg-card p-6 shadow-xs space-y-6">
-        {profile && (
-          <div className="flex items-center gap-3.5 pb-4 border-b border-border/60">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary shrink-0 ring-1 ring-primary/20">
-              <Building2 className="h-6 w-6" />
-            </div>
-            <div className="space-y-0.5 min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-base font-semibold text-foreground truncate">{profile.name}</h2>
-                {profile.plan && (
-                  <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold border bg-primary/10 text-primary border-primary/30 uppercase">
-                    {String(profile.plan)}
-                  </span>
-                )}
-              </div>
-              {profile.slug && (
-                <p className="font-mono text-xs text-muted-foreground">/{profile.slug}</p>
-              )}
-            </div>
+      {/* Read-Only Banner for non-administrative roles */}
+      {!canManage && (
+        <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3.5 flex items-start gap-2.5 text-xs text-amber-900 dark:text-amber-200">
+          <Lock className="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400 mt-0.5" />
+          <div className="space-y-0.5">
+            <p className="font-semibold">Viewing Company Settings (Read-Only)</p>
+            <p className="text-muted-foreground">
+              Only workspace Owners and Admins have permission to modify organization branding, identifiers, and regional defaults.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Floating Unsaved Changes Sticky Notification */}
+      {canManage && isDirty && (
+        <div className="sticky top-14 z-30 flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl border border-primary/30 bg-primary/10 backdrop-blur-md shadow-md text-xs animate-in fade-in slide-in-from-top-2">
+          <div className="flex items-center gap-2 text-foreground font-medium">
+            <AlertCircle className="w-4 h-4 text-primary shrink-0" />
+            <span>You have unsaved changes to organization configuration</span>
+            <span className="hidden sm:inline text-muted-foreground">(Press Ctrl+S to save)</span>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleDiscard}
+              disabled={isUpdating}
+              className="h-7 text-xs gap-1 border-border/80 hover:bg-card cursor-pointer"
+            >
+              <Undo2 className="w-3.5 h-3.5" />
+              <span>Discard</span>
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              onClick={handleSubmit(handleSave)}
+              disabled={isUpdating}
+              className="h-7 text-xs gap-1 cursor-pointer"
+            >
+              <Save className="w-3.5 h-3.5" />
+              <span>{isUpdating ? "Saving…" : "Save changes"}</span>
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* Hero Overview */}
+      <CompanyOverviewCard profile={profile} />
+
+      {/* Form Cards */}
+      <form onSubmit={handleSubmit(handleSave)} className="space-y-5">
+        {/* Section 1: General Info */}
+        <GeneralInfoCard form={form} profile={profile} disabled={!canManage || isUpdating} />
+
+        {/* Section 2: Branding & Identity */}
+        <BrandingCard form={form} disabled={!canManage || isUpdating} />
+
+        {/* Section 3: Locale & Regional Defaults */}
+        <LocaleDefaultsCard form={form} disabled={!canManage || isUpdating} />
+
+        {/* Section 4: Security & Access Policy Overview */}
+        <SecurityPolicyCard profile={profile} />
+
+        {/* Bottom Save Action for convenience */}
+        {canManage && (
+          <div className="flex items-center justify-end gap-2.5 pt-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleDiscard}
+              disabled={!isDirty || isUpdating}
+              className="cursor-pointer"
+            >
+              Discard changes
+            </Button>
+            <Button
+              type="submit"
+              size="sm"
+              disabled={!isDirty || isUpdating}
+              className="gap-1.5 cursor-pointer"
+            >
+              <Save className="w-3.5 h-3.5" />
+              <span>{isUpdating ? "Saving changes…" : "Save changes"}</span>
+            </Button>
           </div>
         )}
-
-        <form onSubmit={handleSubmit(handleSave)} className="space-y-5">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium text-foreground">Company name</label>
-              <Input
-                {...register("name")}
-                placeholder="Acme Facilities Inc."
-                className="h-9 text-sm"
-                disabled={updateMutation.isPending}
-                maxLength={255}
-              />
-              {errors.name && <p className="text-xs text-danger">{errors.name.message}</p>}
-            </div>
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium text-foreground">Brand color</label>
-              <div className="relative">
-                <Input
-                  {...register("brandColor")}
-                  placeholder="#FF5500"
-                  className="h-9 text-sm pr-10"
-                  disabled={updateMutation.isPending}
-                  maxLength={20}
-                />
-              </div>
-              {errors.brandColor && <p className="text-xs text-danger">{errors.brandColor.message}</p>}
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="text-xs font-medium text-foreground">Logo URL</label>
-            <Input
-              {...register("logoUrl")}
-              placeholder="https://cdn.example.com/logo.png"
-              className="h-9 text-sm"
-              disabled={updateMutation.isPending}
-              type="url"
-            />
-            {errors.logoUrl && <p className="text-xs text-danger">{errors.logoUrl.message}</p>}
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium text-foreground">Default timezone</label>
-              <Input
-                {...register("defaultTimezone")}
-                placeholder="America/New_York"
-                className="h-9 text-sm"
-                disabled={updateMutation.isPending}
-                maxLength={50}
-              />
-              {errors.defaultTimezone && <p className="text-xs text-danger">{errors.defaultTimezone.message}</p>}
-            </div>
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium text-foreground">Default locale</label>
-              <Input
-                {...register("defaultLocale")}
-                placeholder="en-US"
-                className="h-9 text-sm"
-                disabled={updateMutation.isPending}
-                maxLength={10}
-              />
-              {errors.defaultLocale && <p className="text-xs text-danger">{errors.defaultLocale.message}</p>}
-            </div>
-          </div>
-        </form>
-      </div>
+      </form>
     </PageShell>
   );
 }
@@ -251,9 +246,10 @@ export default function CompanySettingsPage() {
   return (
     <Suspense
       fallback={
-        <PageShell className="space-y-3">
-          <Skeleton className="h-8 w-56" />
-          {[1, 2, 3].map((n) => <Skeleton key={n} className="h-10 w-full rounded-md" />)}
+        <PageShell className="space-y-4">
+          <Skeleton className="h-8 w-60" />
+          <Skeleton className="h-32 w-full rounded-xl" />
+          <Skeleton className="h-64 w-full rounded-xl" />
         </PageShell>
       }
     >
