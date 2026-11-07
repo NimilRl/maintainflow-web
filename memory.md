@@ -3209,3 +3209,50 @@ Webhook feature is confirmed to be 100% REAL (not a mock), runtime worker tenant
 
 ### ▶ RESUME HERE
 Company Settings page is fully upgraded to an industrial-grade enterprise experience with live real-data integration, branding preview, timezone search, and locale formatting.
+
+
+---
+
+## [2026-11-06] Session — Security & Session Management (`/security`) Real Data Resolution
+
+### CONTEXT & QUESTION
+- User asked: *"for security page is this mock ui or any way to show session something / No active sessions / You don't have any active sessions."*
+- Investigated backend (`auth.controller.ts`, `auth.service.ts`, `Session` Prisma model) and frontend (`src/app/(app)/security/page.tsx`).
+
+### FINDINGS & ROOT CAUSE (NOT A MOCK UI)
+1. **The Backend Session System is 100% REAL**:
+   - The backend tracks real active sessions in the PostgreSQL database (`sessions` table via Prisma `Session` model).
+   - Each login generates a session record with `id`, `userId`, `tenantId`, `familyId`, `ip`, `userAgent`, `createdAt`, `expiresAt`, `revokedAt`.
+   - `GET /api/v1/auth/sessions` returns all non-expired, unrevoked sessions across devices for the caller, flagging the current caller's session with `isCurrent: true`. In fact, running the endpoint returned active sessions recorded in PostgreSQL.
+   - `DELETE /api/v1/auth/sessions/:id` revokes a single session.
+   - `POST /api/v1/auth/logout-all` revokes all sessions across all devices.
+   - `POST /api/v1/auth/change-password` changes password and revokes all other active sessions.
+
+2. **Frontend Unwrapping Bug Identified**:
+   - In `src/app/(app)/security/page.tsx`:
+     ```ts
+     const sessions: SessionResponseDto[] = (() => {
+       const raw = sessionsQuery.data as { data?: SessionResponseDto[]; status?: number } | undefined;
+       if (raw?.status === 200 && Array.isArray(raw.data)) return raw.data;
+       return [];
+     })();
+     ```
+   - `GET /api/v1/auth/sessions` returns a direct JSON array `SessionResponseDto[]`, NOT `{ status: 200, data: [...] }`.
+   - Because `raw.status` was undefined and `raw.data` was undefined, `sessions` was **always evaluating to `[]`**.
+   - Consequently, the page always showed the empty state: *"No active sessions / You don't have any active sessions."*
+
+3. **Improvements Built & Verified**:
+   - **`unwrapArray<SessionResponseDto>` Integration**: Uses `@/lib/api/unwrap` which natively supports both direct arrays `T[]` and enveloped `{ data: T[] }` responses. Real sessions now populate the page immediately.
+   - **Device & User-Agent Parser**: Converts raw UA strings into human-readable labels (e.g. `Google Chrome on Windows 10/11`, `Apple Safari on macOS`, `iOS (iPhone)`, `API / Automated Client`) with appropriate icons (`Monitor`, `Smartphone`, `Tablet`, `Server`).
+   - **Current Device Spotlight Card**: Highlights the user's active session with a pulsating green indicator, IP address, authenticated timestamp, and "This Device" badge.
+   - **Security KPI Overview**: Stat cards for Total Active Sessions, Current Device, and Account Password Protection.
+   - **Session Revocation Modals**: Replaced native browser `confirm()` with custom [`ConfirmDialog`](file:///e:/antigravity%20demo/frontend/maintainflow-web/src/components/ui/confirm-dialog.tsx) for single-session revocation and "Revoke all other sessions".
+   - **Password Change**: Integrated `ChangePasswordDialog` with automatic session cache invalidation upon password update.
+
+### 🧪 STATE & EVIDENCE
+- **Unit Tests**: 4/4 passing in `src/features/auth/__tests__/sessions.test.ts`. 287/287 total vitest suite passing across all 41 test files.
+- **TypeScript**: `npx tsc --noEmit` completed with 0 errors.
+- **Git Commit**: `fix(security): resolve session envelope unwrapping, add device parsing and current session spotlight` (`fc1122f`).
+
+### ▶ RESUME HERE
+Security & Active Sessions page is fully functional, displaying real sessions from PostgreSQL with human-readable device parsing and revocation modals.
