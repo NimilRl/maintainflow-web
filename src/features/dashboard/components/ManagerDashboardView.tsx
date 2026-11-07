@@ -172,6 +172,7 @@ export function ManagerDashboardView({ filters }: { filters: DashboardFilterStat
           </div>
           <p className="text-[11px] text-muted-foreground">Overdue resolution target</p>
         </div>
+        </div>
       </WidgetErrorBoundary>
 
       {/* ─── 2. CHARTS LAYER 1: MTTR/MTBF TREND & TECHNICIAN WORKLOAD ────────── */}
@@ -235,6 +236,7 @@ export function ManagerDashboardView({ filters }: { filters: DashboardFilterStat
             </ResponsiveContainer>
             ) : <div className="h-full" />}
           </div>
+          </div>
         </WidgetErrorBoundary>
 
         {/* Technician Workload Distribution */}
@@ -284,6 +286,7 @@ export function ManagerDashboardView({ filters }: { filters: DashboardFilterStat
                 </BarChart>
               </ResponsiveContainer>
             ) : <div className="h-full" />}
+          </div>
           </div>
         </WidgetErrorBoundary>
       </div>
@@ -342,6 +345,7 @@ export function ManagerDashboardView({ filters }: { filters: DashboardFilterStat
               </ResponsiveContainer>
             ) : <div className="h-full" />}
           </div>
+          </div>
         </WidgetErrorBoundary>
 
         {/* Top 10 Assets by Maintenance Cost */}
@@ -395,6 +399,7 @@ export function ManagerDashboardView({ filters }: { filters: DashboardFilterStat
                 </BarChart>
               </ResponsiveContainer>
             ) : <div className="h-full" />}
+          </div>
           </div>
         </WidgetErrorBoundary>
       </div>
@@ -460,6 +465,7 @@ export function ManagerDashboardView({ filters }: { filters: DashboardFilterStat
               </div>
             ))}
           </div>
+        </div>
         </div>
       </WidgetErrorBoundary>
 

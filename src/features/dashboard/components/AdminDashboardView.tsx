@@ -179,7 +179,8 @@ export function AdminDashboardView({ filters }: { filters: DashboardFilterState 
             <span className="text-muted-foreground">vs prev period</span>
           </div>
         </div>
-      </WidgetErrorBoundary>
+      </div>
+    </WidgetErrorBoundary>
 
       {/* ─── 2. CHARTS LAYER 1: CREATED VS COMPLETED & WORK ORDERS BY TYPE ─ */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -458,6 +459,5 @@ export function AdminDashboardView({ filters }: { filters: DashboardFilterState 
       </WidgetErrorBoundary>
     </div>
   </div>
-);
   );
 }
