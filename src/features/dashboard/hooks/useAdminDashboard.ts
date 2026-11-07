@@ -25,3 +25,4 @@ export function useAdminDashboard(filters?: Partial<DashboardFilterState>) {
     refetchOnWindowFocus: false,
   });
 }
+

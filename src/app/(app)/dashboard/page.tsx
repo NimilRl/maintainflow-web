@@ -20,10 +20,12 @@ export default function DashboardPage() {
   const refreshMutation = useDashboardRefresh();
 
   const userRole = (user?.role || "technician").toLowerCase();
+  const isPrivileged = ["admin", "owner", "manager"].includes(userRole);
+  const isAdmin = ["admin", "owner"].includes(userRole);
 
-  // Determine initial perspective
+  // Determine initial perspective based on user permissions
   const getInitialPerspective = (): "admin" | "manager" | "technician" => {
-    if (["admin", "owner"].includes(userRole)) return "admin";
+    if (isAdmin) return "admin";
     if (userRole === "manager") return "manager";
     return "technician";
   };
@@ -31,6 +33,22 @@ export default function DashboardPage() {
   const [activePerspective, setActivePerspective] = useState<"admin" | "manager" | "technician">(
     getInitialPerspective
   );
+
+  // Strict role guard: non-privileged users cannot access admin or manager perspectives
+  const effectivePerspective: "admin" | "manager" | "technician" = (() => {
+    if (!isPrivileged) return "technician";
+    if (activePerspective === "admin" && !isAdmin) return "manager";
+    return activePerspective;
+  })();
+
+  // Synchronize state if user or role transitions
+  useEffect(() => {
+    if (!isPrivileged && activePerspective !== "technician") {
+      setActivePerspective("technician");
+    } else if (!isAdmin && activePerspective === "admin") {
+      setActivePerspective("manager");
+    }
+  }, [isPrivileged, isAdmin, activePerspective]);
 
   const [filters, setFilters] = useState<DashboardFilterState>({
     siteId: activeSiteId || null,
@@ -53,18 +71,18 @@ export default function DashboardPage() {
   };
 
   const getPerspectiveTitle = () => {
-    switch (activePerspective) {
+    switch (effectivePerspective) {
       case "admin":
         return "Executive Operations Center";
       case "manager":
         return "Maintenance & Planning Performance";
       case "technician":
-        return "My Assigned Tasks & Equipment";
+        return "My tasks (technician view)";
     }
   };
 
   const getPerspectiveDescription = () => {
-    switch (activePerspective) {
+    switch (effectivePerspective) {
       case "admin":
         return "Fleet health, maintenance costs, and organization-wide throughput velocity.";
       case "manager":
@@ -85,16 +103,17 @@ export default function DashboardPage() {
         <DashboardFilters
           filters={filters}
           onFilterChange={handleFilterChange}
-          activePerspective={activePerspective}
+          activePerspective={effectivePerspective}
           onPerspectiveChange={setActivePerspective}
           onRefresh={handleRefresh}
           isRefreshing={refreshMutation.isPending}
         />
 
-        {activePerspective === "admin" && <AdminDashboardView filters={filters} />}
-        {activePerspective === "manager" && <ManagerDashboardView filters={filters} />}
-        {activePerspective === "technician" && <TechnicianDashboardView />}
+        {effectivePerspective === "admin" && isAdmin && <AdminDashboardView filters={filters} />}
+        {effectivePerspective === "manager" && isPrivileged && <ManagerDashboardView filters={filters} />}
+        {effectivePerspective === "technician" && <TechnicianDashboardView />}
       </div>
     </PageShell>
   );
 }
+

@@ -33,6 +33,7 @@ import {
   DashboardChartSkeleton,
   DashboardTableSkeleton,
 } from "./DashboardSkeleton";
+import { WidgetErrorBoundary } from "./WidgetErrorBoundary";
 import { useManagerDashboard } from "../hooks/useManagerDashboard";
 import { useIsMounted } from "../hooks/useIsMounted";
 import { DashboardFilterState } from "../types";
@@ -93,7 +94,8 @@ export function ManagerDashboardView({ filters }: { filters: DashboardFilterStat
   return (
     <div className="space-y-6">
       {/* ─── 1. PERFORMANCE KPI CARDS ──────────────────────────────────────── */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+      <WidgetErrorBoundary title="Performance KPIs">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
         {/* PM Compliance */}
         <div className="rounded-xl border border-border bg-card p-4 space-y-1 shadow-2xs">
           <div className="flex items-center justify-between">
@@ -170,12 +172,13 @@ export function ManagerDashboardView({ filters }: { filters: DashboardFilterStat
           </div>
           <p className="text-[11px] text-muted-foreground">Overdue resolution target</p>
         </div>
-      </div>
+      </WidgetErrorBoundary>
 
       {/* ─── 2. CHARTS LAYER 1: MTTR/MTBF TREND & TECHNICIAN WORKLOAD ────────── */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* MTTR and MTBF Trailing Trend */}
-        <div className="rounded-xl border border-border bg-card p-5 space-y-3 shadow-2xs">
+        <WidgetErrorBoundary title="Reliability Trendlines">
+          <div className="rounded-xl border border-border bg-card p-5 space-y-3 shadow-2xs">
           <div className="flex items-center justify-between">
             <div>
               <h3 className="text-sm font-semibold text-foreground">Reliability Trendlines</h3>
@@ -232,10 +235,11 @@ export function ManagerDashboardView({ filters }: { filters: DashboardFilterStat
             </ResponsiveContainer>
             ) : <div className="h-full" />}
           </div>
-        </div>
+        </WidgetErrorBoundary>
 
         {/* Technician Workload Distribution */}
-        <div className="rounded-xl border border-border bg-card p-5 space-y-3 shadow-2xs">
+        <WidgetErrorBoundary title="Technician Workload">
+          <div className="rounded-xl border border-border bg-card p-5 space-y-3 shadow-2xs">
           <div className="flex items-center justify-between">
             <div>
               <h3 className="text-sm font-semibold text-foreground">Technician Workload Balance</h3>
@@ -281,13 +285,14 @@ export function ManagerDashboardView({ filters }: { filters: DashboardFilterStat
               </ResponsiveContainer>
             ) : <div className="h-full" />}
           </div>
-        </div>
+        </WidgetErrorBoundary>
       </div>
 
       {/* ─── 3. CHARTS LAYER 2: TOP ASSETS BY DOWNTIME & COST ───────────────── */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Top 10 Assets by Downtime */}
-        <div className="rounded-xl border border-border bg-card p-5 space-y-3 shadow-2xs">
+        <WidgetErrorBoundary title="Top Assets by Downtime">
+          <div className="rounded-xl border border-border bg-card p-5 space-y-3 shadow-2xs">
           <div className="flex items-center justify-between">
             <div>
               <h3 className="text-sm font-semibold text-foreground">Top Assets by Downtime</h3>
@@ -337,10 +342,11 @@ export function ManagerDashboardView({ filters }: { filters: DashboardFilterStat
               </ResponsiveContainer>
             ) : <div className="h-full" />}
           </div>
-        </div>
+        </WidgetErrorBoundary>
 
         {/* Top 10 Assets by Maintenance Cost */}
-        <div className="rounded-xl border border-border bg-card p-5 space-y-3 shadow-2xs">
+        <WidgetErrorBoundary title="Top Assets by Spend">
+          <div className="rounded-xl border border-border bg-card p-5 space-y-3 shadow-2xs">
           <div className="flex items-center justify-between">
             <div>
               <h3 className="text-sm font-semibold text-foreground">Top Assets by Spend</h3>
@@ -390,11 +396,12 @@ export function ManagerDashboardView({ filters }: { filters: DashboardFilterStat
               </ResponsiveContainer>
             ) : <div className="h-full" />}
           </div>
-        </div>
+        </WidgetErrorBoundary>
       </div>
 
       {/* ─── 4. HEATMAP: FAILURES BY DAY OF WEEK & HOUR ─────────────────────── */}
-      <div className="rounded-xl border border-border bg-card p-5 space-y-4 shadow-2xs">
+      <WidgetErrorBoundary title="Incident Pattern Heatmap">
+        <div className="rounded-xl border border-border bg-card p-4 sm:p-5 space-y-4 shadow-2xs">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <div>
             <h3 className="text-sm font-semibold text-foreground">Incident Pattern Heatmap</h3>
@@ -454,93 +461,97 @@ export function ManagerDashboardView({ filters }: { filters: DashboardFilterStat
             ))}
           </div>
         </div>
-      </div>
+      </WidgetErrorBoundary>
 
       {/* ─── 5. TABLES LAYER: UPCOMING SCHEDULED PM & OVERDUE WORK ORDERS ──── */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Upcoming Scheduled Maintenance Calendar/List */}
-        <div className="rounded-xl border border-border bg-card p-5 space-y-3 shadow-2xs flex flex-col">
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="text-sm font-semibold text-foreground">Upcoming Scheduled Maintenance</h3>
-              <p className="text-xs text-muted-foreground">Next 30 days of planned preventative routines</p>
-            </div>
-            <Link href="/plans" className="text-xs text-primary hover:underline flex items-center gap-0.5">
-              View PMs <ArrowRight className="h-3 w-3" />
-            </Link>
-          </div>
-          <div className="divide-y divide-border/60 overflow-y-auto max-h-[300px] pr-1">
-            {upcomingScheduledMaintenance.length === 0 ? (
-              <div className="py-8 text-center text-xs text-muted-foreground">
-                No scheduled maintenance in next 30 days
+        <WidgetErrorBoundary title="Upcoming Scheduled Maintenance">
+          <div className="rounded-xl border border-border bg-card p-4 sm:p-5 space-y-3 shadow-2xs flex flex-col">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-semibold text-foreground">Upcoming Scheduled Maintenance</h3>
+                <p className="text-xs text-muted-foreground">Next 30 days of planned preventative routines</p>
               </div>
-            ) : (
-              upcomingScheduledMaintenance.map((item) => (
-                <div key={item.id} className="py-2.5 flex items-center justify-between gap-3">
-                  <div className="min-w-0 space-y-0.5">
-                    <div className="text-xs font-semibold text-foreground truncate">{item.title}</div>
-                    <div className="text-[11px] text-muted-foreground flex items-center gap-2">
-                      {item.assetName && <span>Asset: {item.assetName}</span>}
-                      {item.assigneeName && <span>Tech: {item.assigneeName}</span>}
+              <Link href="/plans" className="text-xs text-primary hover:underline flex items-center gap-0.5">
+                View PMs <ArrowRight className="h-3 w-3" />
+              </Link>
+            </div>
+            <div className="divide-y divide-border/60 overflow-y-auto max-h-[300px] pr-1">
+              {upcomingScheduledMaintenance.length === 0 ? (
+                <div className="py-8 text-center text-xs text-muted-foreground">
+                  No scheduled maintenance in next 30 days
+                </div>
+              ) : (
+                upcomingScheduledMaintenance.map((item) => (
+                  <div key={item.id} className="py-2.5 flex items-center justify-between gap-3">
+                    <div className="min-w-0 space-y-0.5">
+                      <div className="text-xs font-semibold text-foreground truncate">{item.title}</div>
+                      <div className="text-[11px] text-muted-foreground flex items-center gap-2">
+                        {item.assetName && <span>Asset: {item.assetName}</span>}
+                        {item.assigneeName && <span>Tech: {item.assigneeName}</span>}
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <Badge variant="outline" className="text-[10px]">
+                        {new Date(item.scheduledDate).toLocaleDateString([], { month: "short", day: "numeric" })}
+                      </Badge>
                     </div>
                   </div>
-                  <div className="text-right shrink-0">
-                    <Badge variant="outline" className="text-[10px]">
-                      {new Date(item.scheduledDate).toLocaleDateString([], { month: "short", day: "numeric" })}
-                    </Badge>
-                  </div>
-                </div>
-              ))
-            )}
+                ))
+              )}
+            </div>
           </div>
-        </div>
+        </WidgetErrorBoundary>
 
         {/* Overdue Work Orders Backlog Table */}
-        <div className="rounded-xl border border-border bg-card p-5 space-y-3 shadow-2xs flex flex-col">
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="text-sm font-semibold text-foreground">Overdue Work Orders Backlog</h3>
-              <p className="text-xs text-muted-foreground">Tasks needing immediate supervisor escalation</p>
-            </div>
-            <Link
-              href="/work-orders"
-              className="text-xs text-primary hover:underline flex items-center gap-0.5"
-            >
-              All WOs <ArrowRight className="h-3 w-3" />
-            </Link>
-          </div>
-          <div className="divide-y divide-border/60 overflow-y-auto max-h-[300px] pr-1">
-            {overdueWorkOrders.length === 0 ? (
-              <div className="py-8 text-center text-xs text-muted-foreground">
-                Zero overdue work orders! All clear.
+        <WidgetErrorBoundary title="Overdue Work Orders Backlog">
+          <div className="rounded-xl border border-border bg-card p-4 sm:p-5 space-y-3 shadow-2xs flex flex-col">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-semibold text-foreground">Overdue Work Orders Backlog</h3>
+                <p className="text-xs text-muted-foreground">Tasks needing immediate supervisor escalation</p>
               </div>
-            ) : (
-              overdueWorkOrders.map((wo) => (
-                <div key={wo.id} className="py-2.5 flex items-center justify-between gap-3">
-                  <div className="min-w-0 space-y-0.5">
-                    <div className="flex items-center gap-1.5">
-                      <span className="font-mono text-[10px] text-muted-foreground font-semibold">
-                        {wo.woNumber}
-                      </span>
-                      <span className="text-xs font-semibold text-foreground truncate">{wo.title}</span>
-                    </div>
-                    <div className="text-[11px] text-muted-foreground">
-                      Assigned to: {wo.assigneeName || "Unassigned"}
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <Badge
-                      variant="destructive"
-                      className="text-[10px] font-semibold"
-                    >
-                      {wo.daysOverdue}d overdue
-                    </Badge>
-                  </div>
+              <Link
+                href="/work-orders"
+                className="text-xs text-primary hover:underline flex items-center gap-0.5"
+              >
+                All WOs <ArrowRight className="h-3 w-3" />
+              </Link>
+            </div>
+            <div className="divide-y divide-border/60 overflow-y-auto max-h-[300px] pr-1">
+              {overdueWorkOrders.length === 0 ? (
+                <div className="py-8 text-center text-xs text-muted-foreground">
+                  Zero overdue work orders! All clear.
                 </div>
-              ))
-            )}
+              ) : (
+                overdueWorkOrders.map((wo) => (
+                  <div key={wo.id} className="py-2.5 flex items-center justify-between gap-3">
+                    <div className="min-w-0 space-y-0.5">
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-mono text-[10px] text-muted-foreground font-semibold">
+                          {wo.woNumber}
+                        </span>
+                        <span className="text-xs font-semibold text-foreground truncate">{wo.title}</span>
+                      </div>
+                      <div className="text-[11px] text-muted-foreground">
+                        Assigned to: {wo.assigneeName || "Unassigned"}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <Badge
+                        variant="destructive"
+                        className="text-[10px] font-semibold"
+                      >
+                        {wo.daysOverdue}d overdue
+                      </Badge>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
           </div>
-        </div>
+        </WidgetErrorBoundary>
       </div>
     </div>
   );

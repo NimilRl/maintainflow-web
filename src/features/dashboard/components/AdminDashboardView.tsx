@@ -37,6 +37,7 @@ import {
   DashboardChartSkeleton,
   DashboardTableSkeleton,
 } from "./DashboardSkeleton";
+import { WidgetErrorBoundary } from "./WidgetErrorBoundary";
 import { useAdminDashboard } from "../hooks/useAdminDashboard";
 import { useIsMounted } from "../hooks/useIsMounted";
 import { DashboardFilterState } from "../types";
@@ -93,7 +94,8 @@ export function AdminDashboardView({ filters }: { filters: DashboardFilterState 
   return (
     <div className="space-y-6">
       {/* ─── 1. TOP KPI CARDS ────────────────────────────────────────────── */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+      <WidgetErrorBoundary title="Operational KPIs">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
         {/* Total Assets */}
         <div className="rounded-xl border border-border bg-card p-4 space-y-1 shadow-2xs">
           <div className="flex items-center justify-between">
@@ -177,12 +179,13 @@ export function AdminDashboardView({ filters }: { filters: DashboardFilterState 
             <span className="text-muted-foreground">vs prev period</span>
           </div>
         </div>
-      </div>
+      </WidgetErrorBoundary>
 
       {/* ─── 2. CHARTS LAYER 1: CREATED VS COMPLETED & WORK ORDERS BY TYPE ─ */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Created vs Completed Area Chart */}
-        <div className="rounded-xl border border-border bg-card p-5 space-y-3 shadow-2xs">
+        <WidgetErrorBoundary title="Throughput Velocity">
+          <div className="rounded-xl border border-border bg-card p-4 sm:p-5 space-y-3 shadow-2xs">
           <div className="flex items-center justify-between">
             <div>
               <h3 className="text-sm font-semibold text-foreground">Throughput Velocity</h3>
@@ -254,9 +257,11 @@ export function AdminDashboardView({ filters }: { filters: DashboardFilterState 
             ) : <div className="h-full" />}
           </div>
         </div>
+      </WidgetErrorBoundary>
 
-        {/* Work Orders by Type Stacked Bar Chart */}
-        <div className="rounded-xl border border-border bg-card p-5 space-y-3 shadow-2xs">
+      {/* Work Orders by Type Stacked Bar Chart */}
+      <WidgetErrorBoundary title="Work Orders by Category">
+        <div className="rounded-xl border border-border bg-card p-4 sm:p-5 space-y-3 shadow-2xs">
           <div className="flex items-center justify-between">
             <div>
               <h3 className="text-sm font-semibold text-foreground">Work Orders by Maintenance Type</h3>
@@ -299,12 +304,14 @@ export function AdminDashboardView({ filters }: { filters: DashboardFilterState 
             ) : <div className="h-full" />}
           </div>
         </div>
-      </div>
+      </WidgetErrorBoundary>
+    </div>
 
-      {/* ─── 3. CHARTS LAYER 2: ASSET STATUS, SPEND BY SITE & AUDIT TABLE ─ */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {/* Asset Status Distribution Donut */}
-        <div className="rounded-xl border border-border bg-card p-5 space-y-3 shadow-2xs flex flex-col">
+    {/* ─── 3. CHARTS LAYER 2: ASSET STATUS, SPEND BY SITE & AUDIT TABLE ─ */}
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      {/* Asset Status Distribution Donut */}
+      <WidgetErrorBoundary title="Asset Fleet Health">
+        <div className="rounded-xl border border-border bg-card p-4 sm:p-5 space-y-3 shadow-2xs flex flex-col">
           <div>
             <h3 className="text-sm font-semibold text-foreground">Asset Fleet Health</h3>
             <p className="text-xs text-muted-foreground">Current equipment operational status</p>
@@ -353,9 +360,11 @@ export function AdminDashboardView({ filters }: { filters: DashboardFilterState 
             ) : <div className="h-full" />}
           </div>
         </div>
+      </WidgetErrorBoundary>
 
-        {/* Maintenance Cost by Site */}
-        <div className="rounded-xl border border-border bg-card p-5 space-y-3 shadow-2xs flex flex-col">
+      {/* Maintenance Cost by Site */}
+      <WidgetErrorBoundary title="Spend by Facility">
+        <div className="rounded-xl border border-border bg-card p-4 sm:p-5 space-y-3 shadow-2xs flex flex-col">
           <div>
             <h3 className="text-sm font-semibold text-foreground">Spend by Facility</h3>
             <p className="text-xs text-muted-foreground">Maintenance cost distribution across sites</p>
@@ -399,9 +408,11 @@ export function AdminDashboardView({ filters }: { filters: DashboardFilterState 
             ) : <div className="h-full" />}
           </div>
         </div>
+      </WidgetErrorBoundary>
 
-        {/* Recent Audit & System Activity Table */}
-        <div className="rounded-xl border border-border bg-card p-5 space-y-3 shadow-2xs flex flex-col">
+      {/* Recent Audit & System Activity Table */}
+      <WidgetErrorBoundary title="Recent Audit Activity">
+        <div className="rounded-xl border border-border bg-card p-4 sm:p-5 space-y-3 shadow-2xs flex flex-col">
           <div className="flex items-center justify-between">
             <div>
               <h3 className="text-sm font-semibold text-foreground">Recent Audit Activity</h3>
@@ -444,7 +455,9 @@ export function AdminDashboardView({ filters }: { filters: DashboardFilterState 
             )}
           </div>
         </div>
-      </div>
+      </WidgetErrorBoundary>
     </div>
+  </div>
+);
   );
 }

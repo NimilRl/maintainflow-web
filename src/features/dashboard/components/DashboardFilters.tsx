@@ -88,13 +88,13 @@ export function DashboardFilters({
             )}
           >
             <Wrench className="h-3.5 w-3.5 text-amber-500" />
-            Technician
+            My tasks (technician view)
           </button>
         </div>
       ) : (
         <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
           <Wrench className="h-4 w-4 text-primary" />
-          <span>Technician Workspace</span>
+          <span>My tasks (technician view)</span>
         </div>
       )}
 
@@ -156,3 +156,4 @@ export function DashboardFilters({
     </div>
   );
 }
+

@@ -8,3 +8,5 @@ export * from "./components/ManagerDashboardView";
 export * from "./components/TechnicianDashboardView";
 export * from "./components/DashboardFilters";
 export * from "./components/DashboardSkeleton";
+export * from "./components/WidgetErrorBoundary";
+

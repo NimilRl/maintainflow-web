@@ -25,3 +25,4 @@ export function useManagerDashboard(filters?: Partial<DashboardFilterState>) {
     refetchOnWindowFocus: false,
   });
 }
+

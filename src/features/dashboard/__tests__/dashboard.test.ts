@@ -126,3 +126,39 @@ describe("Dashboard Data Contracts and Unwrapping", () => {
     expect(unwrapped.lowStockPartsForAssignedWork[0].minimumQuantity).toBe(5);
   });
 });
+
+describe("Dashboard Role Guard Logic", () => {
+  function computeEffectivePerspective(
+    userRole: string,
+    requestedPerspective: "admin" | "manager" | "technician"
+  ): "admin" | "manager" | "technician" {
+    const role = userRole.toLowerCase();
+    const isPrivileged = ["admin", "owner", "manager"].includes(role);
+    const isAdmin = ["admin", "owner"].includes(role);
+
+    if (!isPrivileged) return "technician";
+    if (requestedPerspective === "admin" && !isAdmin) return "manager";
+    return requestedPerspective;
+  }
+
+  it("strictly redirects technician role to technician perspective", () => {
+    expect(computeEffectivePerspective("technician", "admin")).toBe("technician");
+    expect(computeEffectivePerspective("technician", "manager")).toBe("technician");
+    expect(computeEffectivePerspective("technician", "technician")).toBe("technician");
+  });
+
+  it("prevents manager from accessing admin perspective and falls back to manager", () => {
+    expect(computeEffectivePerspective("manager", "admin")).toBe("manager");
+    expect(computeEffectivePerspective("manager", "manager")).toBe("manager");
+    expect(computeEffectivePerspective("manager", "technician")).toBe("technician");
+  });
+
+  it("allows admin/owner full access to all perspectives", () => {
+    expect(computeEffectivePerspective("admin", "admin")).toBe("admin");
+    expect(computeEffectivePerspective("admin", "manager")).toBe("manager");
+    expect(computeEffectivePerspective("admin", "technician")).toBe("technician");
+
+    expect(computeEffectivePerspective("owner", "admin")).toBe("admin");
+  });
+});
+

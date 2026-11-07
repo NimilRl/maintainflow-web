@@ -53,3 +53,4 @@ export function DashboardTableSkeleton({ rows = 5 }: { rows?: number }) {
     </div>
   );
 }
+
