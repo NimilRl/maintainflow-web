@@ -9,14 +9,8 @@ import {
   getWebhooksControllerListWebhooksQueryKey,
 } from "@/lib/api/generated/webhooks/webhooks";
 import { handleApiError } from "@/lib/api/handleApiError";
+import { unwrapArray, unwrapData } from "@/lib/api/unwrap";
 import type { CreateWebhookDto, WebhookResponseDto } from "../types";
-
-function extractWebhooks(raw: unknown): WebhookResponseDto[] {
-  if (!raw) return [];
-  const r = raw as { data?: WebhookResponseDto[]; status?: number };
-  if (r.status === 200 && Array.isArray(r.data)) return r.data;
-  return [];
-}
 
 export function useWebhooks() {
   const queryClient = useQueryClient();
@@ -26,14 +20,14 @@ export function useWebhooks() {
   const createMutation = useWebhooksControllerCreateWebhook();
   const deleteMutation = useWebhooksControllerDeleteWebhook();
 
-  const webhooks = extractWebhooks(listQuery.data);
+  const webhooks = unwrapArray<WebhookResponseDto>(listQuery.data);
 
   async function createWebhook(dto: CreateWebhookDto): Promise<WebhookResponseDto | null> {
     try {
       const res = await createMutation.mutateAsync({ data: dto });
       queryClient.invalidateQueries({ queryKey });
       toast.success("Webhook created");
-      const created = (res as { data?: WebhookResponseDto })?.data;
+      const created = unwrapData<WebhookResponseDto>(res);
       return created ?? null;
     } catch (err) {
       handleApiError(err);

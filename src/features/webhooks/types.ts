@@ -8,13 +8,12 @@ import type {
 export type { WebhookResponseDto, WebhookDeliveryLogDto, CreateWebhookDto };
 
 export const COMMON_WEBHOOK_EVENTS = [
-  "work_order.created",
-  "work_order.updated",
-  "work_order.completed",
-  "request.created",
-  "request.approved",
-  "asset.updated",
+  "wo.created",
+  "wo.updated",
+  "wo.completed",
+  "message.created",
   "pm.triggered",
+  "part.low_stock",
 ] as const;
 
 export const webhookSchema = z.object({

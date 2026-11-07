@@ -27,6 +27,7 @@ import {
   getWebhooksControllerListWebhooksQueryKey,
 } from "@/lib/api/generated/webhooks/webhooks";
 import { handleApiError } from "@/lib/api/handleApiError";
+import { unwrapArray } from "@/lib/api/unwrap";
 import { useAuthStore } from "@/stores/authStore";
 import { canManageSettings } from "@/lib/permissions";
 import {
@@ -39,10 +40,7 @@ import {
 } from "@/features/webhooks";
 
 function extractLogs(raw: unknown): WebhookDeliveryLogDto[] {
-  if (!raw) return [];
-  const r = raw as { data?: WebhookDeliveryLogDto[]; status?: number };
-  if (r.status === 200 && Array.isArray(r.data)) return r.data;
-  return [];
+  return unwrapArray<WebhookDeliveryLogDto>(raw);
 }
 
 /* ─── Secret reveal panel ─────────────────────────────────── */
@@ -110,8 +108,26 @@ function CreateWebhookDialog({ open, onOpenChange, onCreated }: CreateWebhookDia
     register,
     handleSubmit,
     reset,
+    watch,
+    setValue,
     formState: { errors },
   } = useForm<WebhookFormValues>({ resolver: zodResolver(webhookSchema) });
+
+  const rawEvents = watch("events") || "";
+  const selectedEvents = useMemo(
+    () => rawEvents.split(/[\n,]+/).map((e) => e.trim()).filter(Boolean),
+    [rawEvents]
+  );
+
+  function toggleEvent(ev: string) {
+    let next: string[];
+    if (selectedEvents.includes(ev)) {
+      next = selectedEvents.filter((e) => e !== ev);
+    } else {
+      next = [...selectedEvents, ev];
+    }
+    setValue("events", next.join("\n"), { shouldValidate: true });
+  }
 
   async function handleSave(values: WebhookFormValues) {
     try {
@@ -164,7 +180,7 @@ function CreateWebhookDialog({ open, onOpenChange, onCreated }: CreateWebhookDia
 
           <div className="space-y-1.5">
             <label className="text-xs font-medium">Events <span className="text-danger">*</span></label>
-            <p className="text-[10px] text-muted-foreground">One event type per line or comma-separated.</p>
+            <p className="text-[10px] text-muted-foreground">Select from common events below or type custom event names (one per line or comma-separated).</p>
             <Textarea
               {...register("events")}
               placeholder={COMMON_WEBHOOK_EVENTS.join("\n")}
@@ -173,15 +189,21 @@ function CreateWebhookDialog({ open, onOpenChange, onCreated }: CreateWebhookDia
             />
             {errors.events && <p className="text-xs text-danger">{errors.events.message}</p>}
             <div className="flex flex-wrap gap-1 mt-1">
-              {COMMON_WEBHOOK_EVENTS.map((ev) => (
-                <Badge
-                  key={ev}
-                  variant="outline"
-                  className="text-[10px] cursor-default font-mono"
-                >
-                  {ev}
-                </Badge>
-              ))}
+              {COMMON_WEBHOOK_EVENTS.map((ev) => {
+                const active = selectedEvents.includes(ev);
+                return (
+                  <Badge
+                    key={ev}
+                    variant={active ? "default" : "outline"}
+                    className={`text-[10px] cursor-pointer font-mono transition-colors select-none ${
+                      active ? "bg-primary text-primary-foreground hover:bg-primary/90" : "hover:bg-muted"
+                    }`}
+                    onClick={() => toggleEvent(ev)}
+                  >
+                    {active ? `✓ ${ev}` : `+ ${ev}`}
+                  </Badge>
+                );
+              })}
             </div>
           </div>
 
