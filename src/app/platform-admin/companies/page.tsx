@@ -39,7 +39,13 @@ export default function PlatformAdminCompaniesPage() {
     setLoading(true);
     setError(null);
     try {
-      const data = await founderFetch<{ companies: CompanyListItem[]; total: number; page: number; limit: number }>(
+      const data = await founderFetch<{
+        items?: CompanyListItem[];
+        companies?: CompanyListItem[];
+        total: number;
+        page: number;
+        limit: number;
+      }>(
         '/founder/management/companies',
         {
           params: {
@@ -51,7 +57,7 @@ export default function PlatformAdminCompaniesPage() {
           },
         }
       );
-      setCompanies(data.companies || []);
+      setCompanies(data.companies || data.items || []);
       setTotal(data.total || 0);
     } catch (err: any) {
       setError(err?.message || 'Failed to fetch companies');

@@ -34,13 +34,19 @@ export default function PlatformAdminAuditLogsPage() {
     setLoading(true);
     setError(null);
     try {
-      const data = await founderFetch<{ logs: any[]; total: number; page: number; limit: number }>(
+      const data = await founderFetch<{
+        items?: any[];
+        logs?: any[];
+        total: number;
+        page: number;
+        limit: number;
+      }>(
         '/founder/management/audit-logs',
         {
           params: { page, limit },
         }
       );
-      setLogs(data.logs || []);
+      setLogs(data.logs || data.items || []);
       setTotal(data.total || 0);
     } catch (err: any) {
       setError(err?.message || 'Failed to fetch platform audit logs');

@@ -33,7 +33,11 @@ export default function PlatformAdminSubscriptionsPage() {
     setLoading(true);
     setError(null);
     try {
-      const data = await founderFetch<{ companies: CompanyListItem[]; total: number }>(
+      const data = await founderFetch<{
+        items?: CompanyListItem[];
+        companies?: CompanyListItem[];
+        total: number;
+      }>(
         '/founder/management/companies',
         {
           params: {
@@ -43,7 +47,7 @@ export default function PlatformAdminSubscriptionsPage() {
           },
         }
       );
-      setCompanies(data.companies || []);
+      setCompanies(data.companies || data.items || []);
     } catch (err: any) {
       setError(err?.message || 'Failed to load subscription ledger');
     } finally {
