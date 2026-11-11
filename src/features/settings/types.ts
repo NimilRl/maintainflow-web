@@ -9,6 +9,7 @@ export type SettingsTabKey =
   | "features"
   | "teammates"
   | "customizations"
+  | "billing"
   | "account";
 
 export interface SettingsTabItem {
