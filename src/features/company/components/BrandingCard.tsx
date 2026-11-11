@@ -268,3 +268,4 @@ export function BrandingCard({ form, disabled = false }: BrandingCardProps) {
     </Card>
   );
 }
+

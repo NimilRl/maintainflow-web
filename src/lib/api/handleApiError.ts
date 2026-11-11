@@ -31,12 +31,19 @@ export function toFieldErrors(error: ApiError): FieldError[] {
   });
 }
 
-/** Return the user-facing message for a code, or fall back to the error's own message. */
+/** Return the user-facing message for a code, prioritizing specific server messages over generic fallbacks. */
 function messageFor(error: ApiError): string {
-  if (error.code && error.code in ERROR_MESSAGES) {
+  const msg = error.message;
+  const isGeneric =
+    !msg ||
+    msg === "Bad Request" ||
+    msg === "Internal Server Error" ||
+    msg === "The request could not be processed. Please try again.";
+
+  if (isGeneric && error.code && error.code in ERROR_MESSAGES) {
     return ERROR_MESSAGES[error.code as ApiErrorCode];
   }
-  return error.message;
+  return msg || "An unexpected error occurred.";
 }
 
 export interface HandleApiErrorOptions {

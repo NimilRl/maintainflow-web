@@ -141,27 +141,27 @@
   --sidebar-hover: #E6DBC9;
 
   /* Section color system — design.md §3 */
-  --section-work-fg: #0D6D66;
+  --section-work-fg: #0B5751;
   --section-work-tint: #D3ECE7;
   --section-work-solid: #0D6D66;
   --section-work-on: #FFFFFF;
 
-  --section-equipment-fg: #1E4F9A;
+  --section-equipment-fg: #1B4584;
   --section-equipment-tint: #DBE7F7;
   --section-equipment-solid: #1E4F9A;
   --section-equipment-on: #FFFFFF;
 
-  --section-supply-fg: #92520A;
+  --section-supply-fg: #78350F;
   --section-supply-tint: #F6E3BD;
   --section-supply-solid: #B45309;
   --section-supply-on: #FFFFFF;
 
-  --section-insights-fg: #7A3E8E;
+  --section-insights-fg: #6B21A8;
   --section-insights-tint: #EBDDF2;
   --section-insights-solid: #7A3E8E;
   --section-insights-on: #FFFFFF;
 
-  --section-admin-fg: #5E5347;
+  --section-admin-fg: #443B33;
   --section-admin-tint: #E4DACB;
   --section-admin-solid: #5E5347;
   --section-admin-on: #FFFFFF;
@@ -234,27 +234,27 @@
   --sidebar-hover: #1C1914;
 
   /* Dark section colors */
-  --section-work-fg: #5EEAD4;
+  --section-work-fg: #99F6E4;
   --section-work-tint: rgba(45, 212, 191, 0.16);
   --section-work-solid: #2DD4BF;
   --section-work-on: #042F2E;
 
-  --section-equipment-fg: #93C5FD;
+  --section-equipment-fg: #BAE6FD;
   --section-equipment-tint: rgba(96, 165, 250, 0.16);
   --section-equipment-solid: #60A5FA;
   --section-equipment-on: #0B1F3F;
 
-  --section-supply-fg: #FBBF24;
+  --section-supply-fg: #FDE68A;
   --section-supply-tint: rgba(251, 191, 36, 0.16);
   --section-supply-solid: #FBBF24;
   --section-supply-on: #2B1A00;
 
-  --section-insights-fg: #D8B4FE;
+  --section-insights-fg: #E9D5FF;
   --section-insights-tint: rgba(192, 132, 252, 0.16);
   --section-insights-solid: #C084FC;
   --section-insights-on: #2A0F45;
 
-  --section-admin-fg: #BFB3A0;
+  --section-admin-fg: #E6DFD5;
   --section-admin-tint: rgba(191, 179, 160, 0.14);
   --section-admin-solid: #A99D8C;
   --section-admin-on: #1C1812;

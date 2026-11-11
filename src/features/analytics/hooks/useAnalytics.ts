@@ -229,7 +229,7 @@ export function useAnalytics() {
       list.push({
         id: "open-backlog",
         level: "warning",
-        headline: `${summary.openWorkOrders} work orders remain open`,
+        headline: `${summary.openWorkOrders} work ${summary.openWorkOrders === 1 ? 'order remains' : 'orders remain'} open`,
         detail: `Unstarted work represents ${summary.openRate}% of all recorded maintenance orders.`,
         ctaLabel: "View Open Orders",
         ctaHref: "/work-orders?status=open",
@@ -238,11 +238,13 @@ export function useAnalytics() {
 
     // Condition 2: Work orders paused on hold
     if (summary.onHoldWorkOrders > 0) {
+      const count = summary.onHoldWorkOrders;
+      const isSingular = count === 1;
       list.push({
         id: "on-hold",
         level: "warning",
-        headline: `${summary.onHoldWorkOrders} work order is currently on hold`,
-        detail: `1 work order is currently on hold and may require review.`,
+        headline: `${count} work ${isSingular ? "order is" : "orders are"} currently on hold`,
+        detail: `${count} work ${isSingular ? "order is" : "orders are"} currently paused awaiting spare parts, vendor dispatch, or supervisor clearance.`,
         ctaLabel: "Review On-Hold",
         ctaHref: "/work-orders?status=on_hold",
       });

@@ -7,14 +7,18 @@
 
 import React, { useState, useEffect } from "react";
 import { MessageSquare, Lock } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { useConversation } from "../hooks/useMessagesQueries";
 import { useSendMessage } from "../hooks/useSendMessage";
-import { setActiveConversationId } from "../client";
+import { setActiveConversationId, messagesClient } from "../client";
+import { messagesKeys } from "../keys";
+import { applyMessageReactionToCache } from "../hooks/useMessagesRealtime";
 import { ThreadHeader } from "./ThreadHeader";
 import { MessageList } from "./MessageList";
 import { MessageComposer } from "./MessageComposer";
 import { TypingIndicator } from "./TypingIndicator";
-import { Message, TypingUserState, UserPresenceMap } from "../types";
+import { Message, MessageAttachment, TypingUserState, UserPresenceMap } from "../types";
 import { useAuthStore } from "@/stores/authStore";
 import { cn } from "@/lib/utils";
 
@@ -37,6 +41,7 @@ export function ThreadView({
   presenceMap,
   isForbidden = false,
 }: ThreadViewProps) {
+  const queryClient = useQueryClient();
   const { data: convData, error } = useConversation(conversationId);
   const currentUserId = useAuthStore((s) => s.userId);
   const [replyingTo, setReplyingTo] = useState<Message | null>(null);
@@ -110,13 +115,79 @@ export function ThreadView({
     body: string;
     parentMessageId?: string | null;
     parentMessage?: Message | null;
+    attachmentKeys?: string[];
+    attachments?: MessageAttachment[];
   }) => {
     await send({
       body: content.body,
       parentMessageId: content.parentMessageId,
       parentMessage: content.parentMessage,
+      attachmentKeys: content.attachmentKeys,
+      attachments: content.attachments,
     });
     setReplyingTo(null);
+  };
+
+  const handleAddReaction = async (messageId: string, emoji: string) => {
+    if (!conversationId) return;
+    applyMessageReactionToCache(
+      queryClient,
+      {
+        conversationId,
+        messageId,
+        userId: currentUserId || "me",
+        reaction: emoji,
+        action: "add",
+      },
+      currentUserId
+    );
+
+    try {
+      await messagesClient.addReaction(conversationId, messageId, emoji);
+    } catch (err: unknown) {
+      const isNotFound =
+        err instanceof Error &&
+        (err.message.includes("404") ||
+          err.message.includes("NOT_FOUND") ||
+          err.message.includes("Cannot PUT"));
+      if (isNotFound) {
+        toast.error("Reactions endpoint is pending backend deployment (404 Not Found)");
+      } else {
+        toast.error("Failed to add reaction");
+      }
+      queryClient.invalidateQueries({ queryKey: messagesKeys.messages(conversationId) });
+    }
+  };
+
+  const handleRemoveReaction = async (messageId: string, emoji: string) => {
+    if (!conversationId) return;
+    applyMessageReactionToCache(
+      queryClient,
+      {
+        conversationId,
+        messageId,
+        userId: currentUserId || "me",
+        reaction: emoji,
+        action: "remove",
+      },
+      currentUserId
+    );
+
+    try {
+      await messagesClient.removeReaction(conversationId, messageId, emoji);
+    } catch (err: unknown) {
+      const isNotFound =
+        err instanceof Error &&
+        (err.message.includes("404") ||
+          err.message.includes("NOT_FOUND") ||
+          err.message.includes("Cannot DELETE"));
+      if (isNotFound) {
+        toast.error("Reactions endpoint is pending backend deployment (404 Not Found)");
+      } else {
+        toast.error("Failed to remove reaction");
+      }
+      queryClient.invalidateQueries({ queryKey: messagesKeys.messages(conversationId) });
+    }
   };
 
   const handleRetry = async (failedMsg: Message) => {
@@ -138,6 +209,8 @@ export function ThreadView({
         currentUserId={currentUserId}
         onReply={(msg) => setReplyingTo(msg)}
         onRetry={handleRetry}
+        onAddReaction={handleAddReaction}
+        onRemoveReaction={handleRemoveReaction}
         isForbidden={isForbidden}
         lastReadMessageId={currentParticipant?.lastReadMessageId}
         lastReadAt={currentParticipant?.lastReadAt}

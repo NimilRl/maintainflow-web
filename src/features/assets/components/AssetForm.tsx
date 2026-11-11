@@ -12,7 +12,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { FormSelect, EntityCombobox, DatePicker } from "@/components/shared";
+import { FormSelect, EntityCombobox, DatePicker, FormErrorSummary } from "@/components/shared";
 import { unwrapArray } from "@/lib/api/unwrap";
 import {
   assetSchema,
@@ -85,6 +85,7 @@ export function AssetForm({
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 max-h-[75vh] overflow-y-auto pr-1">
+      <FormErrorSummary errors={errors} />
       {/* Basic Info: Name & Tag */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left">
         <div className="space-y-1.5">

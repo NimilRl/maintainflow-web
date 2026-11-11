@@ -92,3 +92,4 @@ export const companySchema = z.object({
 });
 
 export type CompanyFormValues = z.infer<typeof companySchema>;
+

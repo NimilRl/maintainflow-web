@@ -6,9 +6,9 @@
  */
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
-import { Building, ChevronDown, Menu, Settings } from "lucide-react";
+import { Building, ChevronDown, Menu, Settings, Plus } from "lucide-react";
 import { useSiteStore, type Site } from "@/stores/siteStore";
 import { unwrapArray } from "@/lib/api/unwrap";
 import { useAuthStore } from "@/stores/authStore";
@@ -27,11 +27,20 @@ import {
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useUiStore } from "@/stores/uiStore";
 import { ThemeSwitcher } from "../theme-switcher";
+import { CreateFacilityDialog } from "@/features/sites";
+import { canManageSettings } from "@/lib/permissions";
 
 export function Topbar() {
   const { activeSiteId, sites, setActiveSiteId } = useSiteStore();
   const { user, logout } = useAuthStore();
   const { mobileNavOpen, toggleMobileNav, toggleShortcutsModal } = useUiStore();
+  const [createFacilityOpen, setCreateFacilityOpen] = useState(false);
+
+  const canAddFacility =
+    !user ||
+    user.role === "admin" ||
+    user.role === "owner" ||
+    canManageSettings({ role: user?.role ?? ("viewer" as never) });
 
   const safeSites = unwrapArray<Site>(sites);
   const activeSite = safeSites.find((s) => s.id === activeSiteId) || {
@@ -90,13 +99,24 @@ export function Topbar() {
                     <DropdownMenuItem
                       key={site.id}
                       onClick={() => setActiveSiteId(site.id)}
-                      className={`text-xs cursor-pointer ${
-                        site.id === activeSiteId ? "bg-accent font-semibold text-primary" : ""
-                      }`}
+                      className={`text-xs cursor-pointer ${site.id === activeSiteId ? "bg-accent font-semibold text-primary" : ""
+                        }`}
                     >
                       {site.name}
                     </DropdownMenuItem>
                   ))
+                )}
+                {canAddFacility && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      onClick={() => setCreateFacilityOpen(true)}
+                      className="text-xs cursor-pointer font-medium text-primary focus:text-primary gap-1.5"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Add New Facility</span>
+                    </DropdownMenuItem>
+                  </>
                 )}
               </DropdownMenuGroup>
             </DropdownMenuContent>
@@ -166,14 +186,22 @@ export function Topbar() {
                   <DropdownMenuItem
                     key={site.id}
                     onClick={() => setActiveSiteId(site.id)}
-                    className={`text-xs cursor-pointer ${
-                      site.id === activeSiteId ? "bg-accent font-semibold text-primary" : ""
-                    }`}
+                    className={`text-xs cursor-pointer ${site.id === activeSiteId ? "bg-accent font-semibold text-primary" : ""
+                      }`}
                   >
                     <Building className="w-3 h-3 mr-2 text-muted-foreground" />
                     <span className="truncate">{site.name}</span>
                   </DropdownMenuItem>
                 ))}
+                {canAddFacility && (
+                  <DropdownMenuItem
+                    onClick={() => setCreateFacilityOpen(true)}
+                    className="text-xs cursor-pointer font-medium text-primary focus:text-primary gap-1.5"
+                  >
+                    <Plus className="w-3.5 h-3.5 mr-0.5" />
+                    <span>Add New Facility</span>
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuSeparator />
                 <div className="p-1.5">
                   <ThemeSwitcher variant="compact" />
@@ -207,6 +235,11 @@ export function Topbar() {
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
+
+      <CreateFacilityDialog
+        open={createFacilityOpen}
+        onOpenChange={setCreateFacilityOpen}
+      />
     </header>
   );
 }

@@ -9,6 +9,7 @@ import React from "react";
 import { isToday, isYesterday, format, parseISO } from "date-fns";
 import { Users, FileText, User as UserIcon, BellOff } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useAuthStore } from "@/stores/authStore";
 import { ConversationSummary } from "../types";
 
 export interface ConversationItemProps {
@@ -62,9 +63,34 @@ export function ConversationItem({
       : conversation.lastMessage.body
     : "No messages yet";
 
+  const currentUserId = useAuthStore((s) => s.userId || s.user?.id);
+  const otherParticipant =
+    conversation.type === "direct" && Array.isArray(conversation.participants)
+      ? conversation.participants.find(
+          (p) => (p.userId || p.user?.id) !== currentUserId
+        )
+      : null;
+
+  const otherName = otherParticipant
+    ? `${otherParticipant.firstName || otherParticipant.user?.firstName || ""} ${otherParticipant.lastName || otherParticipant.user?.lastName || ""}`.trim() ||
+      otherParticipant.user?.email
+    : null;
+
+  const groupParticipantNames =
+    conversation.type === "group" && Array.isArray(conversation.participants)
+      ? conversation.participants
+          .filter((p) => (p.userId || p.user?.id) !== currentUserId)
+          .map((p) => (p.firstName || p.user?.firstName || "").trim())
+          .filter(Boolean)
+          .join(", ")
+      : "";
+
   const displayTitle =
-    conversation.title ||
-    (conversation.type === "direct" ? "Direct Message" : "Conversation");
+    conversation.type === "direct"
+      ? otherName || conversation.title || "Direct Message"
+      : conversation.type === "group"
+      ? conversation.title || groupParticipantNames || "Group Conversation"
+      : conversation.title || "Conversation";
 
   return (
     <button

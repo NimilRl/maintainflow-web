@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { useConversations } from "../hooks/useMessagesQueries";
 import { ConversationItem } from "./ConversationItem";
 import { ConversationItemSkeleton } from "./ConversationItemSkeleton";
+import { useAuthStore } from "@/stores/authStore";
 import { cn } from "@/lib/utils";
 import { ConversationType, UserPresenceMap } from "../types";
 
@@ -31,6 +32,7 @@ export function ConversationList({
   className,
   presenceMap,
 }: ConversationListProps) {
+  const currentUserId = useAuthStore((s) => s.userId || s.user?.id);
   const [filterType, setFilterType] = useState<FilterType>("all");
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -40,14 +42,18 @@ export function ConversationList({
 
   const filteredConversations = useMemo(() => {
     const list = data?.data ?? [];
-    if (!searchQuery.trim()) return list;
+    let result = list;
+    if (filterType !== "all") {
+      result = result.filter((c) => c.type === filterType);
+    }
+    if (!searchQuery.trim()) return result;
     const q = searchQuery.toLowerCase();
-    return list.filter(
+    return result.filter(
       (c) =>
         c.title.toLowerCase().includes(q) ||
         c.lastMessage?.body?.toLowerCase().includes(q)
     );
-  }, [data?.data, searchQuery]);
+  }, [data?.data, filterType, searchQuery]);
 
   return (
     <div className={cn("flex flex-col h-full bg-card/50 overflow-hidden", className)}>
@@ -221,9 +227,13 @@ export function ConversationList({
         {!isLoading &&
           !error &&
           filteredConversations.map((conv) => {
+            const other = conv.participants?.find(
+              (p) => (p.userId || p.user?.id) !== currentUserId
+            );
+            const otherId = other?.userId || other?.user?.id;
             const isDirectOnline =
-              conv.type === "direct" && conv.lastMessage?.senderId
-                ? presenceMap?.[conv.lastMessage.senderId]?.status === "online"
+              conv.type === "direct" && otherId
+                ? presenceMap?.[otherId]?.status === "online"
                 : undefined;
 
             return (

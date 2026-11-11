@@ -179,11 +179,19 @@ function getBaseUrl(): string {
   );
 }
 
-function buildUrl(path: string, params?: Record<string, unknown>): string {
+export function buildUrl(path: string, params?: Record<string, unknown>): string {
   const base = getBaseUrl();
   let normalizedPath = path;
-  if (typeof window !== "undefined" && path.startsWith("/api/")) {
-    normalizedPath = path.replace(/^\/api\//, "/api/backend/");
+
+  // Defensive fallback: ensure exports endpoints always route with /api/v1 prefix
+  if (normalizedPath === "/exports" || normalizedPath.startsWith("/exports/")) {
+    normalizedPath = `/api/v1${normalizedPath}`;
+  } else if (normalizedPath.startsWith("/export/")) {
+    normalizedPath = `/api/v1${normalizedPath}`;
+  }
+
+  if (typeof window !== "undefined" && normalizedPath.startsWith("/api/")) {
+    normalizedPath = normalizedPath.replace(/^\/api\//, "/api/");
   }
 
   const fullUrl = base ? `${base}${normalizedPath}` : normalizedPath;
@@ -334,8 +342,8 @@ export async function customInstance<T>(
       ? isFormData
         ? (bodyData as unknown as BodyInit)
         : typeof bodyData === "string"
-        ? bodyData
-        : JSON.stringify(bodyData)
+          ? bodyData
+          : JSON.stringify(bodyData)
       : undefined;
 
   let response = await fetch(url, { method, headers, body, signal });

@@ -19,6 +19,7 @@ import {
   applyMessageDeletedToCache,
   applyConversationUpdatedToCache,
   applyUnreadUpdatedToCache,
+  applyMessageReactionToCache,
 } from "../hooks/useMessagesRealtime";
 import { messagesKeys, clearMessagesUserData, MESSAGES_STORAGE_PREFIX } from "../keys";
 import { MessagesRealtimeManager } from "../realtime";
@@ -555,5 +556,117 @@ describe("F5a Realtime Socket & Cache Updates", () => {
 
     expect(sorted[0].id).toBe("01-first");
     expect(sorted[1].id).toBe("02-second");
+  });
+
+  // ── 10. Message reaction cache updates (add & remove) ──
+  it("applies message.reaction add and remove events to cache", () => {
+    const convId = "conv-reaction-1";
+    const msgId = "msg-react-1";
+    const initialMsg: Message = {
+      id: msgId,
+      conversationId: convId,
+      body: "Great job team!",
+      sender: { id: "user-1", firstName: "Alice", lastName: "Smith" },
+      type: "text",
+      attachments: [],
+      mentions: [],
+      reactions: [],
+      isEdited: false,
+      isDeleted: false,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      status: "sent",
+    };
+
+    mockClient.setQueryData(messagesKeys.messages(convId), () => ({
+      pages: [
+        {
+          data: [initialMsg],
+          meta: { limit: 50, hasNextPage: false, hasPreviousPage: false, nextCursor: null, previousCursor: null },
+          request_id: "test",
+        },
+      ],
+      pageParams: [undefined],
+    }));
+
+    // Add reaction from user-2
+    applyMessageReactionToCache(
+      mockClient,
+      {
+        conversationId: convId,
+        messageId: msgId,
+        userId: "user-2",
+        reaction: "👍",
+        action: "add",
+        totalForReaction: 1,
+      },
+      "user-1"
+    );
+
+    const afterAdd = (mockClient.getQueryData(messagesKeys.messages(convId)) as {
+      pages: Array<{ data: Message[] }>;
+    }).pages[0].data[0];
+    expect(afterAdd.reactions).toHaveLength(1);
+    expect(afterAdd.reactions[0].reaction).toBe("👍");
+    expect(afterAdd.reactions[0].count).toBe(1);
+    expect(afterAdd.reactions[0].hasReacted).toBe(false);
+
+    // Current user (user-1) adds same reaction
+    applyMessageReactionToCache(
+      mockClient,
+      {
+        conversationId: convId,
+        messageId: msgId,
+        userId: "user-1",
+        reaction: "👍",
+        action: "add",
+        totalForReaction: 2,
+      },
+      "user-1"
+    );
+
+    const afterSelfAdd = (mockClient.getQueryData(messagesKeys.messages(convId)) as {
+      pages: Array<{ data: Message[] }>;
+    }).pages[0].data[0];
+    expect(afterSelfAdd.reactions[0].count).toBe(2);
+    expect(afterSelfAdd.reactions[0].hasReacted).toBe(true);
+
+    // Remove reaction from user-2
+    applyMessageReactionToCache(
+      mockClient,
+      {
+        conversationId: convId,
+        messageId: msgId,
+        userId: "user-2",
+        reaction: "👍",
+        action: "remove",
+        totalForReaction: 1,
+      },
+      "user-1"
+    );
+
+    const afterRemove = (mockClient.getQueryData(messagesKeys.messages(convId)) as {
+      pages: Array<{ data: Message[] }>;
+    }).pages[0].data[0];
+    expect(afterRemove.reactions[0].count).toBe(1);
+    expect(afterRemove.reactions[0].hasReacted).toBe(true);
+  });
+
+  // ── 11. Presence seeding & dynamic tracking ──
+  it("tracks and seeds user presence correctly", () => {
+    const manager = new MessagesRealtimeManager();
+    expect(manager.getPresenceMap()).toEqual({});
+
+    manager.setPresence("u-online-1", "online");
+    expect(manager.getPresenceMap()["u-online-1"]?.status).toBe("online");
+
+    manager.seedPresenceFromDirectory([
+      { id: "u-dir-1", name: "User 1", email: "u1@demo.com", presence: "online" },
+      { id: "u-dir-2", name: "User 2", email: "u2@demo.com", presence: "offline" },
+    ]);
+
+    const presence = manager.getPresenceMap();
+    expect(presence["u-dir-1"]?.status).toBe("online");
+    expect(presence["u-dir-2"]?.status).toBe("offline");
   });
 });

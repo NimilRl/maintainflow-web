@@ -33,6 +33,7 @@ import {
   TypingEventPayload,
   PresenceEventPayload,
   SubscribeErrorEventPayload,
+  DirectoryUser,
 } from "./types";
 
 export type MessageCreatedHandler = (message: Message) => void;
@@ -85,6 +86,15 @@ export class MessagesRealtimeManager implements MessagesRealtimeInterface {
     this.setupAuthStoreSubscription();
     this.setupVisibilityListener();
     this.setupNetworkListeners();
+
+    // Rehydrate connection immediately if already authenticated in browser
+    if (typeof window !== "undefined") {
+      const state = useAuthStore.getState();
+      if (state.isAuthenticated && state.accessToken && !this.socket && !this.authRevoked) {
+        this.lastKnownToken = state.accessToken;
+        this.connect();
+      }
+    }
   }
 
   /**
@@ -333,6 +343,9 @@ export class MessagesRealtimeManager implements MessagesRealtimeInterface {
         });
       }
 
+      // Immediately send presence ping on connect to register active status in Redis
+      this.sendPresencePing();
+
       // Notify reconnect listeners to trigger deduplicated catch-up refetch
       if (wasReconnecting) {
         this.notifyReconnect();
@@ -349,7 +362,7 @@ export class MessagesRealtimeManager implements MessagesRealtimeInterface {
 
     this.socket.on("connect_error", (error: Error & { data?: { code?: string | number } }) => {
       // Check for unauthorized/forbidden to avoid reconnecting in a bad-token loop
-      const msg = error.message.toLowerCase();
+      const msg = (error?.message || "").toLowerCase();
       const isAuthError =
         msg.includes("unauthorized") ||
         msg.includes("forbidden") ||
@@ -379,6 +392,10 @@ export class MessagesRealtimeManager implements MessagesRealtimeInterface {
         isDeleted: rawMsg.isDeleted ?? false,
         updatedAt: rawMsg.updatedAt ?? rawMsg.createdAt,
       };
+      const senderId = fullMessage.sender?.id || (fullMessage as unknown as { senderId?: string }).senderId;
+      if (senderId) {
+        this.setPresence(senderId, "online");
+      }
       this.messageCreatedHandlers.forEach((handler) => handler(fullMessage));
     });
 
@@ -407,11 +424,17 @@ export class MessagesRealtimeManager implements MessagesRealtimeInterface {
 
     // 4. message.reaction
     this.socket.on("message.reaction", (payload: MessageReactionEventPayload) => {
+      if (payload.userId) {
+        this.setPresence(payload.userId, "online");
+      }
       this.messageReactionHandlers.forEach((handler) => handler(payload));
     });
 
     // 5. read.updated
     this.socket.on("read.updated", (payload: ReadUpdatedEventPayload) => {
+      if (payload.userId) {
+        this.setPresence(payload.userId, "online");
+      }
       this.readUpdatedHandlers.forEach((handler) => handler(payload));
     });
 
@@ -499,6 +522,9 @@ export class MessagesRealtimeManager implements MessagesRealtimeInterface {
     const isTyping = payload.isTyping !== false;
     const timerKey = `${conversationId}:${userId}`;
 
+    // Active typing proves the user is currently online
+    this.setPresence(userId, "online");
+
     // Clear existing timer if any
     if (this.typingTimers[timerKey]) {
       clearTimeout(this.typingTimers[timerKey]);
@@ -537,6 +563,44 @@ export class MessagesRealtimeManager implements MessagesRealtimeInterface {
       lastSeenAt: payload.lastSeenAt,
     };
     this.notifyPresence();
+  }
+
+  /**
+   * Explicitly set user presence state and notify listeners.
+   */
+  public setPresence(userId: string, status: "online" | "offline", lastSeenAt?: string): void {
+    if (!userId) return;
+    const current = this.presenceMap[userId];
+    if (current && current.status === status) return;
+
+    this.presenceMap[userId] = {
+      status,
+      lastSeenAt: lastSeenAt || new Date().toISOString(),
+    };
+    this.notifyPresence();
+  }
+
+  /**
+   * Seed multiple users' presence from directory endpoint.
+   */
+  public seedPresenceFromDirectory(users: DirectoryUser[]): void {
+    if (!Array.isArray(users)) return;
+    let changed = false;
+    for (const u of users) {
+      if (u.id && u.presence) {
+        const existing = this.presenceMap[u.id];
+        if (!existing || existing.status !== u.presence) {
+          this.presenceMap[u.id] = {
+            status: u.presence,
+            lastSeenAt: new Date().toISOString(),
+          };
+          changed = true;
+        }
+      }
+    }
+    if (changed) {
+      this.notifyPresence();
+    }
   }
 
   /**

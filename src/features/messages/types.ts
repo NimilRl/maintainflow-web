@@ -93,6 +93,7 @@ export interface ConversationSummary {
   isStarred: boolean;
   isMuted: boolean;
   participantsCount: number;
+  participants?: ConversationParticipant[];
   createdAt: string;
   updatedAt: string;
 }
@@ -161,6 +162,7 @@ export interface Message {
   type: MessageType;
   body: string;
   attachments: MessageAttachment[];
+  attachmentKeys?: string[];
   mentions: MessageMention[];
   reactions: MessageReaction[];
   isEdited: boolean;
@@ -202,7 +204,7 @@ export type CreateConversationPayload =
 
 export interface SendMessagePayload {
   clientMessageId: string;
-  body: string;
+  body?: string;
   parentMessageId?: string | null;
   attachmentKeys?: string[];
   mentionedUserIds?: string[];
@@ -228,13 +230,14 @@ export interface PresignAttachmentPayload {
   conversationId: string;
   fileName: string;
   fileType: string;
-  sizeBytes: number;
+  fileSizeBytes: number;
 }
 
 export interface ConfirmAttachmentPayload {
+  conversationId: string;
   key: string;
-  expectedFileType: string;
-  expectedSizeBytes: number;
+  fileType: string;
+  fileSizeBytes: number;
 }
 
 // ─── Response DTOs ───────────────────────────────────────────────────────────
@@ -249,11 +252,11 @@ export interface PresignAttachmentResponse {
 
 export interface ConfirmAttachmentResponse {
   key: string;
-  fileUrl: string;
-  downloadUrl: string;
   fileSizeBytes: number;
   fileType: string;
   confirmed: boolean;
+  fileUrl?: string;
+  downloadUrl?: string;
 }
 
 export interface AttachmentUrlResponse {
@@ -498,6 +501,8 @@ export interface MessagesRealtimeInterface {
   onPresenceChange(listener: (presenceMap: UserPresenceMap) => void): () => void;
   onConversationForbidden(listener: (conversationId: string) => void): () => void;
   onReconnect(listener: () => void): () => void;
+  setPresence(userId: string, status: "online" | "offline", lastSeenAt?: string): void;
+  seedPresenceFromDirectory(users: DirectoryUser[]): void;
 }
 
 export interface DirectoryUser {

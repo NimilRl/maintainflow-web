@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { PageShell, PageHeader, Toolbar, EmptyState, DataTable, ColumnDef } from "@/components/shared";
 import { ErrorState } from "@/components/states/ErrorState";
 import { useAuditLogs } from "@/features/audit/hooks/useAuditLogs";
+import { useUsers } from "@/features/users/hooks/useUsers";
 import { useAuthStore } from "@/stores/authStore";
 import { canManageSettings } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
@@ -42,6 +43,7 @@ function ActionBadge({ action }: { action: string }) {
 
 function AuditLogContent() {
   const { user } = useAuthStore();
+  const { users } = useUsers();
   const canView = canManageSettings({ role: user?.role ?? ("viewer" as never) });
 
   const [entityType, setEntityType] = useState("");
@@ -119,11 +121,39 @@ function AuditLogContent() {
       {
         id: "user",
         header: "User",
-        cell: (entry) => (
-          <span className="text-xs text-muted-foreground truncate max-w-[200px] block">
-            {entry.userEmail || "System"}
-          </span>
-        ),
+        cell: (entry) => {
+          const matchingUser = users?.find(
+            (u) =>
+              u.id === entry.userId ||
+              (entry.userEmail && u.email?.toLowerCase() === entry.userEmail.toLowerCase())
+          );
+          const matchingName = matchingUser ? [matchingUser.firstName, matchingUser.lastName].filter(Boolean).join(" ") : "";
+          let displayName = matchingName || matchingUser?.email || entry.userEmail;
+
+          if (!displayName && entry.userId) {
+            if (user?.id === entry.userId) {
+              const currentUserName = [user.firstName, user.lastName].filter(Boolean).join(" ");
+              displayName = currentUserName || user.email || "Current User";
+            } else {
+              displayName = `User (${entry.userId.slice(0, 8)})`;
+            }
+          }
+
+          if (!displayName) {
+            displayName = "System";
+          }
+
+          return (
+            <span
+              className={cn(
+                "text-xs truncate max-w-[200px] block font-medium",
+                displayName === "System" ? "text-muted-foreground italic font-normal" : "text-foreground"
+              )}
+            >
+              {displayName}
+            </span>
+          );
+        },
       },
       {
         id: "createdAt",

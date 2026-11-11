@@ -91,3 +91,4 @@ export function SecurityPolicyCard({ profile }: SecurityPolicyCardProps) {
     </Card>
   );
 }
+

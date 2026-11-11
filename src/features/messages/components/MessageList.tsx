@@ -21,6 +21,8 @@ export interface MessageListProps {
   currentUserId?: string | null;
   onReply?: (message: Message) => void;
   onRetry?: (message: Message) => void;
+  onAddReaction?: (messageId: string, emoji: string) => void;
+  onRemoveReaction?: (messageId: string, emoji: string) => void;
   /** For testing virtualization directly */
   overrideMessages?: Message[];
   isForbidden?: boolean;
@@ -38,6 +40,8 @@ export function MessageList({
   currentUserId,
   onReply,
   onRetry,
+  onAddReaction,
+  onRemoveReaction,
   overrideMessages,
   isForbidden = false,
   unreadCount,
@@ -251,6 +255,8 @@ export function MessageList({
                   showSender={showSender}
                   onReply={onReply}
                   onRetry={onRetry}
+                  onAddReaction={onAddReaction}
+                  onRemoveReaction={onRemoveReaction}
                 />
               )}
             </React.Fragment>

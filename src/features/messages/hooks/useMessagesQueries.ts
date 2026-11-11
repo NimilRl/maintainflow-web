@@ -4,10 +4,14 @@
  * Supports conversation lists, single conversation details, unread counts, and paginated message history.
  */
 
-import { useQuery, useInfiniteQuery } from "@tanstack/react-query";
+import { useEffect } from "react";
+import { useQuery, useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
+import { useAuthStore } from "@/stores/authStore";
 import { messagesKeys } from "../keys";
 import { messagesClient } from "../client";
 import { messagesRealtime } from "../realtime";
+import { subscribeMessagesBroadcast } from "../broadcast";
+import { applyUnreadUpdatedToCache } from "./useMessagesRealtime";
 import {
   ConversationSummary,
   ConversationDetail,
@@ -34,6 +38,29 @@ export function getMessagesPollingInterval(): number | false {
  * Catches 403 silently to hide the badge when user lacks messages permission on the active site/role.
  */
 export function useMessagesUnreadCount() {
+  const queryClient = useQueryClient();
+  const { isAuthenticated, accessToken } = useAuthStore();
+
+  useEffect(() => {
+    if (!isAuthenticated || !accessToken) return;
+    messagesRealtime.connect();
+
+    const unsubUnread = messagesRealtime.onUnreadUpdated((payload) => {
+      applyUnreadUpdatedToCache(queryClient, payload);
+    });
+
+    const unsubBroadcast = subscribeMessagesBroadcast((event) => {
+      if (event.type === "MARK_READ" || event.type === "UNREAD_SYNC") {
+        queryClient.invalidateQueries({ queryKey: messagesKeys.unreadCount() });
+      }
+    });
+
+    return () => {
+      unsubUnread();
+      unsubBroadcast();
+    };
+  }, [isAuthenticated, accessToken, queryClient]);
+
   const query = useQuery<ApiResponseEnvelope<UnreadCountsResponse>, Error, number>({
     queryKey: messagesKeys.unreadCount(),
     queryFn: async () => {

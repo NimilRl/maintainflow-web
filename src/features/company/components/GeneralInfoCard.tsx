@@ -125,3 +125,4 @@ export function GeneralInfoCard({ form, profile, disabled = false }: GeneralInfo
     </Card>
   );
 }
+

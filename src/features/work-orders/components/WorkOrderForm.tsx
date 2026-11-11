@@ -261,9 +261,7 @@ export function WorkOrderForm({
   const handleLocationCreated = async (values: LocationFormValues) => {
     try {
       const res = await createLocation({
-        name: values.name,
-        address: values.address,
-        description: values.description,
+        ...values,
         parentLocationId: values.parentLocationId ?? undefined,
       });
       const newId =
@@ -281,10 +279,11 @@ export function WorkOrderForm({
 
   const handleAssetCreated = async (values: AssetFormValues) => {
     try {
+      const parsedCost = values.purchaseCost ? parseFloat(values.purchaseCost) : undefined;
       const res = await createAsset({
         ...values,
         parentAssetId: values.parentAssetId ?? undefined,
-        purchaseCost: values.purchaseCost ? parseFloat(values.purchaseCost) : undefined,
+        purchaseCost: Number.isFinite(parsedCost) ? parsedCost : undefined,
       });
       const newId =
         (res as { data?: { id?: string }; id?: string })?.data?.id ||

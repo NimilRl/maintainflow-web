@@ -63,3 +63,4 @@ export class WidgetErrorBoundary extends Component<Props, State> {
     return this.props.children;
   }
 }
+

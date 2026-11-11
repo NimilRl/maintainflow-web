@@ -15,6 +15,8 @@ import {
 } from "../keys";
 import { Message, ApiPaginatedEnvelope } from "../types";
 import { MessageList } from "../components/MessageList";
+import { MessageBubble } from "../components/MessageBubble";
+import { validateAttachment } from "../components/MessageComposer";
 
 function createStorageMock() {
   let store: Record<string, string> = {};
@@ -374,6 +376,213 @@ describe("Milestone F4 — Composer & Optimistic Send", () => {
       expect(msg.body.length).toBeGreaterThan(450);
       expect(msg.body).toContain(longUnbrokenString);
       expect(msg.body).toContain(longUrl);
+    });
+  });
+
+  describe("6. Attachment Pipeline, Client Validation & MessageBubble Rendering", () => {
+    describe("validateAttachment client validation", () => {
+      it("rejects forbidden SVG and HTML files for security", () => {
+        const svgFile = { name: "malicious.svg", size: 1024, type: "image/svg+xml" } as File;
+        const resSvg = validateAttachment(svgFile);
+        expect(resSvg.valid).toBe(false);
+        expect(resSvg.error).toContain("SVG and HTML files are strictly prohibited");
+
+        const htmlFile = { name: "phishing.html", size: 2048, type: "text/html" } as File;
+        const resHtml = validateAttachment(htmlFile);
+        expect(resHtml.valid).toBe(false);
+        expect(resHtml.error).toContain("SVG and HTML files are strictly prohibited");
+      });
+
+      it("rejects unsupported extensions", () => {
+        const exeFile = { name: "installer.exe", size: 5000, type: "application/x-msdownload" } as File;
+        const resExe = validateAttachment(exeFile);
+        expect(resExe.valid).toBe(false);
+        expect(resExe.error).toContain("Unsupported file format");
+      });
+
+      it("rejects 0-byte and >50MB files", () => {
+        const emptyFile = { name: "empty.txt", size: 0, type: "text/plain" } as File;
+        const resEmpty = validateAttachment(emptyFile);
+        expect(resEmpty.valid).toBe(false);
+        expect(resEmpty.error).toContain("is empty (0 bytes)");
+
+        const hugeFile = { name: "huge.pdf", size: 51 * 1024 * 1024, type: "application/pdf" } as File;
+        const resHuge = validateAttachment(hugeFile);
+        expect(resHuge.valid).toBe(false);
+        expect(resHuge.error).toContain("exceeds the maximum 50 MB file size limit");
+      });
+
+      it("accepts valid files (JPEG, PNG, WebP, PDF, DOCX, XLSX, TXT) and resolves MIME types", () => {
+        const jpg = validateAttachment({ name: "photo.jpg", size: 1024, type: "image/jpeg" } as File);
+        expect(jpg.valid).toBe(true);
+        expect(jpg.resolvedType).toBe("image/jpeg");
+
+        const png = validateAttachment({ name: "diagram.PNG", size: 2048, type: "image/png" } as File);
+        expect(png.valid).toBe(true);
+        expect(png.resolvedType).toBe("image/png");
+
+        const pdf = validateAttachment({ name: "spec.pdf", size: 4096, type: "application/pdf" } as File);
+        expect(pdf.valid).toBe(true);
+        expect(pdf.resolvedType).toBe("application/pdf");
+
+        const docx = validateAttachment({ name: "notes.docx", size: 8192, type: "" } as File);
+        expect(docx.valid).toBe(true);
+        expect(docx.resolvedType).toBe("application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+      });
+
+      it("safely handles files with missing/undefined type without throwing toLowerCase errors", () => {
+        // Reproduces user case where type property is missing/undefined
+        const fileWithoutType = { name: "inspection-photo.jpg", size: 5000 };
+        expect(() => validateAttachment(fileWithoutType)).not.toThrow();
+        const res = validateAttachment(fileWithoutType);
+        expect(res.valid).toBe(true);
+        expect(res.resolvedType).toBe("image/jpeg");
+
+        // Edge case: empty object or undefined properties
+        expect(() => validateAttachment({ name: "" })).not.toThrow();
+        expect(validateAttachment({ name: "" }).valid).toBe(false);
+      });
+    });
+
+    describe("MessageBubble attachment rendering", () => {
+      it("renders image attachment with lightbox preview structure and aspect-ratio", () => {
+        const msgWithImage: Message = {
+          id: "msg-img-1",
+          conversationId: "conv-1",
+          sender: { id: "user-1", firstName: "Jane", lastName: "Doe" },
+          type: "text",
+          body: "Check this gear",
+          attachments: [
+            {
+              id: "att-img-1",
+              fileName: "gear-mesh.jpg",
+              fileUrl: "s3://bucket/gear-mesh.jpg",
+              downloadUrl: "https://download.url/gear-mesh.jpg",
+              thumbnailUrl: "https://download.url/gear-mesh-thumb.jpg",
+              fileType: "image/jpeg",
+              fileSizeBytes: 204800,
+            },
+          ],
+          mentions: [],
+          reactions: [],
+          isEdited: false,
+          isDeleted: false,
+          createdAt: "2026-10-26T20:00:00.000Z",
+          updatedAt: "2026-10-26T20:00:00.000Z",
+        };
+
+        const html = renderToStaticMarkup(
+          React.createElement(MessageBubble, {
+            message: msgWithImage,
+            isSelf: false,
+            showSender: true,
+          })
+        );
+
+        expect(html).toContain("gear-mesh.jpg");
+        expect(html).toContain("200.0 KB");
+        expect(html).toContain("<img");
+        expect(html).toContain("aspect-video");
+      });
+
+      it("renders non-image attachment (PDF) as file download card", () => {
+        const msgWithPdf: Message = {
+          id: "msg-pdf-1",
+          conversationId: "conv-1",
+          sender: { id: "user-1", firstName: "Jane", lastName: "Doe" },
+          type: "text",
+          body: "",
+          attachments: [
+            {
+              id: "att-pdf-1",
+              fileName: "inspection-manifest.pdf",
+              fileUrl: "s3://bucket/inspection-manifest.pdf",
+              downloadUrl: "https://download.url/inspection-manifest.pdf",
+              thumbnailUrl: null,
+              fileType: "application/pdf",
+              fileSizeBytes: 1048576,
+            },
+          ],
+          mentions: [],
+          reactions: [],
+          isEdited: false,
+          isDeleted: false,
+          createdAt: "2026-10-26T20:00:00.000Z",
+          updatedAt: "2026-10-26T20:00:00.000Z",
+        };
+
+        const html = renderToStaticMarkup(
+          React.createElement(MessageBubble, {
+            message: msgWithPdf,
+            isSelf: true,
+            showSender: false,
+          })
+        );
+
+        expect(html).toContain("inspection-manifest.pdf");
+        expect(html).toContain("1.0 MB");
+        expect(html).toContain('href="https://download.url/inspection-manifest.pdf"');
+        expect(html).toContain("download=");
+        // When body is empty, empty p tag should NOT be rendered
+        expect(html).not.toContain('data-slot="message-bubble-body"');
+      });
+    });
+
+    describe("Optimistic & Retry Pipeline with Attachments", () => {
+      it("preserves attachmentKeys and attachments on optimistic insert and failed message persistence", () => {
+        const tenantId = "tenant_test";
+        const userId = "user_test";
+        const conversationId = "conv_test";
+        const clientMessageId = "client-att-fail-1";
+
+        const failedMsgWithAtt: Message = {
+          id: clientMessageId,
+          conversationId,
+          clientMessageId,
+          sender: { id: userId, firstName: "Alex", lastName: "Rivera" },
+          type: "text",
+          body: "Photo of pump leak",
+          attachments: [
+            {
+              id: "att-leak-1",
+              fileName: "pump-leak.jpg",
+              fileUrl: "s3://key-leak",
+              downloadUrl: "",
+              thumbnailUrl: null,
+              fileType: "image/jpeg",
+              fileSizeBytes: 500000,
+            },
+          ],
+          attachmentKeys: ["s3://key-leak"],
+          mentions: [],
+          reactions: [],
+          isEdited: false,
+          isDeleted: false,
+          createdAt: "2026-10-26T21:00:00.000Z",
+          updatedAt: "2026-10-26T21:00:00.000Z",
+          status: "failed",
+          errorMessage: "Upload timeout",
+        };
+
+        // 1. Save failed message
+        savePersistedFailedMessage(tenantId, userId, conversationId, failedMsgWithAtt);
+
+        // 2. Query back
+        const persisted = getPersistedFailedMessages<Message>(tenantId, userId, conversationId);
+        expect(persisted.length).toBe(1);
+        expect(persisted[0].attachments?.length).toBe(1);
+        expect(persisted[0].attachments?.[0].fileName).toBe("pump-leak.jpg");
+        expect(persisted[0].attachmentKeys).toEqual(["s3://key-leak"]);
+
+        // 3. Retry reuses clientMessageId and attachmentKeys
+        const retryPayload = {
+          clientMessageId: persisted[0].clientMessageId,
+          attachmentKeys: persisted[0].attachmentKeys,
+          body: persisted[0].body,
+        };
+        expect(retryPayload.clientMessageId).toBe("client-att-fail-1");
+        expect(retryPayload.attachmentKeys).toEqual(["s3://key-leak"]);
+      });
     });
   });
 });

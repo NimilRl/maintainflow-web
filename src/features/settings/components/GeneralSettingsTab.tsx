@@ -5,8 +5,8 @@
  */
 "use client";
 
-import React, { useEffect } from "react";
-import { Building2, Download, Save, Globe, Clock, DollarSign, Calendar } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { Building2, Download, Save, Globe, Clock, DollarSign, Calendar, Plus } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -25,6 +25,13 @@ import {
 import { useCompany } from "@/features/company/hooks/useCompany";
 import { useAuthStore } from "@/stores/authStore";
 import { canManageSettings } from "@/lib/permissions";
+import { useSiteStore, type Site } from "@/stores/siteStore";
+import { unwrapArray } from "@/lib/api/unwrap";
+import { cn } from "@/lib/utils";
+import { CreateFacilityDialog } from "@/features/sites";
+import { ExportDialog } from "./ExportDialog";
+import { ExportJobHistoryTable } from "./ExportJobHistoryTable";
+import type { ExportDataset } from "../hooks/useDataExports";
 
 const generalSettingsSchema = z.object({
   name: z.string().min(1, "Organization name is required").max(255),
@@ -41,13 +48,41 @@ const generalSettingsSchema = z.object({
 
 type GeneralSettingsFormValues = z.infer<typeof generalSettingsSchema>;
 
-const EXPORT_DATASETS = [
-  { id: "work-orders", label: "Work Orders", count: "1,240 records" },
-  { id: "assets", label: "Assets & Equipment", count: "482 records" },
-  { id: "locations", label: "Locations", count: "34 sites" },
-  { id: "parts", label: "Parts & Inventory", count: "890 items" },
-  { id: "vendors", label: "Vendors & Suppliers", count: "42 contacts" },
-  { id: "meters", label: "Meters & Readings", count: "115 gauges" },
+const EXPORT_DATASETS: {
+  id: ExportDataset;
+  label: string;
+  description: string;
+}[] = [
+  {
+    id: "work-orders",
+    label: "Work Orders",
+    description: "Tasks, priorities, technicians, dates, and cost ledgers",
+  },
+  {
+    id: "assets",
+    label: "Assets & Equipment",
+    description: "Equipment tags, models, serial numbers, and hierarchy",
+  },
+  {
+    id: "locations",
+    label: "Locations & Buildings",
+    description: "Facility hierarchy, buildings, rooms, and addresses",
+  },
+  {
+    id: "parts",
+    label: "Parts & Inventory",
+    description: "SKUs, unit costs, stock on hand, and storage locations",
+  },
+  {
+    id: "vendors",
+    label: "Vendors & Suppliers",
+    description: "Contractors, suppliers, contact details, and emails",
+  },
+  {
+    id: "meters",
+    label: "Meters & Gauges",
+    description: "Meter units, frequencies, and latest sensor readings",
+  },
 ];
 
 const TIMEZONES = [
@@ -66,6 +101,9 @@ export function GeneralSettingsTab() {
   const { user } = useAuthStore();
   const canManage = canManageSettings({ role: user?.role ?? ("viewer" as never) });
   const { profile, isLoading, updateProfile, isUpdating } = useCompany();
+  const { sites, activeSiteId, setActiveSiteId } = useSiteStore();
+  const safeSites = unwrapArray<Site>(sites);
+  const [createFacilityOpen, setCreateFacilityOpen] = useState(false);
 
   const {
     register,
@@ -113,8 +151,12 @@ export function GeneralSettingsTab() {
     }
   }
 
-  function handleExport(dataset: string) {
-    toast.success(`Export started for ${dataset}. Download will begin shortly.`);
+  const [exportDialogOpen, setExportDialogOpen] = useState(false);
+  const [selectedDataset, setSelectedDataset] = useState<(typeof EXPORT_DATASETS)[0] | null>(null);
+
+  function handleOpenExport(item: (typeof EXPORT_DATASETS)[0]) {
+    setSelectedDataset(item);
+    setExportDialogOpen(true);
   }
 
   if (isLoading) {
@@ -283,13 +325,91 @@ export function GeneralSettingsTab() {
         </div>
       </div>
 
+      {/* Operating Facilities (Sites) */}
+      <div className="rounded-2xl border border-border bg-card p-6 shadow-xs space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2">
+              <Building2 className="w-4 h-4 text-primary" />
+              <h3 className="text-sm font-semibold text-foreground">Operating Facilities (Sites)</h3>
+            </div>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Physical operating sites where your assets, locations, and work orders reside.
+            </p>
+          </div>
+          {canManage && (
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => setCreateFacilityOpen(true)}
+              className="gap-1.5 text-xs shrink-0 cursor-pointer self-start sm:self-auto"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              Add Facility
+            </Button>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 pt-1">
+          {safeSites.length === 0 ? (
+            <div className="p-4 rounded-xl border border-border/60 bg-muted/20 text-xs text-muted-foreground col-span-full">
+              Main Facility (Default)
+            </div>
+          ) : (
+            safeSites.map((site) => (
+              <div
+                key={site.id}
+                className={cn(
+                  "p-3.5 rounded-xl border transition-all flex flex-col justify-between gap-2",
+                  site.id === activeSiteId
+                    ? "bg-primary/5 border-primary/40 ring-1 ring-primary/20 shadow-xs"
+                    : "bg-muted/20 border-border/70 hover:bg-muted/40"
+                )}
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center justify-between gap-1.5 mb-1">
+                    <span className="text-xs font-semibold text-foreground truncate block">
+                      {site.name}
+                    </span>
+                    {site.id === activeSiteId && (
+                      <Badge variant="outline" className="text-[10px] bg-primary/10 text-primary border-primary/30 shrink-0">
+                        Active
+                      </Badge>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                    <Globe className="w-3 h-3 shrink-0" />
+                    <span className="truncate">{site.timezone || "America/Detroit"}</span>
+                  </div>
+                </div>
+
+                {site.id !== activeSiteId && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveSiteId(site.id)}
+                    className="text-[11px] text-primary hover:underline text-left cursor-pointer font-medium"
+                  >
+                    Switch to this facility &rarr;
+                  </button>
+                )}
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+
+      <CreateFacilityDialog
+        open={createFacilityOpen}
+        onOpenChange={setCreateFacilityOpen}
+      />
+
       {/* Quick Data Export Center */}
       <div className="rounded-2xl border border-border bg-card p-6 shadow-xs space-y-4">
         <div className="flex items-center justify-between">
           <div>
             <h3 className="text-sm font-semibold text-foreground">Data Export Center</h3>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Download complete CSV dumps of your maintenance records for audits and backups.
+              Download complete CSV dumps of your maintenance records for audits, compliance, and backups.
             </p>
           </div>
         </div>
@@ -300,15 +420,15 @@ export function GeneralSettingsTab() {
               key={item.id}
               className="flex items-center justify-between p-3.5 rounded-xl border border-border/70 bg-muted/20 hover:bg-muted/40 transition-colors"
             >
-              <div className="min-w-0">
+              <div className="min-w-0 pr-2">
                 <span className="text-xs font-semibold text-foreground block truncate">{item.label}</span>
-                <span className="text-[11px] text-muted-foreground">{item.count}</span>
+                <span className="text-[11px] text-muted-foreground block truncate">{item.description}</span>
               </div>
               <Button
                 variant="outline"
                 size="sm"
                 className="h-8 gap-1.5 text-xs shrink-0 cursor-pointer"
-                onClick={() => handleExport(item.label)}
+                onClick={() => handleOpenExport(item)}
               >
                 <Download className="w-3.5 h-3.5" />
                 Export
@@ -316,7 +436,16 @@ export function GeneralSettingsTab() {
             </div>
           ))}
         </div>
+
+        {/* Background Export Job History */}
+        <ExportJobHistoryTable />
       </div>
+
+      <ExportDialog
+        open={exportDialogOpen}
+        onOpenChange={setExportDialogOpen}
+        dataset={selectedDataset}
+      />
     </div>
   );
 }

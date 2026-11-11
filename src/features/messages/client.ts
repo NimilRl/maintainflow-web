@@ -53,7 +53,10 @@ export function getMessagesWsUrl(): string {
   if (process.env.NODE_ENV === "production" && !process.env.NEXT_PUBLIC_API_URL) {
     throw new Error("NEXT_PUBLIC_API_URL is required in production builds");
   }
-  const apiBase = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000";
+  const apiBase =
+    process.env.NEXT_PUBLIC_API_URL ||
+    process.env.NEXT_PUBLIC_API_BASE_URL ||
+    "https://eliteserver.tail46b86c.ts.net:8443";
   const cleanBase = apiBase.replace(/\/api\/v1\/?$/, "");
   return `${cleanBase}/messages`;
 }
@@ -89,7 +92,7 @@ export async function refreshAccessToken(): Promise<string | null> {
     const refreshUrl =
       typeof window !== "undefined"
         ? "/api/backend/v1/auth/refresh"
-        : `${(process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000/api/v1").replace(/\/api\/v1\/?$/, "")}/api/v1/auth/refresh`;
+        : `${(process.env.NEXT_PUBLIC_API_URL || process.env.NEXT_PUBLIC_API_BASE_URL || "https://eliteserver.tail46b86c.ts.net:8443/api/v1").replace(/\/api\/v1\/?$/, "")}/api/v1/auth/refresh`;
 
     const response = await fetch(refreshUrl, {
       method: "POST",
@@ -148,7 +151,13 @@ async function request<T>(
   if (process.env.NODE_ENV === "production" && !process.env.NEXT_PUBLIC_API_URL) {
     throw new Error("NEXT_PUBLIC_API_URL is required in production builds");
   }
-  const baseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000/api/v1";
+  const baseUrl =
+    typeof window !== "undefined"
+      ? "/api/backend/v1"
+      : process.env.NEXT_PUBLIC_API_URL ||
+        (process.env.NEXT_PUBLIC_API_BASE_URL
+          ? `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/v1`
+          : "https://eliteserver.tail46b86c.ts.net:8443/api/v1");
   const url = `${baseUrl.replace(/\/$/, "")}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`;
 
   const headers: Record<string, string> = {
@@ -291,6 +300,7 @@ interface RawMessage {
   type?: MessageType;
   body?: string;
   attachments?: MessageAttachment[];
+  attachmentKeys?: string[];
   mentions?: MessageMention[];
   reactions?: MessageReaction[];
   isEdited?: boolean;
@@ -348,7 +358,22 @@ function normalizeMessage(raw: RawMessage): Message {
     parentMessage: raw.parentMessage || null,
     type: raw.type || "text",
     body: raw.body || "",
-    attachments: Array.isArray(raw.attachments) ? raw.attachments : [],
+    attachments: Array.isArray(raw.attachments)
+      ? raw.attachments.map((att: Partial<MessageAttachment>) => ({
+          id: (typeof att.id === "string" ? att.id : null) || (typeof att.fileUrl === "string" ? att.fileUrl : null) || crypto.randomUUID(),
+          fileName: (typeof att.fileName === "string" ? att.fileName : null) || "attachment",
+          fileUrl: (typeof att.fileUrl === "string" ? att.fileUrl : null) || (typeof att.downloadUrl === "string" ? att.downloadUrl : null) || "",
+          downloadUrl: (typeof att.downloadUrl === "string" ? att.downloadUrl : null) || (typeof att.fileUrl === "string" ? att.fileUrl : null) || "",
+          thumbnailUrl:
+            (typeof att.thumbnailUrl === "string" ? att.thumbnailUrl : null) ||
+            (typeof att.fileType === "string" && att.fileType.startsWith("image/") && typeof att.downloadUrl === "string"
+              ? att.downloadUrl
+              : null),
+          fileType: (typeof att.fileType === "string" ? att.fileType : null) || "application/octet-stream",
+          fileSizeBytes: typeof att.fileSizeBytes === "number" ? att.fileSizeBytes : 0,
+        }))
+      : [],
+    attachmentKeys: raw.attachmentKeys,
     mentions: Array.isArray(raw.mentions) ? raw.mentions : [],
     reactions: Array.isArray(raw.reactions) ? raw.reactions : [],
     isEdited: Boolean(raw.isEdited || raw.editedAt),
@@ -363,20 +388,10 @@ function normalizeMessage(raw: RawMessage): Message {
 }
 
 function normalizeConversationSummary(raw: RawConversationSummary): ConversationSummary {
-  let title = raw.title;
-  if (!title && raw.type === "direct" && Array.isArray(raw.participants)) {
-    const other = raw.participants.find((p) => p.user?.firstName || p.firstName);
-    if (other) {
-      title = `${other.firstName || other.user?.firstName} ${other.lastName || other.user?.lastName || ""}`.trim();
-    } else {
-      title = "Direct Message";
-    }
-  }
-
   return {
     id: raw.id,
     type: raw.type,
-    title: title || "Conversation",
+    title: raw.title || "",
     siteId: raw.siteId || null,
     siteName: raw.siteName || null,
     entityType: raw.entityType || null,
@@ -399,6 +414,16 @@ function normalizeConversationSummary(raw: RawConversationSummary): Conversation
     isStarred: Boolean(raw.isStarred),
     isMuted: Boolean(raw.isMuted),
     participantsCount: raw.participantsCount ?? (Array.isArray(raw.participants) ? raw.participants.length : 0),
+    participants: Array.isArray(raw.participants)
+      ? raw.participants.map((p) => ({
+          userId: p.userId || p.user?.id || p.id,
+          role: p.role || "member",
+          firstName: p.firstName || p.user?.firstName || "",
+          lastName: p.lastName || p.user?.lastName || "",
+          avatarUrl: p.avatarUrl !== undefined ? p.avatarUrl : p.user?.avatarUrl,
+          user: p.user,
+        }))
+      : undefined,
     createdAt: raw.createdAt,
     updatedAt: raw.updatedAt,
   };
@@ -423,7 +448,7 @@ function normalizeConversationDetail(raw: RawConversationDetail): ConversationDe
   return {
     id: raw.id,
     type: raw.type,
-    title: raw.title || (raw.type === "direct" ? "Direct Message" : "Conversation"),
+    title: raw.title || "",
     siteId: raw.siteId || null,
     siteName: raw.siteName || null,
     entityType: raw.entityType || null,
@@ -562,18 +587,29 @@ export const messagesClient = {
 
   /**
    * Send message with idempotency key against real API.
+   * Transmits attachmentKeys (up to 10) and mentionedUserIds when present.
    */
   async sendMessage(
     conversationId: string,
     payload: SendMessagePayload
   ): Promise<ApiResponseEnvelope<Message>> {
+    const requestBody: Record<string, unknown> = {
+      clientMessageId: payload.clientMessageId,
+      body: payload.body ?? "",
+      parentMessageId: payload.parentMessageId || null,
+    };
+
+    if (payload.attachmentKeys && payload.attachmentKeys.length > 0) {
+      requestBody.attachmentKeys = payload.attachmentKeys.slice(0, 10);
+    }
+
+    if (payload.mentionedUserIds && payload.mentionedUserIds.length > 0) {
+      requestBody.mentionedUserIds = payload.mentionedUserIds;
+    }
+
     const res = await request<ApiResponseEnvelope<RawMessage>>(`/conversations/${conversationId}/messages`, {
       method: "POST",
-      body: JSON.stringify({
-        clientMessageId: payload.clientMessageId,
-        body: payload.body,
-        parentMessageId: payload.parentMessageId || null,
-      }),
+      body: JSON.stringify(requestBody),
     });
     return {
       data: normalizeMessage(res.data),

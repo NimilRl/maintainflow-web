@@ -162,6 +162,12 @@ export function NavItemRow({
           />
         </div>
         {item.id === "messages" && <MessagesNavBadge collapsed />}
+        {item.id === "work-orders-preview" && (
+          <span
+            data-slot="demo-nav-dot"
+            className="absolute top-1 right-1 w-2 h-2 rounded-full bg-amber-500 ring-2 ring-sidebar"
+          />
+        )}
       </Link>
     );
   }
@@ -210,6 +216,14 @@ export function NavItemRow({
       </div>
       <span className="truncate">{item.label}</span>
       {item.id === "messages" && <MessagesNavBadge />}
+      {item.id === "work-orders-preview" && (
+        <span
+          data-slot="demo-nav-badge"
+          className="ml-auto text-[10px] font-bold px-1.5 py-0.5 rounded leading-none select-none bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 shrink-0"
+        >
+          DEMO
+        </span>
+      )}
     </Link>
   );
 }

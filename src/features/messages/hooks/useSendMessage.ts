@@ -19,7 +19,7 @@ import {
   removePersistedFailedMessage,
 } from "../keys";
 import { messagesClient } from "../client";
-import { Message, SendMessagePayload, ApiPaginatedEnvelope, ConversationSummary } from "../types";
+import { Message, MessageAttachment, SendMessagePayload, ApiPaginatedEnvelope, ConversationSummary } from "../types";
 import { useAuthStore } from "@/stores/authStore";
 
 export interface SendMessageOptions {
@@ -32,6 +32,8 @@ export interface SendMessageOptions {
     body: string;
     sender?: { id: string; firstName: string; lastName: string } | null;
   } | null;
+  attachmentKeys?: string[];
+  attachments?: MessageAttachment[];
 }
 
 export function useSendMessage(conversationId: string) {
@@ -77,6 +79,7 @@ export function useSendMessage(conversationId: string) {
         clientMessageId: vars.clientMessageId || crypto.randomUUID(),
         body: vars.body,
         parentMessageId: vars.parentMessageId || null,
+        attachmentKeys: vars.attachmentKeys,
       };
 
       const res = await messagesClient.sendMessage(vars.conversationId, payload);
@@ -109,7 +112,8 @@ export function useSendMessage(conversationId: string) {
         type: "text",
         body: vars.body,
         sender: currentUserSender,
-        attachments: [],
+        attachments: vars.attachments || [],
+        attachmentKeys: vars.attachmentKeys,
         mentions: [],
         reactions: [],
         isEdited: false,
@@ -266,7 +270,8 @@ export function useSendMessage(conversationId: string) {
                 avatarUrl: user.avatarUrl || null,
               }
             : { id: "me", firstName: "You", lastName: "", avatarUrl: null },
-          attachments: [],
+          attachments: vars.attachments || [],
+          attachmentKeys: vars.attachmentKeys,
           mentions: [],
           reactions: [],
           isEdited: false,
@@ -291,12 +296,18 @@ export function useSendMessage(conversationId: string) {
   };
 
   const retry = (failedMessage: Message) => {
+    const attachmentKeys =
+      failedMessage.attachmentKeys ||
+      failedMessage.attachments?.map((a) => a.fileUrl || a.id).filter(Boolean);
+
     return mutation.mutateAsync({
       conversationId: failedMessage.conversationId,
       body: failedMessage.body,
       clientMessageId: failedMessage.clientMessageId || failedMessage.id,
       parentMessageId: failedMessage.parentMessageId,
       parentMessage: failedMessage.parentMessage,
+      attachmentKeys: attachmentKeys && attachmentKeys.length > 0 ? attachmentKeys : undefined,
+      attachments: failedMessage.attachments,
     });
   };
 

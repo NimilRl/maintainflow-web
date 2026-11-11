@@ -3256,3 +3256,96 @@ Company Settings page is fully upgraded to an industrial-grade enterprise experi
 
 ### ▶ RESUME HERE
 Security & Active Sessions page is fully functional, displaying real sessions from PostgreSQL with human-readable device parsing and revocation modals.
+
+
+---
+
+## [2026-11-06] Session — Fix Next.js Build Error in Dashboard Views
+
+### CONTEXT & REPORTED ERROR
+- User reported Next.js build failure:
+  `Expected '</', got 'jsx text' in src/features/dashboard/components/AdminDashboardView.tsx:182:29`
+- Root cause: Unclosed `<div>` wrappers around metric cards and chart containers inside `<WidgetErrorBoundary>` blocks, plus duplicate closing syntax `);` in `AdminDashboardView.tsx` and matching unclosed `<div>` wrappers in `ManagerDashboardView.tsx`.
+- Additionally, minor TypeScript type mismatches on `PageHeader` (`description` vs `subtitle`) and `ErrorState` (`description` vs `message`) in `src/app/(app)/dashboard/page.tsx`, `AdminDashboardView.tsx`, `ManagerDashboardView.tsx`, and `TechnicianDashboardView.tsx`.
+
+### ✅ DONE & RESOLVED
+1. **[AdminDashboardView.tsx](file:///e:/antigravity%20demo/frontend/maintainflow-web/src/features/dashboard/components/AdminDashboardView.tsx)**:
+   - Added missing closing `</div>` for KPI grid wrapper before `</WidgetErrorBoundary>`.
+   - Removed duplicated `);` at line 462.
+   - Updated `ErrorState` prop from `description` to `message`.
+2. **[ManagerDashboardView.tsx](file:///e:/antigravity%20demo/frontend/maintainflow-web/src/features/dashboard/components/ManagerDashboardView.tsx)**:
+   - Balanced all 6 unclosed `<div>` container tags inside `<WidgetErrorBoundary>` components across Performance KPIs, Reliability Trendlines, Technician Workload Balance, Top Assets by Downtime, Top Assets by Spend, and Incident Pattern Heatmap.
+   - Updated `ErrorState` prop from `description` to `message`.
+3. **[TechnicianDashboardView.tsx](file:///e:/antigravity%20demo/frontend/maintainflow-web/src/features/dashboard/components/TechnicianDashboardView.tsx)**:
+   - Updated `ErrorState` prop from `description` to `message`.
+4. **[page.tsx](file:///e:/antigravity%20demo/frontend/maintainflow-web/src/app/(app)/dashboard/page.tsx)**:
+   - Corrected `PageHeader` prop from `description` to `subtitle`.
+
+### 🧪 VERIFICATION & EVIDENCE
+- **TypeScript**: `tsc --noEmit` exited code 0 with 0 errors across the entire codebase.
+- **Unit Tests**: `npm test -- --run src/features/dashboard` ran 6 tests with 100% passing.
+- **Git Commit**: `fix(dashboard): resolve unclosed div tags, duplicate syntax, and ErrorState/PageHeader prop types` (`06fe20b`).
+
+### ▶ RESUME HERE
+Dashboard Next.js build error completely resolved and verified. Ready for next prompt or instructions.
+
+
+---
+
+## [2026-11-06] Session — Migrate Admin User ID from Seed String to RFC 4122 v4 UUID
+
+### CONTEXT & USER REQUEST
+- User requested changing the admin user `admin@demo.com` ID from the fixed seed string `demo-admin-001` to a real generated RFC 4122 v4 UUID.
+- Constraint: 100% data preservation with zero data loss or broken relationships.
+
+### ✅ EXECUTION & AUDIT
+1. **Full Database Audit**:
+   - Scanned all 388 text columns and 8 JSON columns across PostgreSQL.
+   - Identified 26 foreign key tables (assets, work orders, preventive maintenances, parts, comments, messages, audit logs, sessions) and non-FK columns (`conversations.direct_user_pair`, `wo_templates.created_by`, `work_order_assignees.assigned_by`).
+2. **Standard RFC 4122 v4 UUID Generated**:
+   - `cdfcae5b-51c6-48f5-b1ed-87a431a8cba1`
+3. **Atomic Migration Executed** ([`backend/scripts/db/migrate-admin-uuid.js`](file:///E:/antigravity%20demo/backend/scripts/db/migrate-admin-uuid.js)):
+   - Altered `sessions_user_id_fkey` constraint to `ON UPDATE CASCADE`.
+   - Updated `users.id` to `cdfcae5b-51c6-48f5-b1ed-87a431a8cba1` inside a single atomic transaction.
+   - Cascaded cleanly to all 26 foreign key tables.
+   - Recalculated 3 `conversations.direct_user_pair` values in alphabetical sorted order (`cdfcae5b-...:demo-tech-001`).
+   - Updated `wo_templates.created_by`, `work_order_assignees.assigned_by`, and JSON logs in `audit_logs`, `notifications`, and `message_outbox`.
+4. **Backend Seed Updated** ([`backend/prisma/seed.ts`](file:///E:/antigravity%20demo/backend/prisma/seed.ts#L225)):
+   - Updated admin user lookup to match by `where: { tenantId_email: { tenantId, email: 'admin@demo.com' } }` instead of hardcoding `demo-admin-001`.
+5. **Verification**:
+   - 0 occurrences of `demo-admin-001` remain anywhere across all 388 columns and 8 JSON columns in PostgreSQL.
+   - 100% of counts verified 1:1 before and after migration: 20 Assets, 146 Work Orders created, 140 Work Orders updated, 41 PMs, 29 Parts, 30 Inventory Txns, 48 Messages sent, 5 Conversations, 1,497 Audit logs, 444 Sessions.
+   - Tested live login via `POST /api/v1/auth/login`: returned 200 with new UUID `cdfcae5b-51c6-48f5-b1ed-87a431a8cba1` and valid JWT token.
+6. **Backend Commit**:
+   - `feat(auth): migrate admin user ID from fixed demo-admin-001 to standard RFC 4122 v4 UUID and update seed` (`1bf428a`).
+
+### ▶ RESUME HERE
+Admin user ID successfully migrated to RFC 4122 v4 UUID with 100% data integrity verified.
+
+
+---
+
+## [2026-11-06] Session — Fix Dashboard 400 Bad Request on ?siteId=demo-site-001
+
+### ROOT CAUSE IDENTIFIED
+- The user reported `GET /api/v1/dashboard/admin?siteId=demo-site-001 400 (Bad Request)` and `GET /api/v1/dashboard/manager?siteId=demo-site-001 400 (Bad Request)`.
+- Investigation revealed that [`backend/src/modules/dashboard/dto/dashboard-query.dto.ts`](file:///E:/antigravity%20demo/backend/src/modules/dashboard/dto/dashboard-query.dto.ts) had rigid `@IsUUID()` decorators on `siteId` and `technicianId`.
+- Because the active site is `demo-site-001` (a slug identifier from seed data), NestJS's `ValidationPipe` rejected the query parameter with:
+  `{"error":{"code":"VALIDATION_ERROR","message":"Validation failed","details":["siteId must be a UUID"]}}`
+
+### ✅ RESOLUTION
+1. **[dashboard-query.dto.ts](file:///E:/antigravity%20demo/backend/src/modules/dashboard/dto/dashboard-query.dto.ts)**:
+   - Replaced `@IsUUID()` with `@IsEntityId()` from `src/shared/validation` for `siteId` and `technicianId`.
+   - `@IsEntityId()` accepts any standard RFC UUID or entity ID matching `^[A-Za-z0-9_-]{1,64}$`, matching the existing convention across all other analytics and CMMS DTOs.
+2. **Backend Rebuild & Deployment**:
+   - Recompiled backend with `nest build`.
+   - Restarted the backend server.
+3. **Verification**:
+   - Ran backend Jest test suite: **3/3 test suites (25/25 tests) passed**.
+   - Tested live `GET /api/v1/dashboard/admin?siteId=demo-site-001` locally and via `https://eliteserver.tail46b86c.ts.net`: **200 OK** returning full KPI dataset (20 total assets, 97 open work orders, etc.).
+   - Tested live `GET /api/v1/dashboard/manager?siteId=demo-site-001`: **200 OK**.
+4. **Backend Commit**:
+   - `fix(dashboard): use IsEntityId for siteId and technicianId query filters to support slug IDs` (`aee7f9c`).
+
+### ▶ RESUME HERE
+Dashboard endpoints now fully accept both UUID and slug entity IDs like `demo-site-001`. Dashboard renders 200 OK.

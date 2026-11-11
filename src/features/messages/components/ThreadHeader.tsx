@@ -27,18 +27,41 @@ export function ThreadHeader({
 }: ThreadHeaderProps) {
   const isDirect = conversation?.type === "direct";
   const otherParticipant = isDirect
-    ? conversation?.participants.find((p) => p.userId !== currentUserId) || conversation?.participants[0]
+    ? conversation?.participants.find((p) => (p.userId || p.user?.id) !== currentUserId)
     : null;
-  const isOnline = otherParticipant
-    ? presenceMap?.[otherParticipant.userId]?.status === "online"
+  const otherId = otherParticipant?.userId || otherParticipant?.user?.id;
+  const isOnline = otherId
+    ? presenceMap?.[otherId]?.status === "online"
     : false;
+
+  const directTitle = otherParticipant
+    ? `${otherParticipant.firstName || otherParticipant.user?.firstName || ""} ${otherParticipant.lastName || otherParticipant.user?.lastName || ""}`.trim() ||
+      otherParticipant.user?.email ||
+      "Direct Message"
+    : conversation?.title || "Direct Message";
+
+  const groupParticipantNames =
+    conversation?.type === "group" && Array.isArray(conversation.participants)
+      ? conversation.participants
+          .filter((p) => (p.userId || p.user?.id) !== currentUserId)
+          .map((p) => (p.firstName || p.user?.firstName || "").trim())
+          .filter(Boolean)
+          .join(", ")
+      : "";
+
+  const displayTitle = isDirect
+    ? directTitle
+    : conversation?.type === "group"
+    ? conversation.title || groupParticipantNames || "Group Conversation"
+    : conversation?.title || "Conversation";
 
   const onlineMembersCount = React.useMemo(() => {
     if (!conversation) return 0;
     if (isDirect) return isOnline ? 1 : 0;
-    return conversation.participants.filter(
-      (p) => presenceMap?.[p.userId]?.status === "online"
-    ).length;
+    return conversation.participants.filter((p) => {
+      const uid = p.userId || p.user?.id;
+      return uid ? presenceMap?.[uid]?.status === "online" : false;
+    }).length;
   }, [conversation, isDirect, isOnline, presenceMap]);
 
   if (!conversation) {
@@ -121,7 +144,7 @@ export function ThreadHeader({
               data-slot="thread-header-title"
               className="font-semibold text-xs sm:text-sm truncate text-foreground"
             >
-              {conversation.title || (isDirect ? "Direct Message" : "Conversation")}
+              {displayTitle}
             </h2>
             {getTypeChip()}
           </div>

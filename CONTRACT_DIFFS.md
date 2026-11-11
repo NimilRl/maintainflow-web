@@ -49,3 +49,13 @@ Differences that were resolved in prior updates (such as `subscribe_error` event
 | :--- | :--- | :--- |
 | **Short-TTL Test Mode** | For automated Playwright end-to-end testing of the `auth.expiring` warning (60s prior to expiry) and subsequent `reauth` renewal, an automated test needs a token with short TTL (e.g., 2s-30s). | **Pending Backend Request.** Requesting a test-only header (e.g. `X-Test-Token-TTL: 30s`) or query param on `POST /api/v1/auth/login` to facilitate automated reauth tests without hardcoded token minting in frontend. |
 
+---
+
+## 6. Message Reactions API (`PUT/DELETE reactions`) — Missing Backend Controller Routes
+
+| Dimension | Documented Specification (`MESSAGES_API.md` §2.10) & DB Schema | Live NestJS Backend (`messages.controller.ts`) | Frontend Implementation (`src/features/messages`) | Status / Action |
+| :--- | :--- | :--- | :--- | :--- |
+| **Add / Toggle Reaction** | `PUT /conversations/:id/messages/:messageId/reactions`<br>Body: `{ "reaction": "👍" }`<br>Emits: `message.reaction` socket event | Missing `@Put(':messageId/reactions')` route in `MessagesController`. Express router returns HTTP 404 (`Cannot PUT ...`). | `messagesClient.addReaction(conversationId, messageId, reaction)` sends exact contract body to documented route. | **Pending Backend Implementation.** The database table `message_reactions` exists in `schema.prisma`, but NestJS routes in `messages.controller.ts` and service methods in `messages.service.ts` are not yet written. |
+| **Remove Reaction** | `DELETE /conversations/:id/messages/:messageId/reactions/:reaction`<br>Emits: `message.reaction` socket event | Missing `@Delete(':messageId/reactions/:reaction')` route in `MessagesController`. | `messagesClient.removeReaction(conversationId, messageId, reaction)` sends DELETE to documented route. | **Pending Backend Implementation.** Backend engineer must add controller handlers and broadcast `message.reaction`. |
+
+

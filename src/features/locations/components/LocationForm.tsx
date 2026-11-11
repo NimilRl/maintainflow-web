@@ -12,7 +12,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { EntityCombobox } from "@/components/shared";
+import { EntityCombobox, FormErrorSummary } from "@/components/shared";
 import { unwrapArray } from "@/lib/api/unwrap";
 import { locationSchema, LocationFormValues, Location } from "../types";
 
@@ -61,6 +61,7 @@ export function LocationForm({
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+      <FormErrorSummary errors={errors} />
       {/* Name Field */}
       <div className="space-y-1.5 text-left">
         <label

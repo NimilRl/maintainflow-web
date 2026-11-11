@@ -517,3 +517,4 @@ export function RestockDialog({
 }
 
 export default RestockDialog;
+

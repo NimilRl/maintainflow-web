@@ -15,12 +15,15 @@ import { useEffect, useState, useCallback, useMemo } from "react";
 import { useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { messagesRealtime } from "../realtime";
 import { messagesKeys } from "../keys";
+import { messagesClient } from "../client";
 import { subscribeMessagesBroadcast } from "../broadcast";
+import { useAuthStore } from "@/stores/authStore";
 import {
   RealtimeConnectionStatus,
   Message,
   MessageUpdatedEventPayload,
   MessageDeletedEventPayload,
+  MessageReactionEventPayload,
   ReadUpdatedEventPayload,
   ConversationUpdatedEventPayload,
   UnreadUpdatedEventPayload,
@@ -204,6 +207,77 @@ export function applyMessageDeletedToCache(
   });
 
   return wasDeleted;
+}
+
+/**
+ * Applies message.reaction event to TanStack Query messages cache.
+ * Updates target message's reactions array idempotently.
+ */
+export function applyMessageReactionToCache(
+  queryClient: {
+    setQueryData: <T>(key: readonly unknown[], updater: (old: T | undefined) => T | undefined) => unknown;
+  },
+  event: MessageReactionEventPayload,
+  currentUserId?: string | null
+): boolean {
+  const queryKey = messagesKeys.messages(event.conversationId);
+  let changed = false;
+
+  queryClient.setQueryData<InfiniteData<ApiPaginatedEnvelope<Message>>>(queryKey, (old) => {
+    if (!old?.pages) return old;
+
+    const newPages = old.pages.map((page) => {
+      const msgIndex = page.data.findIndex((m) => m.id === event.messageId);
+      if (msgIndex < 0) return page;
+
+      changed = true;
+      const targetMsg = page.data[msgIndex];
+      const existingReactions = Array.isArray(targetMsg.reactions) ? [...targetMsg.reactions] : [];
+      const reactionIndex = existingReactions.findIndex((r) => r.reaction === event.reaction);
+
+      if (event.action === "add") {
+        if (reactionIndex >= 0) {
+          const r = existingReactions[reactionIndex];
+          const hasUser = r.users.includes(event.userId);
+          const users = hasUser ? r.users : [...r.users, event.userId];
+          const count = typeof event.totalForReaction === "number" ? event.totalForReaction : r.count + (hasUser ? 0 : 1);
+          const hasReacted = r.hasReacted || event.userId === currentUserId;
+          existingReactions[reactionIndex] = { ...r, count, users, hasReacted };
+        } else {
+          existingReactions.push({
+            reaction: event.reaction,
+            count: typeof event.totalForReaction === "number" ? event.totalForReaction : 1,
+            users: [event.userId],
+            hasReacted: event.userId === currentUserId,
+          });
+        }
+      } else if (event.action === "remove") {
+        if (reactionIndex >= 0) {
+          const r = existingReactions[reactionIndex];
+          const users = r.users.filter((uid) => uid !== event.userId);
+          const count = typeof event.totalForReaction === "number" ? event.totalForReaction : Math.max(0, r.count - 1);
+          const hasReacted = event.userId === currentUserId ? false : r.hasReacted;
+          if (count <= 0) {
+            existingReactions.splice(reactionIndex, 1);
+          } else {
+            existingReactions[reactionIndex] = { ...r, count, users, hasReacted };
+          }
+        }
+      }
+
+      const nextData = [...page.data];
+      nextData[msgIndex] = {
+        ...targetMsg,
+        reactions: existingReactions,
+      };
+
+      return { ...page, data: nextData };
+    });
+
+    return changed ? { ...old, pages: newPages } : old;
+  });
+
+  return changed;
 }
 
 /**
@@ -399,6 +473,36 @@ export function useMessagesRealtime(options: UseMessagesRealtimeOptions = {}) {
     };
   }, [activeConversationId]);
 
+  // Proactively fetch directory presence to seed Redis presence state
+  useEffect(() => {
+    let cancelled = false;
+
+    const syncDirectoryPresence = async () => {
+      try {
+        const { isAuthenticated, accessToken } = useAuthStore.getState();
+        if (!isAuthenticated || !accessToken) return;
+        const res = await messagesClient.getDirectory({ limit: 50 });
+        if (!cancelled && res?.data) {
+          messagesRealtime.seedPresenceFromDirectory(res.data);
+        }
+      } catch {
+        // Silently ignore if lacking directory read permission or offline
+      }
+    };
+
+    syncDirectoryPresence();
+    const interval = setInterval(() => {
+      if (typeof document !== "undefined" && document.visibilityState === "visible") {
+        syncDirectoryPresence();
+      }
+    }, 30_000);
+
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
+  }, []);
+
   // Wire cache updates
   useEffect(() => {
     // 1. message.created
@@ -454,6 +558,12 @@ export function useMessagesRealtime(options: UseMessagesRealtimeOptions = {}) {
       applyReadUpdatedToCache(queryClient, payload);
     });
 
+    // 4b. message.reaction
+    const unsubReaction = messagesRealtime.onMessageReaction((payload) => {
+      const currentUserId = useAuthStore.getState().userId || useAuthStore.getState().user?.id;
+      applyMessageReactionToCache(queryClient, payload, currentUserId);
+    });
+
     // 5. conversation.updated
     const unsubConvUpdated = messagesRealtime.onConversationUpdated((payload) => {
       applyConversationUpdatedToCache(queryClient, payload);
@@ -503,6 +613,7 @@ export function useMessagesRealtime(options: UseMessagesRealtimeOptions = {}) {
       unsubUpdated();
       unsubDeleted();
       unsubRead();
+      unsubReaction();
       unsubConvUpdated();
       unsubUnread();
       unsubReconnect();

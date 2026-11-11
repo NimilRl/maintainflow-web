@@ -20,6 +20,7 @@ export interface SiteState {
   sites: Site[];
   setActiveSiteId: (siteId: string) => void;
   setSites: (sites: Site[]) => void;
+  addSite: (site: Site) => void;
   clearSites: () => void;
   getActiveSiteTimezone: () => string;
 }
@@ -45,6 +46,19 @@ export const useSiteStore = create<SiteState>()(
               : null,
         });
       },
+
+      addSite: (site: Site) =>
+        set((state) => {
+          const safeSites = unwrapArray<Site>(state.sites);
+          const exists = safeSites.some((s) => s.id === site.id);
+          const updated = exists
+            ? safeSites.map((s) => (s.id === site.id ? site : s))
+            : [...safeSites, site];
+          return {
+            sites: updated,
+            activeSiteId: site.id,
+          };
+        }),
 
       clearSites: () =>
         set({
