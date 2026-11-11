@@ -28,7 +28,13 @@ export interface FounderAuthState {
   cancelMfa: () => void;
   logout: () => Promise<void>;
   initAuth: () => Promise<void>;
-  setupMfa: () => Promise<{ secret: string; otpauthUrl: string; recoveryCodes: string[] }>;
+  setupMfa: () => Promise<{
+    secret: string;
+    qrCodeDataUrl?: string;
+    otpAuthUrl?: string;
+    otpauthUrl: string;
+    recoveryCodes: string[];
+  }>;
   confirmMfa: (token: string, secret: string, recoveryCodes: string[]) => Promise<void>;
 }
 
@@ -234,7 +240,14 @@ export const useFounderAuthStore = create<FounderAuthState>((set, get) => ({
   setupMfa: async () => {
     const raw = await founderFetch<any>('/founder/auth/mfa/setup', { method: 'POST' });
     const data = raw && raw.data !== undefined && raw.secret === undefined ? raw.data : raw;
-    return data as { secret: string; otpauthUrl: string; recoveryCodes: string[] };
+    const otpUrl = data?.otpAuthUrl || data?.otpauthUrl || '';
+    return {
+      secret: data?.secret || '',
+      qrCodeDataUrl: data?.qrCodeDataUrl || '',
+      otpAuthUrl: otpUrl,
+      otpauthUrl: otpUrl,
+      recoveryCodes: Array.isArray(data?.recoveryCodes) ? data.recoveryCodes : [],
+    };
   },
 
   confirmMfa: async (token: string, secret: string, recoveryCodes: string[]) => {

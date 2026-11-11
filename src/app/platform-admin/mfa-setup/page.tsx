@@ -31,6 +31,7 @@ export default function PlatformAdminMfaSetupPage() {
   const [submitting, setSubmitting] = useState(false);
   const [secret, setSecret] = useState('');
   const [otpauthUrl, setOtpauthUrl] = useState('');
+  const [qrCodeDataUrl, setQrCodeDataUrl] = useState('');
   const [recoveryCodes, setRecoveryCodes] = useState<string[]>([]);
   const [verificationCode, setVerificationCode] = useState('');
   const [copiedSecret, setCopiedSecret] = useState(false);
@@ -42,9 +43,10 @@ export default function PlatformAdminMfaSetupPage() {
     setError(null);
     try {
       const data = await setupMfa();
-      setSecret(data.secret);
-      setOtpauthUrl(data.otpauthUrl);
-      setRecoveryCodes(data.recoveryCodes);
+      setSecret(data.secret || '');
+      setOtpauthUrl(data.otpAuthUrl || data.otpauthUrl || '');
+      setQrCodeDataUrl(data.qrCodeDataUrl || '');
+      setRecoveryCodes(data.recoveryCodes || []);
     } catch (err: any) {
       setError(err?.message || 'Failed to initiate MFA setup. Please ensure you are logged in.');
     } finally {
@@ -119,6 +121,35 @@ export default function PlatformAdminMfaSetupPage() {
     );
   }
 
+  if (error && !secret) {
+    return (
+      <div className="min-h-screen bg-[#070b14] flex flex-col items-center justify-center p-4 text-slate-300">
+        <div className="max-w-md w-full bg-[#0c1222] border border-red-800/80 rounded-2xl p-6 text-center shadow-xl">
+          <div className="w-12 h-12 rounded-xl bg-red-950/80 border border-red-700/50 flex items-center justify-center mx-auto mb-4 text-red-400">
+            <AlertTriangle className="w-6 h-6" />
+          </div>
+          <h2 className="text-lg font-bold text-white mb-2">MFA Setup Failed</h2>
+          <p className="text-xs text-red-300 mb-6">{error}</p>
+          <div className="flex gap-3 justify-center">
+            <Button
+              onClick={fetchSetup}
+              className="bg-indigo-600 hover:bg-indigo-500 text-white text-xs"
+            >
+              <RefreshCw className="w-3.5 h-3.5 mr-1.5" /> Try Again
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => router.push('/platform-admin/login')}
+              className="border-slate-700 bg-slate-800/50 hover:bg-slate-700 text-slate-200 text-xs"
+            >
+              Return to Login
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[#070b14] py-12 px-4 selection:bg-indigo-500 selection:text-white">
       <div className="max-w-2xl mx-auto">
@@ -159,8 +190,19 @@ export default function PlatformAdminMfaSetupPage() {
             </p>
 
             <div className="flex flex-col sm:flex-row items-center gap-6 justify-center bg-[#080d1a] p-6 rounded-xl border border-slate-800/80">
-              <div className="shrink-0 bg-white p-2 rounded-lg shadow-md">
-                <QRCodeSvg value={otpauthUrl} size={160} />
+              <div className="shrink-0 bg-white p-2 rounded-lg shadow-md flex items-center justify-center min-w-[176px] min-h-[176px]">
+                {qrCodeDataUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={qrCodeDataUrl}
+                    alt="TOTP QR Code"
+                    width={160}
+                    height={160}
+                    className="rounded"
+                  />
+                ) : (
+                  <QRCodeSvg value={otpauthUrl || ''} size={160} />
+                )}
               </div>
 
               <div className="flex-1 w-full space-y-3">

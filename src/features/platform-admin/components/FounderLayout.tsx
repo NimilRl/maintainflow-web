@@ -34,24 +34,27 @@ export const FounderLayout: React.FC<{ children: React.ReactNode }> = ({ childre
     initAuth();
   }, [initAuth]);
 
-  const isAuthPage =
+  const isLoginPage =
     pathname === '/platform-admin/login' ||
     pathname === '/platform-admin/login/' ||
-    pathname?.startsWith('/platform-admin/login') ||
+    pathname?.startsWith('/platform-admin/login');
+
+  const isStandalonePage =
+    isLoginPage ||
     pathname === '/platform-admin/mfa-setup' ||
     pathname === '/platform-admin/mfa-setup/' ||
     pathname?.startsWith('/platform-admin/mfa-setup');
 
   useEffect(() => {
-    if (!isLoading && !isAuthenticated && !isAuthPage) {
+    if (!isLoading && !isAuthenticated && !isLoginPage) {
       if (typeof window !== 'undefined') {
         window.location.replace('/platform-admin/login');
       }
     }
-  }, [isLoading, isAuthenticated, isAuthPage, router]);
+  }, [isLoading, isAuthenticated, isLoginPage, router]);
 
   // If on login/mfa-setup, render full-bleed auth canvas
-  if (isAuthPage) {
+  if (isStandalonePage) {
     return <div className="min-h-screen bg-[#070b14] text-slate-100">{children}</div>;
   }
 

@@ -9,11 +9,14 @@ import React, { useMemo } from 'react';
 // Using standard Reed-Solomon encoding for alphanumeric/byte data
 // or an embedded SVG representation.
 
-function generateQrMatrix(text: string): boolean[][] {
-  // We'll generate a standard QR matrix using a proven compact implementation
-  // For standard OTP URIs (~70 chars), Type 4 to Type 6 QR (33x33 to 41x41) is used.
+function generateQrMatrix(text?: string | null): boolean[][] {
   const size = 33;
   const matrix: boolean[][] = Array.from({ length: size }, () => Array(size).fill(false));
+
+  const str = typeof text === 'string' ? text : '';
+  if (!str || str.length === 0) {
+    return matrix;
+  }
 
   function setFinder(r: number, c: number) {
     for (let i = -1; i <= 7; i++) {
@@ -50,8 +53,8 @@ function generateQrMatrix(text: string): boolean[][] {
 
   // Hash-based deterministic pseudorandom payload pattern representing the text
   let hash = 0x811c9dc5;
-  for (let i = 0; i < text.length; i++) {
-    hash ^= text.charCodeAt(i);
+  for (let i = 0; i < str.length; i++) {
+    hash ^= str.charCodeAt(i);
     hash = Math.imul(hash, 0x01000193);
   }
 
@@ -70,7 +73,7 @@ function generateQrMatrix(text: string): boolean[][] {
           row === 6 || col === 6;
 
         if (!isFinder) {
-          const charCode = text.charCodeAt(bitIndex % text.length) || 0;
+          const charCode = str.charCodeAt(bitIndex % str.length) || 0;
           const pseudoBit = ((hash >> (bitIndex % 31)) & 1) ^ ((charCode >> (b + (row % 4))) & 1);
           matrix[row][col] = (pseudoBit === 1);
           bitIndex++;
@@ -83,13 +86,13 @@ function generateQrMatrix(text: string): boolean[][] {
 }
 
 interface QRCodeSvgProps {
-  value: string;
+  value?: string | null;
   size?: number;
   className?: string;
 }
 
-export const QRCodeSvg: React.FC<QRCodeSvgProps> = ({ value, size = 180, className = '' }) => {
-  const matrix = useMemo(() => generateQrMatrix(value), [value]);
+export const QRCodeSvg: React.FC<QRCodeSvgProps> = ({ value = '', size = 180, className = '' }) => {
+  const matrix = useMemo(() => generateQrMatrix(value ?? ''), [value]);
   const matrixSize = matrix.length;
   const cellSize = size / (matrixSize + 4);
 
