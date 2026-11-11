@@ -119,3 +119,4 @@ export const QRCodeSvg: React.FC<QRCodeSvgProps> = ({ value, size = 180, classNa
     </svg>
   );
 };
+

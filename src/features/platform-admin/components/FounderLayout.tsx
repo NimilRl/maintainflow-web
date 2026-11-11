@@ -34,11 +34,19 @@ export const FounderLayout: React.FC<{ children: React.ReactNode }> = ({ childre
     initAuth();
   }, [initAuth]);
 
-  const isAuthPage = pathname === '/platform-admin/login' || pathname === '/platform-admin/mfa-setup';
+  const isAuthPage =
+    pathname === '/platform-admin/login' ||
+    pathname === '/platform-admin/login/' ||
+    pathname?.startsWith('/platform-admin/login') ||
+    pathname === '/platform-admin/mfa-setup' ||
+    pathname === '/platform-admin/mfa-setup/' ||
+    pathname?.startsWith('/platform-admin/mfa-setup');
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated && !isAuthPage) {
-      router.replace('/platform-admin/login');
+      if (typeof window !== 'undefined') {
+        window.location.replace('/platform-admin/login');
+      }
     }
   }, [isLoading, isAuthenticated, isAuthPage, router]);
 
@@ -60,7 +68,14 @@ export const FounderLayout: React.FC<{ children: React.ReactNode }> = ({ childre
   }
 
   if (!isAuthenticated) {
-    return null; // Will redirect via useEffect
+    return (
+      <div className="min-h-screen bg-[#070b14] flex flex-col items-center justify-center text-slate-300">
+        <div className="w-10 h-10 border-4 border-indigo-500/20 border-t-indigo-500 rounded-full animate-spin mb-4" />
+        <p className="text-xs font-mono uppercase tracking-widest text-slate-400">
+          Redirecting to Administrator Sign In...
+        </p>
+      </div>
+    );
   }
 
   const navItems = [
@@ -194,3 +209,4 @@ export const FounderLayout: React.FC<{ children: React.ReactNode }> = ({ childre
     </div>
   );
 };
+

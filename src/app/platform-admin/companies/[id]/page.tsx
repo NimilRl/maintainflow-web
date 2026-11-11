@@ -606,3 +606,4 @@ export default function CompanyDossierPage({ params }: { params: Promise<{ id: s
     </div>
   );
 }
+

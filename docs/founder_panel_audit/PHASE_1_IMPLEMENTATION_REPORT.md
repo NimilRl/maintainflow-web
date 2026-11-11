@@ -285,3 +285,4 @@ Now that the database foundation and centralized entitlement engine are live and
 1. **Founder Panel Auth & Shell (Phase 2A)**: Build `/api/v1/founder/auth` (staff login, MFA verification) and the Next.js Founder Panel shell on `admin.maintainflow.com`.
 2. **Company Directory & Dossier (Phase 2B)**: Provide the founder with full visibility into customer companies, active subscriptions, trial days remaining, and manual plan override controls.
 3. **Stripe Billing Integration (Phase 2C)**: Implement Stripe Checkout, Customer Portal, and webhook processing for self-service conversions and add-on subscriptions.
+

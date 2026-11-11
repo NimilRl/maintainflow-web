@@ -81,16 +81,27 @@ export const useFounderAuthStore = create<FounderAuthState>((set, get) => ({
 
     // Validate with backend /me endpoint
     try {
-      const response = await founderFetch<{ admin: PlatformAdmin }>('/founder/auth/me');
-      if (response?.admin) {
-        localStorage.setItem(STORAGE_KEYS.ADMIN_USER, JSON.stringify(response.admin));
+      const raw = await founderFetch<any>('/founder/auth/me');
+      const adminData: PlatformAdmin | null =
+        raw?.admin || raw?.data?.admin || raw?.data || (raw?.id ? raw : null);
+      if (adminData && adminData.id) {
+        localStorage.setItem(STORAGE_KEYS.ADMIN_USER, JSON.stringify(adminData));
         set({
-          admin: response.admin,
+          admin: adminData,
           isAuthenticated: true,
           isLoading: false,
-          mfaWarning: !response.admin.mfaEnabled,
+          mfaWarning: !adminData.mfaEnabled,
         });
         return;
+      } else {
+        clearFounderSession();
+        set({
+          admin: null,
+          accessToken: null,
+          refreshToken: null,
+          isAuthenticated: false,
+          isLoading: false,
+        });
       }
     } catch {
       clearFounderSession();
@@ -107,10 +118,14 @@ export const useFounderAuthStore = create<FounderAuthState>((set, get) => ({
   login: async (email: string, password: string) => {
     set({ isLoading: true });
     try {
-      const response = await founderFetch<FounderAuthResponse>('/founder/auth/login', {
+      const raw = await founderFetch<any>('/founder/auth/login', {
         method: 'POST',
         body: { email, password },
       });
+      const response: FounderAuthResponse =
+        raw && raw.data !== undefined && raw.accessToken === undefined && raw.mfaRequired === undefined
+          ? raw.data
+          : raw;
 
       if (response.mfaRequired && response.tempToken) {
         set({
@@ -153,7 +168,7 @@ export const useFounderAuthStore = create<FounderAuthState>((set, get) => ({
 
     set({ isLoading: true });
     try {
-      const response = await founderFetch<FounderAuthResponse>('/founder/auth/mfa/verify', {
+      const raw = await founderFetch<any>('/founder/auth/mfa/verify', {
         method: 'POST',
         body: {
           tempToken,
@@ -161,6 +176,10 @@ export const useFounderAuthStore = create<FounderAuthState>((set, get) => ({
           isRecoveryCode,
         },
       });
+      const response: FounderAuthResponse =
+        raw && raw.data !== undefined && raw.accessToken === undefined
+          ? raw.data
+          : raw;
 
       if (response.accessToken && response.refreshToken && response.admin) {
         localStorage.setItem(STORAGE_KEYS.ACCESS_TOKEN, response.accessToken);
@@ -213,10 +232,9 @@ export const useFounderAuthStore = create<FounderAuthState>((set, get) => ({
   },
 
   setupMfa: async () => {
-    return founderFetch<{ secret: string; otpauthUrl: string; recoveryCodes: string[] }>(
-      '/founder/auth/mfa/setup',
-      { method: 'POST' }
-    );
+    const raw = await founderFetch<any>('/founder/auth/mfa/setup', { method: 'POST' });
+    const data = raw && raw.data !== undefined && raw.secret === undefined ? raw.data : raw;
+    return data as { secret: string; otpauthUrl: string; recoveryCodes: string[] };
   },
 
   confirmMfa: async (token: string, secret: string, recoveryCodes: string[]) => {
@@ -233,3 +251,4 @@ export const useFounderAuthStore = create<FounderAuthState>((set, get) => ({
     }
   },
 }));
+

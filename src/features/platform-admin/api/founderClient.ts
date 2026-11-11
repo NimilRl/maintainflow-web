@@ -143,5 +143,10 @@ export async function founderFetch<T = any>(
     return {} as T;
   }
 
-  return res.json() as Promise<T>;
+  const json = await res.json();
+  if (json && typeof json === 'object' && 'data' in json) {
+    return json.data as T;
+  }
+  return json as T;
 }
+
