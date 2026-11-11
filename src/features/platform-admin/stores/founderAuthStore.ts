@@ -250,10 +250,10 @@ export const useFounderAuthStore = create<FounderAuthState>((set, get) => ({
     };
   },
 
-  confirmMfa: async (token: string, secret: string, recoveryCodes: string[]) => {
+  confirmMfa: async (token: string, secret?: string, recoveryCodes?: string[]) => {
     await founderFetch('/founder/auth/mfa/confirm', {
       method: 'POST',
-      body: { token, secret, recoveryCodes },
+      body: { token: token.trim() },
     });
 
     const { admin } = get();
