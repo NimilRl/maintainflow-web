@@ -14,6 +14,7 @@ import {
 } from "@/lib/api/generated/users/users";
 import { useRolesControllerGetRoles } from "@/lib/api/generated/roles/roles";
 import { useSitesControllerFindAll } from "@/lib/api/generated/sites/sites";
+import { useCanFetchSites, useActiveSiteOnly } from "@/features/sites/hooks/useSitesAccess";
 import { normaliseList, unwrapArray } from "@/lib/api/unwrap";
 import { handleApiError } from "@/lib/api/handleApiError";
 import type { InviteUserDto } from "@/lib/api/generated/model";
@@ -34,14 +35,18 @@ export function useUsers(params?: {
 
   const usersQuery = useUsersControllerFindAll(params ?? {});
   const rolesQuery = useRolesControllerGetRoles();
-  const sitesQuery = useSitesControllerFindAll();
+  const canFetchSites = useCanFetchSites();
+  const activeSites = useActiveSiteOnly();
+  const sitesQuery = useSitesControllerFindAll(undefined, { query: { enabled: canFetchSites } });
 
   const userList = normaliseList<User>(usersQuery.data, {
     page: params?.page,
     pageSize: params?.pageSize,
   });
   const roles = unwrapArray<Role>(rolesQuery.data);
-  const sites = unwrapArray<UserSiteOption>(sitesQuery.data);
+  const sites = canFetchSites
+    ? unwrapArray<UserSiteOption>(sitesQuery.data)
+    : (activeSites as UserSiteOption[]); // no sites.read: active site only
 
   const invalidateUsers = () =>
     queryClient.invalidateQueries({ queryKey: getUsersControllerFindAllQueryKey() });
@@ -123,7 +128,7 @@ export function useUsers(params?: {
     error: usersQuery.error,
     refetch: usersQuery.refetch,
     isLoadingRoles: rolesQuery.isLoading,
-    isLoadingSites: sitesQuery.isLoading,
+    isLoadingSites: canFetchSites && sitesQuery.isLoading,
 
     inviteUser: (dto: InviteUserDto) => inviteMutation.mutateAsync({ data: dto }),
     isInviting: inviteMutation.isPending,

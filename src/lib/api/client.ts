@@ -119,60 +119,111 @@ export function getErrorMessage(error: ApiError): string {
 
 // ─── Refresh logic ───────────────────────────────────────────────────────────
 
-// Singleton promise prevents multiple concurrent refresh calls.
+// Singleton promise: every refresh in this tab shares ONE in-flight call. The backend rotates the
+// refresh token on each use and revokes the whole session if an old one is replayed.
 let activeRefreshPromise: Promise<string | null> | null = null;
 
-async function refreshAccessToken(): Promise<string | null> {
-  const { refreshToken, setTokens, logout } = useAuthStore.getState();
+const REFRESH_LOCK_NAME = "maintainflow-refresh";
+const REFRESH_TOKEN_STORAGE_KEY = "maintainflow_refresh_token";
+const REFRESH_MAX_TRIES = 3;
+const REFRESH_DEFAULT_DELAY_MS = 2000;
+const REFRESH_MAX_DELAY_MS = 10000;
 
-  if (!refreshToken) {
-    logout();
-    return null;
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** Retry-After (seconds) when present and sane, else ~2s. Capped so a user is never stuck waiting. */
+function retryDelayMs(response: Response | null): number {
+  const raw = response?.headers?.get?.("Retry-After");
+  const seconds = raw == null ? NaN : Number(raw);
+  if (Number.isFinite(seconds) && seconds >= 0) {
+    return Math.min(seconds * 1000, REFRESH_MAX_DELAY_MS);
   }
+  return REFRESH_DEFAULT_DELAY_MS;
+}
 
+/** Latest refresh token: another tab may have rotated it since this tab loaded. */
+function latestRefreshToken(fallback: string): string {
   try {
-    const refreshUrl = buildUrl("/api/v1/auth/refresh");
-    const response = await fetch(refreshUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      // spec: only refreshToken is required; userId is deprecated/ignored
-      body: JSON.stringify({ refreshToken }),
-    });
-
-    if (!response.ok) {
-      logout();
-      return null;
-    }
-
-    const resJson = await response.json() as Record<string, unknown>;
-    const data = (resJson?.data || resJson) as {
-      accessToken?: string;
-      refreshToken?: string;
-    };
-
-    const newAccessToken = data?.accessToken;
-    const newRefreshToken = data?.refreshToken;
-
-    if (!newAccessToken || !newRefreshToken) {
-      logout();
-      return null;
-    }
-
-    // Replace both tokens — refresh tokens rotate on every use
-    setTokens(newAccessToken, newRefreshToken);
-    return newAccessToken;
+    const stored = globalThis.window?.localStorage?.getItem(REFRESH_TOKEN_STORAGE_KEY);
+    return stored || fallback;
   } catch {
-    logout();
-    return null;
-  } finally {
-    activeRefreshPromise = null;
+    return fallback;
   }
 }
 
-/** The one shared refresh. Every caller (session restore, any 401) awaits the same promise. */
+/** Runs fn under a cross-tab Web Lock; falls back to a plain call when the API is missing. */
+function withRefreshLock<T>(fn: () => Promise<T>): Promise<T> {
+  const locks = typeof navigator !== "undefined" ? navigator.locks : undefined;
+  if (locks && typeof locks.request === "function") {
+    return locks.request(REFRESH_LOCK_NAME, fn) as Promise<T>;
+  }
+  return fn();
+}
+
+async function refreshAccessToken(): Promise<string | null> {
+  const { refreshToken: initialToken, logout } = useAuthStore.getState();
+
+  if (!initialToken) {
+    logout();
+    return null;
+  }
+
+  return withRefreshLock(async () => {
+    const { setTokens } = useAuthStore.getState();
+    const refreshUrl = buildUrl("/api/v1/auth/refresh");
+
+    for (let attempt = 1; attempt <= REFRESH_MAX_TRIES; attempt += 1) {
+      // Re-read inside the lock so a tab that lost the race uses the token the winner stored
+      const refreshToken = latestRefreshToken(useAuthStore.getState().refreshToken ?? initialToken);
+      let response: Response | null = null;
+      try {
+        response = await fetch(refreshUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          // spec: only refreshToken is required; userId is deprecated/ignored
+          body: JSON.stringify({ refreshToken }),
+        });
+      } catch {
+        response = null; // network error: transient
+      }
+
+      if (response?.ok) {
+        const resJson = (await response.json()) as Record<string, unknown>;
+        const data = (resJson?.data || resJson) as { accessToken?: string; refreshToken?: string };
+        if (!data?.accessToken || !data?.refreshToken) {
+          logout();
+          return null;
+        }
+        // Replace both tokens: refresh tokens rotate on every use
+        setTokens(data.accessToken, data.refreshToken);
+        return data.accessToken;
+      }
+
+      // Only 401/403 mean the session is dead
+      if (response && (response.status === 401 || response.status === 403)) {
+        logout();
+        return null;
+      }
+
+      // Other 4xx: not a verdict on the session and not worth retrying; keep the session
+      if (response && response.status >= 400 && response.status < 500 && response.status !== 429) {
+        return null;
+      }
+
+      // 429 / 5xx / network error: keep the session, wait, retry
+      if (attempt < REFRESH_MAX_TRIES) await sleep(retryDelayMs(response));
+    }
+    return null; // still failing: caller surfaces a normal error; session is NOT cleared
+  });
+}
+
+/** The one shared refresh. Every caller (session restore, any 401, Messages) awaits the same promise. */
 export function refreshSingleFlight(): Promise<string | null> {
   if (!activeRefreshPromise) {
-    activeRefreshPromise = refreshAccessToken();
+    // The reset runs on success AND failure, so a rejection can never leave a stuck promise
+    activeRefreshPromise = refreshAccessToken().finally(() => {
+      activeRefreshPromise = null;
+    });
   }
   return activeRefreshPromise;
 }
@@ -339,6 +390,10 @@ export async function customInstance<T>(
   if (!accessToken && !publicPath) {
     accessToken = await ensureSession();
     if (!accessToken && hadStoredSession) {
+      // Session kept (refresh failed transiently): surface a normal error, no logout, no redirect.
+      if (useAuthStore.getState().refreshToken) {
+        throw new ApiError(503, ERROR_MESSAGES.SERVICE_UNAVAILABLE, "SERVICE_UNAVAILABLE");
+      }
       // Restore failed (user already logged out once): fail locally instead of a 401 round trip.
       throw new ApiError(401, ERROR_MESSAGES.UNAUTHORIZED, "UNAUTHORIZED");
     }

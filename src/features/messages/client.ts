@@ -7,6 +7,7 @@
 
 import { useAuthStore } from "@/stores/authStore";
 import { useSiteStore } from "@/stores/siteStore";
+import { refreshSingleFlight } from "@/lib/api/client";
 import { clearMessagesUserData, clearMessagesConversationData } from "./keys";
 import {
   ConversationSummary,
@@ -71,68 +72,17 @@ export function getActiveConversationId(): string | null {
   return currentActiveConversationId;
 }
 
-// Singleton promise prevents multiple concurrent refresh calls.
-let activeRefreshPromise: Promise<string | null> | null = null;
-
+/**
+ * Refresh via the shared single-flight in src/lib/api/client.ts (one network call per tab, serialized
+ * across tabs). Messages only adds its own cleanup when that refresh ended the session.
+ */
 export async function refreshAccessToken(): Promise<string | null> {
-  const { refreshToken, setTokens, logout, user, userId } = useAuthStore.getState();
-
-  if (!refreshToken) {
-    logout();
-    if (user?.tenantId && userId) {
-      clearMessagesUserData(user.tenantId, userId);
-    }
-    return null;
+  const { user, userId } = useAuthStore.getState();
+  const token = await refreshSingleFlight();
+  if (!token && !useAuthStore.getState().refreshToken && user?.tenantId && userId) {
+    clearMessagesUserData(user.tenantId, userId);
   }
-
-  try {
-    const refreshUrl =
-      typeof window !== "undefined"
-        ? "/api/backend/v1/auth/refresh"
-        : `${(process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000/api/v1").replace(/\/api\/v1\/?$/, "")}/api/v1/auth/refresh`;
-
-    const response = await fetch(refreshUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ refreshToken }),
-    });
-
-    if (!response.ok) {
-      logout();
-      if (user?.tenantId && userId) {
-        clearMessagesUserData(user.tenantId, userId);
-      }
-      return null;
-    }
-
-    const resJson = (await response.json()) as Record<string, unknown>;
-    const data = (resJson?.data || resJson) as {
-      accessToken?: string;
-      refreshToken?: string;
-    };
-
-    const newAccessToken = data?.accessToken;
-    const newRefreshToken = data?.refreshToken;
-
-    if (!newAccessToken || !newRefreshToken) {
-      logout();
-      if (user?.tenantId && userId) {
-        clearMessagesUserData(user.tenantId, userId);
-      }
-      return null;
-    }
-
-    setTokens(newAccessToken, newRefreshToken);
-    return newAccessToken;
-  } catch {
-    logout();
-    if (user?.tenantId && userId) {
-      clearMessagesUserData(user.tenantId, userId);
-    }
-    return null;
-  } finally {
-    activeRefreshPromise = null;
-  }
+  return token;
 }
 
 /**
@@ -174,10 +124,7 @@ async function request<T>(
     !endpoint.includes("/auth/login") &&
     !endpoint.includes("/auth/refresh")
   ) {
-    if (!activeRefreshPromise) {
-      activeRefreshPromise = refreshAccessToken();
-    }
-    const newAccessToken = await activeRefreshPromise;
+    const newAccessToken = await refreshAccessToken();
 
     if (newAccessToken) {
       headers["Authorization"] = `Bearer ${newAccessToken}`;
@@ -362,21 +309,66 @@ function normalizeMessage(raw: RawMessage): Message {
   };
 }
 
-function normalizeConversationSummary(raw: RawConversationSummary): ConversationSummary {
-  let title = raw.title;
-  if (!title && raw.type === "direct" && Array.isArray(raw.participants)) {
-    const other = raw.participants.find((p) => p.user?.firstName || p.firstName);
-    if (other) {
-      title = `${other.firstName || other.user?.firstName} ${other.lastName || other.user?.lastName || ""}`.trim();
-    } else {
-      title = "Direct Message";
-    }
+const ENTITY_TITLE_RE = /^([a-z][a-z0-9_-]*):[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** "work_order" -> "Work order discussion". Never shows a raw UUID. */
+export function entityDiscussionTitle(entityType: string): string {
+  const label = entityType.replace(/[_-]+/g, " ").trim().toLowerCase();
+  return `${label.charAt(0).toUpperCase()}${label.slice(1)} discussion`;
+}
+
+type TitleParticipant = {
+  id?: string;
+  userId?: string;
+  firstName?: string;
+  lastName?: string;
+  user?: { id?: string; firstName?: string; lastName?: string } | null;
+};
+
+const fullName = (p: TitleParticipant) =>
+  `${p.firstName || p.user?.firstName || ""} ${p.lastName || p.user?.lastName || ""}`.trim();
+
+/**
+ * Display title. Direct chats show the OTHER participant (never the current user); threads titled
+ * "<entity>:<uuid>" get a friendly label.
+ */
+export function resolveConversationTitle(raw: {
+  type: string;
+  title?: string | null;
+  entityType?: string | null;
+  participants?: TitleParticipant[];
+}): string {
+  const fallback = raw.type === "direct" ? "Direct Message" : "Conversation";
+  const self = useAuthStore.getState();
+  const selfId = self.userId || self.user?.id || null;
+
+  if (raw.type === "direct") {
+    const participants = Array.isArray(raw.participants) ? raw.participants : [];
+    const other = participants.find((p) => {
+      const id = p.userId || p.user?.id || p.id;
+      return fullName(p) && (!selfId || id !== selfId);
+    });
+    if (other) return fullName(other);
+    // No usable participant list: never echo the current user's own name back as the title
+    const ownName = self.user ? `${self.user.firstName} ${self.user.lastName}`.trim() : "";
+    if (raw.title && raw.title.trim() !== ownName && !ENTITY_TITLE_RE.test(raw.title)) return raw.title;
+    return fallback;
   }
+
+  const match = raw.title ? ENTITY_TITLE_RE.exec(raw.title) : null;
+  if (match) return entityDiscussionTitle(match[1]);
+  if (raw.title) return raw.title;
+  if (raw.entityType) return entityDiscussionTitle(raw.entityType);
+  return fallback;
+}
+
+function normalizeConversationSummary(raw: RawConversationSummary): ConversationSummary {
+  const title = resolveConversationTitle(raw);
 
   return {
     id: raw.id,
     type: raw.type,
-    title: title || "Conversation",
+    title,
     siteId: raw.siteId || null,
     siteName: raw.siteName || null,
     entityType: raw.entityType || null,
@@ -423,7 +415,7 @@ function normalizeConversationDetail(raw: RawConversationDetail): ConversationDe
   return {
     id: raw.id,
     type: raw.type,
-    title: raw.title || (raw.type === "direct" ? "Direct Message" : "Conversation"),
+    title: resolveConversationTitle(raw),
     siteId: raw.siteId || null,
     siteName: raw.siteName || null,
     entityType: raw.entityType || null,
