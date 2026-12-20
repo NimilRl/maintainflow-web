@@ -28,6 +28,7 @@ import { AssetStatusBadge } from "./AssetStatusBadge";
 import { CriticalityBadge } from "./CriticalityBadge";
 import { AssetStatusDialog } from "./AssetStatusDialog";
 import { AssetHistoryPanel } from "./AssetHistoryPanel";
+import { AttachmentsPanel } from "@/features/attachments/components/AttachmentsPanel";
 import { AssetDowntimePanel } from "./AssetDowntimePanel";
 import type { Asset } from "../types";
 
@@ -194,6 +195,11 @@ export function AssetDetailDrawer({
 
           {/* Downtime logging */}
           <AssetDowntimePanel assetId={asset.id} />
+
+          <Separator />
+
+          {/* Photos and files */}
+          <AttachmentsPanel ownerType="asset" ownerId={asset.id} />
         </SheetContent>
       </Sheet>
 

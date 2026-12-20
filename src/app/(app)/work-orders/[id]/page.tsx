@@ -19,7 +19,6 @@ import {
   Clock,
   AlertTriangle,
   Layers,
-  Paperclip,
   Package,
   PenLine,
   ClipboardList,
@@ -42,6 +41,7 @@ import { useWorkOrderDetail } from "@/features/work-orders/hooks/useWorkOrderDet
 import { ProcedureChecklist } from "@/features/work-orders/components/ProcedureChecklist";
 import { SignWorkOrderDialog } from "@/features/work-orders/components/SignWorkOrderDialog";
 import { WorkOrderEditDialog } from "@/features/work-orders/components/WorkOrderEditDialog";
+import { AttachmentsPanel } from "@/features/attachments/components/AttachmentsPanel";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useWorkOrdersControllerRemove, getWorkOrdersControllerFindAllQueryKey } from "@/lib/api/generated/work-orders/work-orders";
 import { useQueryClient } from "@tanstack/react-query";
@@ -450,12 +450,9 @@ export default function WorkOrderDetailPage() {
               title="Sub–work orders"
               description="Deferred to next phase"
             />
-            <PlaceholderSection
-              icon={Paperclip}
-              title="Attachments"
-              description="Deferred to next phase"
-            />
           </div>
+
+          <AttachmentsPanel ownerType="work_order" ownerId={wo.id} />
 
           {/* Sign work order dialog */}
           <SignWorkOrderDialog

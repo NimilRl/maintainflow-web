@@ -3,8 +3,7 @@
 import { useQueryClient, useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
-  attachmentsControllerGetPresignedUrl,
-  attachmentsControllerConfirmUpload,
+  attachmentsControllerUpload,
   attachmentsControllerGetDownloadUrl,
   attachmentsControllerGetAttachments,
   attachmentsControllerDeleteAttachment,
@@ -12,35 +11,63 @@ import {
 } from "@/lib/api/generated/attachments/attachments";
 import { handleApiError } from "@/lib/api/handleApiError";
 import { unwrapArray, unwrapData } from "@/lib/api/unwrap";
-import type {
-  GetPresignedUrlDto,
-  GetPresignedUrlDtoOwnerType,
-  ConfirmAttachmentDtoOwnerType,
-  PresignedUrlResponseDto,
-} from "@/lib/api/generated/model";
 
-export type AttachmentOwnerType = GetPresignedUrlDtoOwnerType;
+export type AttachmentOwnerType = "asset" | "work_order" | "part";
 
 export interface Attachment {
   id: string;
   fileName: string;
   fileType: string;
   fileSizeBytes: number;
-  key: string;
   ownerType: string;
   ownerId: string;
   createdAt: string;
-  uploadedBy?: { id: string; firstName: string; lastName: string } | null;
+  /** Presigned / relative download URL when the list already includes one */
+  downloadUrl?: string;
+  uploader?: { id: string; firstName: string; lastName: string } | null;
+  uploadedBy?: { id: string; firstName: string; lastName: string } | string | null;
 }
 
-export interface UploadFileInput {
-  file: File;
-  ownerType: AttachmentOwnerType;
-  ownerId: string;
+// ─── Client-side validation (the server enforces the same rules) ──────────────
+
+export const MAX_ATTACHMENT_BYTES = 50 * 1024 * 1024;
+
+export const ALLOWED_ATTACHMENT_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+  "video/mp4",
+  "video/quicktime",
+  "application/pdf",
+  "application/msword",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+] as const;
+
+/** Value for <input accept>: the allowed types (phones then offer camera and photo library). */
+export const ATTACHMENT_ACCEPT = ALLOWED_ATTACHMENT_TYPES.join(",");
+
+/** Returns a friendly rejection message, or null when the file is acceptable. */
+export function validateAttachmentFile(file: File): string | null {
+  if (!(ALLOWED_ATTACHMENT_TYPES as readonly string[]).includes(file.type)) {
+    return `${file.name}: this file type isn't supported. Use a photo, video, PDF or Word document.`;
+  }
+  if (file.size > MAX_ATTACHMENT_BYTES) {
+    return `${file.name} is larger than 50 MB.`;
+  }
+  if (file.size === 0) {
+    return `${file.name} is empty.`;
+  }
+  return null;
 }
 
-export function useAttachments(ownerType: string, ownerId: string) {
+export function useAttachments(
+  ownerType: string,
+  ownerId: string,
+  options: { enabled?: boolean } = {}
+) {
   const queryClient = useQueryClient();
+  const enabled = (options.enabled ?? true) && !!ownerType && !!ownerId;
 
   const listKey = getAttachmentsControllerGetAttachmentsQueryKey(ownerType, ownerId);
 
@@ -50,67 +77,28 @@ export function useAttachments(ownerType: string, ownerId: string) {
       const res = await attachmentsControllerGetAttachments(ownerType, ownerId);
       return unwrapArray<Attachment>(res);
     },
-    enabled: !!ownerType && !!ownerId,
+    enabled,
   });
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: listKey });
 
-  // ─── 3-step presigned upload ──────────────────────────────────
-  const uploadMutation = useMutation({
-    mutationFn: async ({ file, ownerType: ot, ownerId: oid }: UploadFileInput) => {
-      // Step 1: get presigned URL
-      const dto: GetPresignedUrlDto = {
-        fileName: file.name,
-        fileType: file.type as GetPresignedUrlDto["fileType"],
-        size: file.size,
-        ownerType: ot,
-        ownerId: oid,
-      };
-      const presignedRes = await attachmentsControllerGetPresignedUrl(dto);
-      const presigned = unwrapData<PresignedUrlResponseDto>(presignedRes);
+  // ─── Multipart upload: POST /attachments/:ownerType/:ownerId, FormData field "file" ───
+  // Works with both storage drivers. customInstance gives auth, X-Site-Id and 401 refresh handling.
+  // fetch() exposes no upload progress, so callers show an indeterminate state.
+  const uploadFile = async (file: File): Promise<void> => {
+    await attachmentsControllerUpload(ownerType, ownerId, { file });
+    await invalidate();
+  };
 
-      // Step 2: PUT file directly to S3 using headers from response
-      const putRes = await fetch(presigned.uploadUrl, {
-        method: presigned.method ?? "PUT",
-        headers: {
-          "Content-Type": file.type,
-          ...((presigned.headers as Record<string, string>) ?? {}),
-        },
-        body: file,
-      });
-      if (!putRes.ok) {
-        throw new Error(`S3 upload failed: ${putRes.status} ${putRes.statusText}`);
-      }
-
-      // Step 3: confirm upload with backend
-      const confirmRes = await attachmentsControllerConfirmUpload({
-        key: presigned.key,
-        ownerType: ot as unknown as ConfirmAttachmentDtoOwnerType,
-        ownerId: oid,
-        fileName: file.name,
-        fileType: file.type as GetPresignedUrlDto["fileType"],
-        fileSizeBytes: file.size,
-      });
-      return confirmRes;
-    },
-    onSuccess: async () => {
-      await invalidate();
-      toast.success("File uploaded");
-    },
-    onError: (err: unknown) => handleApiError(err),
-  });
-
-  // ─── Get signed download URL ──────────────────────────────────
+  // ─── Get download URL (absolute, or relative like /uploads/<file> served via the /uploads rewrite) ───
   const getDownloadUrl = async (attachmentId: string): Promise<string> => {
     const res = await attachmentsControllerGetDownloadUrl(attachmentId);
     const data = unwrapData<{ downloadUrl: string }>(res);
     return data.downloadUrl;
   };
 
-  // ─── Delete attachment ────────────────────────────────────────
   const deleteMutation = useMutation({
-    mutationFn: (attachmentId: string) =>
-      attachmentsControllerDeleteAttachment(attachmentId),
+    mutationFn: (attachmentId: string) => attachmentsControllerDeleteAttachment(attachmentId),
     onSuccess: async () => {
       await invalidate();
       toast.success("Attachment deleted");
@@ -125,12 +113,10 @@ export function useAttachments(ownerType: string, ownerId: string) {
     error: listQuery.error,
     refetch: listQuery.refetch,
 
-    uploadFile: (input: UploadFileInput) => uploadMutation.mutateAsync(input),
-    isUploading: uploadMutation.isPending,
-
+    uploadFile,
     getDownloadUrl,
 
-    deleteAttachment: (id: string) => deleteMutation.mutate(id),
+    deleteAttachment: (id: string) => deleteMutation.mutateAsync(id),
     isDeleting: deleteMutation.isPending,
   };
 }

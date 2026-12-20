@@ -408,11 +408,17 @@ export async function customInstance<T>(
     headers["X-Site-Id"] = activeSiteId;
   }
 
+  // FormData goes out untouched; the browser sets the multipart Content-Type (with boundary) itself.
+  const isFormData = typeof FormData !== "undefined" && bodyData instanceof FormData;
+  if (isFormData) delete headers["Content-Type"];
+
   const body =
     bodyData !== undefined
-      ? typeof bodyData === "string"
-        ? bodyData
-        : JSON.stringify(bodyData)
+      ? isFormData
+        ? (bodyData as FormData)
+        : typeof bodyData === "string"
+          ? bodyData
+          : JSON.stringify(bodyData)
       : undefined;
 
   let response = await fetch(url, { method, headers, body, signal });
