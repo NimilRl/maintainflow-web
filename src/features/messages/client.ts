@@ -7,6 +7,7 @@
 
 import { useAuthStore } from "@/stores/authStore";
 import { useSiteStore } from "@/stores/siteStore";
+import { refreshSingleFlight } from "@/lib/api/client";
 import { clearMessagesUserData, clearMessagesConversationData } from "./keys";
 import {
   ConversationSummary,
@@ -71,68 +72,17 @@ export function getActiveConversationId(): string | null {
   return currentActiveConversationId;
 }
 
-// Singleton promise prevents multiple concurrent refresh calls.
-let activeRefreshPromise: Promise<string | null> | null = null;
-
+/**
+ * Refresh via the shared single-flight in src/lib/api/client.ts (one network call per tab, serialized
+ * across tabs). Messages only adds its own cleanup when that refresh ended the session.
+ */
 export async function refreshAccessToken(): Promise<string | null> {
-  const { refreshToken, setTokens, logout, user, userId } = useAuthStore.getState();
-
-  if (!refreshToken) {
-    logout();
-    if (user?.tenantId && userId) {
-      clearMessagesUserData(user.tenantId, userId);
-    }
-    return null;
+  const { user, userId } = useAuthStore.getState();
+  const token = await refreshSingleFlight();
+  if (!token && !useAuthStore.getState().refreshToken && user?.tenantId && userId) {
+    clearMessagesUserData(user.tenantId, userId);
   }
-
-  try {
-    const refreshUrl =
-      typeof window !== "undefined"
-        ? "/api/backend/v1/auth/refresh"
-        : `${(process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000/api/v1").replace(/\/api\/v1\/?$/, "")}/api/v1/auth/refresh`;
-
-    const response = await fetch(refreshUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ refreshToken }),
-    });
-
-    if (!response.ok) {
-      logout();
-      if (user?.tenantId && userId) {
-        clearMessagesUserData(user.tenantId, userId);
-      }
-      return null;
-    }
-
-    const resJson = (await response.json()) as Record<string, unknown>;
-    const data = (resJson?.data || resJson) as {
-      accessToken?: string;
-      refreshToken?: string;
-    };
-
-    const newAccessToken = data?.accessToken;
-    const newRefreshToken = data?.refreshToken;
-
-    if (!newAccessToken || !newRefreshToken) {
-      logout();
-      if (user?.tenantId && userId) {
-        clearMessagesUserData(user.tenantId, userId);
-      }
-      return null;
-    }
-
-    setTokens(newAccessToken, newRefreshToken);
-    return newAccessToken;
-  } catch {
-    logout();
-    if (user?.tenantId && userId) {
-      clearMessagesUserData(user.tenantId, userId);
-    }
-    return null;
-  } finally {
-    activeRefreshPromise = null;
-  }
+  return token;
 }
 
 /**
@@ -174,10 +124,7 @@ async function request<T>(
     !endpoint.includes("/auth/login") &&
     !endpoint.includes("/auth/refresh")
   ) {
-    if (!activeRefreshPromise) {
-      activeRefreshPromise = refreshAccessToken();
-    }
-    const newAccessToken = await activeRefreshPromise;
+    const newAccessToken = await refreshAccessToken();
 
     if (newAccessToken) {
       headers["Authorization"] = `Bearer ${newAccessToken}`;
