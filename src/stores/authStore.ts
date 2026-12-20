@@ -44,7 +44,50 @@ const STORAGE_KEYS = {
   USER: "maintainflow_user",
 };
 
-export const useAuthStore = create<AuthState>((set) => ({
+// The access token is short-lived and kept per TAB (sessionStorage) so a page reload does not need a
+// refresh while it is still valid. Every refresh rotates the refresh token, so fewer refreshes means
+// fewer chances to race or hit the rate limit. The long-lived refresh token stays in localStorage.
+const ACCESS_TOKEN_KEY = "maintainflow_access_token";
+/** Do not restore a token that is about to expire. */
+export const ACCESS_TOKEN_MIN_REMAINING_MS = 60_000;
+
+/** JWT `exp` in ms, or null when the token cannot be decoded. */
+export function jwtExpiryMs(token: string): number | null {
+  try {
+    const part = token.split(".")[1];
+    if (!part) return null;
+    const json = atob(part.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(part.length / 4) * 4, "="));
+    const exp = (JSON.parse(json) as { exp?: unknown }).exp;
+    return typeof exp === "number" ? exp * 1000 : null;
+  } catch {
+    return null;
+  }
+}
+
+function persistAccessToken(token: string | null): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (token) window.sessionStorage.setItem(ACCESS_TOKEN_KEY, token);
+    else window.sessionStorage.removeItem(ACCESS_TOKEN_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+/** The stored access token if it still has at least ACCESS_TOKEN_MIN_REMAINING_MS left, else null. */
+export function readStoredAccessToken(now: number = Date.now()): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const token = window.sessionStorage.getItem(ACCESS_TOKEN_KEY);
+    if (!token) return null;
+    const exp = jwtExpiryMs(token);
+    return exp !== null && exp - now > ACCESS_TOKEN_MIN_REMAINING_MS ? token : null;
+  } catch {
+    return null;
+  }
+}
+
+export const useAuthStore = create<AuthState>((set, get) => ({
   accessToken: null,
   refreshToken: null,
   userId: null,
@@ -74,6 +117,8 @@ export const useAuthStore = create<AuthState>((set) => ({
         }
 
         set({
+          // keep a fresher in-memory token; otherwise reuse this tab's still-valid one (no refresh on reload)
+          accessToken: get().accessToken ?? readStoredAccessToken(),
           refreshToken: storedRefreshToken,
           userId: storedUserId,
           user: storedUser,
@@ -102,6 +147,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       }
     }
 
+    persistAccessToken(accessToken);
     set({
       accessToken,
       refreshToken,
@@ -121,6 +167,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       }
     }
 
+    persistAccessToken(accessToken);
     set({
       accessToken,
       refreshToken,
@@ -153,6 +200,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       }
     }
 
+    persistAccessToken(null);
     set({
       accessToken: null,
       refreshToken: null,
