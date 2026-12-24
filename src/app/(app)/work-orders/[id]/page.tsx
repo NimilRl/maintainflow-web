@@ -150,13 +150,11 @@ function PlaceholderSection({
   description: string;
 }) {
   return (
-    <Card className="border-dashed">
-      <CardContent className="py-6 text-center">
-        <Icon className="h-8 w-8 text-muted-foreground/40 mx-auto mb-2" />
-        <p className="text-sm font-medium text-muted-foreground">{title}</p>
-        <p className="text-xs text-muted-foreground/60 mt-1">{description}</p>
-      </CardContent>
-    </Card>
+    <div className="flex items-center gap-2 rounded-lg bg-muted/50 px-3 py-2.5 text-sm text-muted-foreground">
+      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+      <span className="font-medium">{title}</span>
+      <span className="text-xs">· {description}</span>
+    </div>
   );
 }
 
@@ -442,17 +440,15 @@ export default function WorkOrderDetailPage() {
             </CardContent>
           </Card>
 
-          {/* Deferred placeholders */}
-          <Separator />
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <PlaceholderSection
-              icon={Layers}
-              title="Sub–work orders"
-              description="Deferred to next phase"
-            />
-          </div>
-
+          {/* Photos and files */}
           <AttachmentsPanel ownerType="work_order" ownerId={wo.id} />
+
+          {/* Deferred placeholders */}
+          <PlaceholderSection
+            icon={Layers}
+            title="Sub–work orders"
+            description="Deferred to next phase"
+          />
 
           {/* Sign work order dialog */}
           <SignWorkOrderDialog

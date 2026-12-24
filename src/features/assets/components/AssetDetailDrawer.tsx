@@ -199,7 +199,7 @@ export function AssetDetailDrawer({
           <Separator />
 
           {/* Photos and files */}
-          <AttachmentsPanel ownerType="asset" ownerId={asset.id} />
+          <AttachmentsPanel ownerType="asset" ownerId={asset.id} variant="flat" />
         </SheetContent>
       </Sheet>
 

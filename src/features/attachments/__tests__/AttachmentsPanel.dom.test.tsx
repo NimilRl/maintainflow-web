@@ -33,10 +33,10 @@ const base = () => ({
 const photo = { id: "a1", fileName: "leak.png", fileType: "image/png", fileSizeBytes: 2 * 1024 * 1024, ownerType: "work_order", ownerId: "wo-1", createdAt: "2026-01-02T00:00:00Z", downloadUrl: "/uploads/leak.png", uploader: { id: "u", firstName: "Sam", lastName: "Rivera" } };
 const pdf = { ...photo, id: "a2", fileName: "manual.pdf", fileType: "application/pdf", downloadUrl: undefined };
 
-function mount() {
+function mount(variant?: "card" | "flat") {
   return render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <AttachmentsPanel ownerType="work_order" ownerId="wo-1" />
+      <AttachmentsPanel ownerType="work_order" ownerId="wo-1" variant={variant} />
     </QueryClientProvider>
   );
 }
@@ -55,10 +55,63 @@ describe("AttachmentsPanel", () => {
     expect(screen.getByTestId("attachments-loading")).toBeTruthy();
   });
 
-  it("empty state with an upload CTA", () => {
+  it("empty state is a drop zone with the allowed types and size limit", () => {
     mount();
-    expect(screen.getByText("No attachments yet")).toBeTruthy();
-    expect(screen.getByRole("button", { name: /Upload a file/ })).toBeTruthy();
+    const zone = screen.getByTestId("attachments-dropzone");
+    expect(zone.textContent).toMatch(/Drag files here or browse/);
+    expect(zone.textContent).toMatch(/50 MB/);
+    expect(screen.getByTestId("attachments-count").textContent).toBe("0");
+  });
+
+  it("header shows the count badge", () => {
+    h.hook.mockReturnValue({ ...base(), attachments: [photo, pdf] });
+    mount();
+    expect(screen.getByTestId("attachments-count").textContent).toBe("2");
+    expect(screen.getByRole("heading", { name: "Attachments" })).toBeTruthy();
+  });
+
+  it("dragging files over the panel shows the drop overlay", () => {
+    mount();
+    const panel = screen.getByTestId("attachments-panel");
+    fireEvent.dragOver(panel.firstElementChild as Element, { dataTransfer: { types: ["Files"], files: [] } });
+    expect(screen.getByText("Drop to upload")).toBeTruthy();
+  });
+
+  it("document tile shows a type badge, and image tiles do not", () => {
+    h.hook.mockReturnValue({ ...base(), attachments: [photo, pdf] });
+    mount();
+    const badges = screen.getAllByTestId("attachment-type-badge");
+    expect(badges).toHaveLength(1);
+    expect(badges[0].textContent).toBe("PDF");
+  });
+
+  it("download action fetches the URL and triggers a download", async () => {
+    const getDownloadUrl = vi.fn().mockResolvedValue("/uploads/manual.pdf");
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    h.hook.mockReturnValue({ ...base(), attachments: [pdf], getDownloadUrl });
+    mount();
+    fireEvent.click(screen.getByRole("button", { name: "Download manual.pdf" }));
+    await waitFor(() => expect(click).toHaveBeenCalled());
+    expect(getDownloadUrl).toHaveBeenCalledWith("a2");
+    click.mockRestore();
+  });
+
+  it("flat variant has no Card chrome", () => {
+    h.hook.mockReturnValue({ ...base(), attachments: [photo] });
+    mount("flat");
+    const panel = screen.getByTestId("attachments-panel");
+    expect(panel.getAttribute("data-variant")).toBe("flat");
+    expect(panel.getAttribute("data-slot")).not.toBe("card");
+    expect(panel.className).not.toMatch(/border|bg-card/);
+  });
+
+  it("preview dialog offers Download and Close", async () => {
+    h.hook.mockReturnValue({ ...base(), attachments: [photo] });
+    mount();
+    fireEvent.click(screen.getByRole("button", { name: "Preview leak.png" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog.textContent).toMatch(/Download/);
+    expect(dialog.textContent).toMatch(/Close/);
   });
 
   it("error state with retry", () => {
@@ -74,7 +127,8 @@ describe("AttachmentsPanel", () => {
     mount();
     expect(screen.getAllByTestId("attachment-row")).toHaveLength(2);
     expect(screen.getAllByText("leak.png").length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/2\.0 MB · Sam Rivera/)).toHaveLength(2);
+    expect(screen.getAllByText("2.0 MB")).toHaveLength(2);
+    expect(screen.getAllByText(/Sam Rivera/)).toHaveLength(2);
     expect(screen.getByRole("button", { name: "Open manual.pdf" })).toBeTruthy();
   });
 
