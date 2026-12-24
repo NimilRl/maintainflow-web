@@ -182,6 +182,16 @@ describe("message bubble attachments", () => {
     expect(h.getUrl).toHaveBeenCalledWith("a1");
   });
 
+  it("shows tap-to-retry when the freshly signed URL also fails to load", async () => {
+    h.getUrl.mockResolvedValue({ data: { id: "a1", downloadUrl: "https://x/signed", expiresInSeconds: 900 } });
+    render(<MessageBubble message={msg([att({ downloadUrl: "https://x/expired", thumbnailUrl: null })])} isSelf={false} showSender />);
+    const img = () => document.querySelector("[data-testid='message-image-tile'] img")!;
+    fireEvent.error(img());
+    await waitFor(() => expect(img().getAttribute("src")).toBe("https://x/signed"));
+    fireEvent.error(img());
+    await waitFor(() => expect(document.querySelector("[data-testid='message-image-tile']")?.textContent).toContain("tap to retry"));
+  });
+
   it("attachment-only message renders no empty body paragraph", () => {
     render(<MessageBubble message={msg([att()])} isSelf={false} showSender />);
     expect(document.querySelector("[data-slot='message-bubble-body']")).toBeNull();

@@ -70,9 +70,10 @@ function useAttachmentSrc(att: MessageAttachment) {
   }, [src, candidate, refresh]);
 
   const onError = React.useCallback(async () => {
-    if (isLocal(src)) return setBroken(true);
+    // A local preview, or a freshly signed URL that still fails, has nothing left to try.
+    if (isLocal(src) || (triedRef.current && src === override)) return setBroken(true);
     await refresh();
-  }, [src, refresh]);
+  }, [src, override, refresh]);
 
   return { src, broken, onError, setOverride, retry };
 }
