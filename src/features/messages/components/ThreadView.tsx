@@ -14,7 +14,7 @@ import { ThreadHeader } from "./ThreadHeader";
 import { MessageList } from "./MessageList";
 import { MessageComposer } from "./MessageComposer";
 import { TypingIndicator } from "./TypingIndicator";
-import { Message, TypingUserState, UserPresenceMap } from "../types";
+import { Message, MessageAttachment, TypingUserState, UserPresenceMap } from "../types";
 import { useAuthStore } from "@/stores/authStore";
 import { cn } from "@/lib/utils";
 
@@ -110,9 +110,13 @@ export function ThreadView({
     body: string;
     parentMessageId?: string | null;
     parentMessage?: Message | null;
+    attachmentKeys?: string[];
+    attachments?: MessageAttachment[];
   }) => {
     await send({
       body: content.body,
+      attachmentKeys: content.attachmentKeys,
+      attachments: content.attachments,
       parentMessageId: content.parentMessageId,
       parentMessage: content.parentMessage,
     });

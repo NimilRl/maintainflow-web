@@ -90,7 +90,7 @@ function useAttachmentUrl(
 }
 
 /** Triggers a browser download of `url` (same-origin /uploads honours the filename; presigned URLs just open). */
-function triggerDownload(url: string, fileName: string) {
+export function triggerDownload(url: string, fileName: string) {
   const a = document.createElement("a");
   a.href = url;
   a.download = fileName;

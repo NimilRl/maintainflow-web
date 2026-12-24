@@ -7,9 +7,10 @@
 
 import React from "react";
 import { format, parseISO } from "date-fns";
-import { FileIcon, Download, AlertCircle, Clock, Reply } from "lucide-react";
+import { AlertCircle, Clock, Reply } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Message } from "../types";
+import { MessageAttachments } from "./MessageAttachments";
 
 export interface MessageBubbleProps {
   message: Message;
@@ -17,12 +18,6 @@ export interface MessageBubbleProps {
   showSender: boolean;
   onReply?: (message: Message) => void;
   onRetry?: (message: Message) => void;
-}
-
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 export function MessageBubble({
@@ -94,39 +89,19 @@ export function MessageBubble({
           </div>
         )}
 
-        {/* Message body with unbreakable string & long URL protection */}
+        {/* Message body with unbreakable string & long URL protection (hidden for attachment-only messages) */}
+        {(message.body || !(message.attachments && message.attachments.length > 0)) && (
         <p
           data-slot="message-bubble-body"
           className="whitespace-pre-wrap break-words break-all [overflow-wrap:anywhere] max-w-full"
         >
           {message.body}
         </p>
+        )}
 
-        {/* Read-only Attachments */}
+        {/* Attachments: image grid + document rows */}
         {!message.isDeleted && message.attachments && message.attachments.length > 0 && (
-          <div className="mt-2 space-y-1.5">
-            {message.attachments.map((att) => (
-              <a
-                key={att.id}
-                href={att.downloadUrl}
-                target="_blank"
-                rel="noreferrer"
-                className={cn(
-                  "flex items-center gap-2 p-2 rounded-lg border text-[11px] transition-colors",
-                  isSelf
-                    ? "bg-primary-foreground/10 border-primary-foreground/20 text-primary-foreground hover:bg-primary-foreground/20"
-                    : "bg-muted/50 border-border text-foreground hover:bg-muted"
-                )}
-              >
-                <FileIcon className="w-4 h-4 shrink-0 opacity-80" />
-                <span className="truncate flex-1 font-medium">{att.fileName}</span>
-                <span className="text-[10px] opacity-70 shrink-0">
-                  {formatBytes(att.fileSizeBytes)}
-                </span>
-                <Download className="w-3.5 h-3.5 shrink-0 opacity-80" />
-              </a>
-            ))}
-          </div>
+          <MessageAttachments attachments={message.attachments} />
         )}
 
         {/* Timestamp, Edited label & Status indicators */}
