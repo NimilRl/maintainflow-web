@@ -50,7 +50,6 @@ const MSG_WITH_ATTACHMENT = makeMsg({
     {
       id: "att-1",
       fileName: "maintenance-report.pdf",
-      fileUrl: "https://cdn.example.com/files/att-1",
       downloadUrl: "https://cdn.example.com/download/att-1?token=xyz",
       fileType: "application/pdf",
       fileSizeBytes: 102400,

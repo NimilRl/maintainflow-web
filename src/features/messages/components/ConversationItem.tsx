@@ -59,7 +59,7 @@ export function ConversationItem({
   const lastSnippet = conversation.lastMessage
     ? conversation.lastMessage.type === "system"
       ? `• ${conversation.lastMessage.body}`
-      : conversation.lastMessage.body
+      : conversation.lastMessage.body || "Attachment"
     : "No messages yet";
 
   const displayTitle =

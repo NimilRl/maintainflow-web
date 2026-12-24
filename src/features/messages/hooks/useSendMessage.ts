@@ -19,7 +19,7 @@ import {
   removePersistedFailedMessage,
 } from "../keys";
 import { messagesClient } from "../client";
-import { Message, SendMessagePayload, ApiPaginatedEnvelope, ConversationSummary } from "../types";
+import { Message, MessageAttachment, SendMessagePayload, ApiPaginatedEnvelope, ConversationSummary } from "../types";
 import { useAuthStore } from "@/stores/authStore";
 
 export interface SendMessageOptions {
@@ -27,6 +27,10 @@ export interface SendMessageOptions {
   body: string;
   clientMessageId?: string;
   parentMessageId?: string | null;
+  /** Confirmed upload keys (sent to the server). Kept on the optimistic/failed message so retry resends them. */
+  attachmentKeys?: string[];
+  /** Local display info for the optimistic bubble (blob: previews). */
+  attachments?: MessageAttachment[];
   parentMessage?: {
     id: string;
     body: string;
@@ -77,6 +81,7 @@ export function useSendMessage(conversationId: string) {
         clientMessageId: vars.clientMessageId || crypto.randomUUID(),
         body: vars.body,
         parentMessageId: vars.parentMessageId || null,
+        ...(vars.attachmentKeys && vars.attachmentKeys.length > 0 ? { attachmentKeys: vars.attachmentKeys } : {}),
       };
 
       const res = await messagesClient.sendMessage(vars.conversationId, payload);
@@ -109,7 +114,8 @@ export function useSendMessage(conversationId: string) {
         type: "text",
         body: vars.body,
         sender: currentUserSender,
-        attachments: [],
+        attachments: vars.attachments ?? [],
+        attachmentKeys: vars.attachmentKeys,
         mentions: [],
         reactions: [],
         isEdited: false,
@@ -266,7 +272,9 @@ export function useSendMessage(conversationId: string) {
                 avatarUrl: user.avatarUrl || null,
               }
             : { id: "me", firstName: "You", lastName: "", avatarUrl: null },
-          attachments: [],
+          // blob: previews die on reload; keep only the identity of each file
+          attachments: (vars.attachments ?? []).map((a) => ({ ...a, downloadUrl: a.downloadUrl.startsWith("blob:") ? "" : a.downloadUrl, thumbnailUrl: null })),
+          attachmentKeys: vars.attachmentKeys,
           mentions: [],
           reactions: [],
           isEdited: false,
@@ -297,6 +305,8 @@ export function useSendMessage(conversationId: string) {
       clientMessageId: failedMessage.clientMessageId || failedMessage.id,
       parentMessageId: failedMessage.parentMessageId,
       parentMessage: failedMessage.parentMessage,
+      attachmentKeys: failedMessage.attachmentKeys,
+      attachments: failedMessage.attachments,
     });
   };
 

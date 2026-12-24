@@ -125,11 +125,13 @@ export interface MessageSender {
 export interface MessageAttachment {
   id: string;
   fileName: string;
-  fileUrl: string;
-  downloadUrl: string;
-  thumbnailUrl?: string | null;
   fileType: string;
   fileSizeBytes: number;
+  /** Signed URL, valid ~900s. Refetch via GET /messages/attachments/:id/url when it expires. */
+  downloadUrl: string;
+  /** Same /download path as downloadUrl for images; null for non-images. */
+  thumbnailUrl?: string | null;
+  createdAt?: string;
 }
 
 export interface MessageMention {
@@ -171,6 +173,8 @@ export interface Message {
   updatedAt: string;
   status?: "sending" | "sent" | "failed";
   errorMessage?: string;
+  /** Client-only: confirmed upload keys, kept so a failed send can be retried with the same attachments. */
+  attachmentKeys?: string[];
 }
 
 // ─── Request DTOs ────────────────────────────────────────────────────────────
@@ -228,13 +232,14 @@ export interface PresignAttachmentPayload {
   conversationId: string;
   fileName: string;
   fileType: string;
-  sizeBytes: number;
+  fileSizeBytes: number;
 }
 
 export interface ConfirmAttachmentPayload {
+  conversationId: string;
   key: string;
-  expectedFileType: string;
-  expectedSizeBytes: number;
+  fileType: string;
+  fileSizeBytes: number;
 }
 
 // ─── Response DTOs ───────────────────────────────────────────────────────────
@@ -257,7 +262,7 @@ export interface ConfirmAttachmentResponse {
 }
 
 export interface AttachmentUrlResponse {
-  attachmentId: string;
+  id: string;
   downloadUrl: string;
   expiresInSeconds: number;
 }

@@ -565,6 +565,9 @@ export const messagesClient = {
         clientMessageId: payload.clientMessageId,
         body: payload.body,
         parentMessageId: payload.parentMessageId || null,
+        ...(payload.attachmentKeys && payload.attachmentKeys.length > 0
+          ? { attachmentKeys: payload.attachmentKeys }
+          : {}),
       }),
     });
     return {
